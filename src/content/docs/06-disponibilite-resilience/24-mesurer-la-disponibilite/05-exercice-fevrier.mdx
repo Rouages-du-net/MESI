@@ -1,0 +1,194 @@
+---
+title: "Exercice : le mois de février"
+description: Calculer disponibilité, MTBF, MTTR et budget d'erreur sur un mois d'incidents réel, puis en tirer un plan d'action.
+sidebar:
+  order: 5
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import SimulateurBudget from '@/components/interactive/SimulateurBudget';
+
+Vous êtes responsable de l'exploitation d'une boutique en ligne. Son SLO de disponibilité
+est de **99,9 %** sur le mois civil ; le contrat avec ses clients professionnels (SLA)
+garantit **99,5 %**. Voici le journal des incidents de février.
+
+```
+Février : 28 jours, soit 672 heures
+
+1. 05/02  10:30 – 11:15   Panne de la base de données     45 min
+2. 12/02  14:00 – 14:20   Déploiement raté                20 min
+3. 18/02  08:00 – 10:30   Attaque par déni de service    150 min
+4. 25/02  16:45 – 17:00   Coupure réseau                  15 min
+
+Chaque incident a rendu le site entièrement indisponible.
+```
+
+Calculez à la main ou avec un tableur, puis saisissez vos réponses. Arrondissez comme
+indiqué.
+
+## Les calculs
+
+<ExerciseBlock title="1. Mesurer" difficulty={1}>
+  <ReponseNumerique
+    client:visible
+    question="Disponibilité du mois, en % (deux décimales)"
+    attendu={99.43}
+    tolerance={0.006}
+    unite="%"
+    indice="Additionnez les pannes, convertissez-les en heures, puis appliquez temps de fonctionnement ÷ temps total."
+    solution="Pannes : 45 + 20 + 150 + 15 = 230 min, soit 3,83 h. Disponibilité : (672 − 3,83) ÷ 672 = 0,99430, soit 99,43 %."
+  />
+  <ReponseNumerique
+    client:visible
+    question="MTBF, en heures (une décimale)"
+    attendu={167.04}
+    tolerance={0.06}
+    unite="h"
+    indice="Temps de bon fonctionnement ÷ nombre de pannes."
+    solution="(672 − 3,83) ÷ 4 = 167,0 h, soit environ 7 jours entre deux pannes."
+  />
+  <ReponseNumerique
+    client:visible
+    question="MTTR, en minutes (une décimale)"
+    attendu={57.5}
+    tolerance={0.06}
+    unite="min"
+    indice="Temps de panne ÷ nombre de pannes."
+    solution="230 ÷ 4 = 57,5 min. Vérification : 167,04 ÷ (167,04 + 0,958) = 99,43 %, on retrouve la disponibilité."
+  />
+</ExerciseBlock>
+
+<ExerciseBlock title="2. Comparer à l'objectif" difficulty={2}>
+  <Quiz
+    client:visible
+    question="Le SLO de 99,9 % est-il respecté ?"
+    options={[
+      { text: "Oui, 99,43 % arrondi fait 99,4 %, proche de 99,9 %.", correct: false },
+      { text: "Non : 99,43 % est inférieur à 99,9 %.", correct: true },
+    ]}
+    explanation="Un demi-point d'écart semble petit, mais c'est presque six fois trop de panne. Pour juger un écart de disponibilité, raisonnez en temps de panne ou en budget, pas en points de pourcentage."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Budget d'erreur du mois, en minutes (deux décimales)"
+    attendu={40.32}
+    tolerance={0.006}
+    unite="min"
+    indice="Février compte 672 heures, pas 730."
+    solution="672 h × 60 × 0,1 % = 40,32 min, soit 40 min 19 s."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Part du budget consommée, en % (arrondi à l'unité)"
+    attendu={570}
+    tolerance={1}
+    unite="%"
+    indice="Minutes de panne ÷ minutes de budget."
+    solution="230 ÷ 40,32 = 5,70, soit 570 % du budget : il est dépassé de 470 %, de près de 190 minutes."
+  />
+</ExerciseBlock>
+
+<CommonError title="Prendre le budget d'un mois moyen">
+  Avec le budget d'un mois moyen (43,8 min), on trouverait 525 % au lieu de 570 %. Le
+  verdict ne change pas ici, mais il changerait pour un mois proche de la limite. Le
+  tableau de bord « Février » de la version imprimée du livre fait cette approximation.
+</CommonError>
+
+## Analyser
+
+Rechargez le scénario « Février » dans le simulateur et vérifiez vos résultats. Puis
+modifiez les incidents pour répondre aux questions suivantes.
+
+<SimulateurBudget client:visible scenario="fevrier" />
+
+<ExerciseBlock title="3. Et si… ?" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Sans l'attaque par déni de service, quelle part du budget aurait été consommée, en % (arrondi à l'unité) ?"
+    attendu={198}
+    tolerance={1}
+    unite="%"
+    indice="Supprimez l'incident du 18 et refaites le calcul."
+    solution="45 + 20 + 15 = 80 min ; 80 ÷ 40,32 = 198 %. Même sans l'attaque, le SLO n'est pas tenu : l'attaque est la principale cause, mais pas la seule. Corriger uniquement la protection contre les attaques ne suffira pas."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Si l'attaque n'avait touché que 30 % des utilisateurs, combien de minutes de budget le mois aurait-il consommées ?"
+    attendu={125}
+    tolerance={0.5}
+    unite="min"
+    indice="Une panne partielle compte au prorata des utilisateurs touchés : 150 × 30 %."
+    solution="45 + 20 + 45 + 15 = 125 min, soit 310 % du budget. Une protection qui limite l'impact sans l'éliminer ne suffit pas non plus."
+  />
+  <Quiz
+    client:visible
+    question="Le SLA de 99,5 % (201,6 minutes de panne autorisées en février) est-il respecté ?"
+    options={[
+      { text: "Oui, le SLA est moins exigeant que le SLO.", correct: false },
+      { text: "Non : 230 minutes dépassent les 201,6 autorisées, de 28,4 minutes.", correct: true },
+      { text: "Oui, si l'attaque est classée en force majeure.", correct: false },
+    ]}
+    explanation="Le SLA est violé de peu, et c'est là que les détails du contrat comptent. Une attaque par déni de service relève-t-elle de la force majeure ? La plupart des contrats ne l'excluent pas, car s'en protéger fait partie du service. La pénalité est-elle due « par tranche de 0,1 % manquante » ou « par tranche entamée » ? Ici il manque 0,07 point : zéro ou une tranche selon la rédaction. Un contrat ambigu se règle au détriment de la relation client."
+  />
+</ExerciseBlock>
+
+## Décider
+
+Le livre propose d'accompagner ce constat d'un plan d'action. En voici une version révisée.
+
+| Priorité | Action | Effet attendu | Échéance |
+|---|---|---|---|
+| Immédiat | **Gel des déploiements non critiques** jusqu'au retour au vert (politique de budget, niveau rouge) | Éviter un incident comme celui du 12 | Dès maintenant |
+| Haute | **Protection contre le déni de service** : service de filtrage en amont, limitation du débit par client | Supprimer ou réduire la principale cause (65 % des pannes du mois) | 2 semaines |
+| Haute | **Bascule automatique de la base de données** et alerte sur les symptômes | MTTR de la panne du 5 : de 45 min (10 de détection, 35 de bascule manuelle) à quelques minutes | 3 semaines |
+| Moyenne | **Déploiement progressif avec retour arrière automatique** | Limiter un déploiement raté à une fraction des utilisateurs et à quelques minutes | 1 mois |
+| Moyenne | **Retour d'expérience** sur chacun des quatre incidents | Trouver les causes communes, vérifier que les actions les traitent | 2 semaines |
+
+<KeyConcept title="On ne « rattrape » pas un mois raté">
+  La version imprimée du livre fixe pour mars un objectif de 99,95 % « pour rattraper
+  février ». C'est une fausse bonne idée. Avec une fenêtre calendaire, mars repart avec un
+  budget neuf : février ne peut plus être rattrapé. Avec une fenêtre glissante, les pannes
+  de février sortiront d'elles-mêmes de la fenêtre. Dans les deux cas, durcir l'objectif
+  après un échec ne fait que rendre le suivant plus probable. Ce qui doit changer, ce sont
+  les causes : la protection contre les attaques, la détection, la bascule.
+</KeyConcept>
+
+## Synthèse du chapitre
+
+Avant de passer à la suite, vérifiez que vous savez :
+
+- définir une panne du point de vue de l'utilisateur, et dire où on la mesure ;
+- calculer une disponibilité en temps et en événements, sur une période précise ;
+- calculer MTBF et MTTR, et expliquer pourquoi réduire le MTTR est souvent le levier le plus rentable ;
+- calculer la disponibilité d'éléments en série et en parallèle, et citer la limite de ce calcul ;
+- distinguer SLI, SLO et SLA, et rédiger un SLO complet ;
+- calculer un budget d'erreur et un taux de consommation ;
+- proposer une politique de budget et un plan d'action à partir d'un mois d'incidents.
+
+<TeacherNote title="Déroulement et barème (sur 20)">
+  <h4>Déroulement (45 min)</h4>
+  <ul>
+    <li>20 min en binômes sur les parties 1 et 2, sans le simulateur.</li>
+    <li>10 min sur la partie 3 avec le simulateur.</li>
+    <li>15 min de correction collective centrée sur le plan d'action : faire classer les actions par effet sur le budget et par coût.</li>
+  </ul>
+  <h4>Barème indicatif</h4>
+  <ul>
+    <li>Disponibilité, MTBF, MTTR : 2 points chacun (6).</li>
+    <li>SLO non respecté, budget de février sur 672 h, part consommée : 1 + 2 + 1 points (4).</li>
+    <li>Analyse « et si » et SLA, avec la discussion sur l'ambiguïté du contrat : 4 points.</li>
+    <li>Plan d'action : 6 points, dont 2 pour avoir vu que l'attaque n'explique pas tout le dépassement.</li>
+  </ul>
+  <h4>Écarts avec la version imprimée du livre</h4>
+  <p>
+    Le livre calcule bien le budget de février sur 672 h dans la correction de l'exercice,
+    mais son tableau de bord d'exemple « Février » utilise 43,8 min (mois moyen) et son
+    plan d'action vise 99,95 % « pour rattraper ». Ces deux points sont corrigés ici ; ils
+    font de bons sujets de discussion.
+  </p>
+</TeacherNote>

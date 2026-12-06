@@ -1,0 +1,187 @@
+---
+title: Fiabilité et réparation, MTBF et MTTR
+description: Relier la disponibilité à la fréquence des pannes et au temps de réparation, puis calculer la disponibilité d'un service composé de plusieurs éléments.
+sidebar:
+  order: 2
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import ExplorateurMtbfMttr from '@/components/interactive/ExplorateurMtbfMttr';
+import CompositionDisponibilite from '@/components/interactive/CompositionDisponibilite';
+
+Un pourcentage de disponibilité dit *combien* le service a été en panne, pas *pourquoi*.
+99,9 % peut cacher une seule panne de 43 minutes ou quarante-trois pannes d'une minute.
+Les deux situations n'appellent pas les mêmes actions. Pour les distinguer, on sépare deux
+grandeurs : la fréquence des pannes et le temps qu'il faut pour s'en remettre.
+
+## Trois moyennes
+
+```
+     fonctionne          panne      fonctionne              panne    fonctionne
+ ├──────────────────┤▓▓▓▓▓▓▓▓▓├────────────────────────┤▓▓▓▓▓▓├──────────────
+                    ↑         ↑                        ↑
+                 panne     service                  panne
+                           rétabli
+ ◄──── MTBF ──────►◄─ MTTR ─►◄──────── MTBF ─────────►◄MTTR►
+```
+
+| Sigle | En anglais | Signification | Se calcule par |
+|---|---|---|---|
+| **MTBF** | *Mean Time Between Failures* | Durée moyenne de bon fonctionnement entre deux pannes | temps de bon fonctionnement ÷ nombre de pannes |
+| **MTTR** | *Mean Time To Repair* (ou *To Recover*, *To Restore*) | Durée moyenne pour rétablir le service après une panne | temps de panne ÷ nombre de pannes |
+| **MTTF** | *Mean Time To Failure* | Durée de vie moyenne d'un élément qu'on ne répare pas (disque, ampoule) | — |
+
+<CommonError title="Deux définitions du MTBF">
+  Ce cours, comme le livre et la plupart des outils de gestion de services, définit le MTBF
+  comme la durée moyenne de **bon fonctionnement** entre deux pannes. En ingénierie de la
+  fiabilité, on trouve aussi le MTBF compté d'un début de panne au suivant, réparation
+  comprise (MTBF = MTTF + MTTR). L'écart est négligeable quand les pannes sont courtes,
+  mais pas quand on compare des chiffres venus de deux sources : vérifiez la définition.
+</CommonError>
+
+## La formule qui relie tout
+
+Sur un cycle « fonctionne, tombe en panne, est réparé », la part du temps où le service
+fonctionne vaut :
+
+<p class="formule">Disponibilité = MTBF ÷ (MTBF + MTTR)</p>
+
+Reprenons l'exemple de la page précédente : une année avec 8 754 heures de bon
+fonctionnement et 4 pannes totalisant 6 heures.
+
+- MTBF = 8 754 ÷ 4 = **2 188,5 h**, soit environ trois mois entre deux pannes ;
+- MTTR = 6 ÷ 4 = **1,5 h** ;
+- disponibilité = 2 188,5 ÷ (2 188,5 + 1,5) = **99,93 %**, le même résultat que le calcul direct.
+
+### Agir sur la fréquence ou sur la durée ?
+
+Déplacez les curseurs, puis comparez l'effet des deux boutons.
+
+<ExplorateurMtbfMttr client:visible />
+
+<KeyConcept title="Seul le rapport compte">
+  La formule s'écrit aussi 1 ÷ (1 + MTTR/MTBF) : la disponibilité ne dépend que du
+  **rapport** entre le temps de réparation et le temps entre pannes. Diviser le MTTR par
+  deux a exactement le même effet que doubler le MTBF. Or, en exploitation, réparer plus
+  vite est souvent bien moins cher que tomber moins souvent en panne : une bonne alerte,
+  une procédure écrite et un retour arrière automatique coûtent moins qu'une architecture
+  redondante.
+</KeyConcept>
+
+<Quiz
+  client:visible
+  contexte={`Service A : MTBF = 1 000 h, MTTR = 10 h
+Service B : MTBF =   100 h, MTTR =  1 h`}
+  question="Lequel des deux services est le plus disponible ?"
+  options={[
+    { text: "A, il tombe en panne dix fois moins souvent.", correct: false },
+    { text: "B, il est réparé dix fois plus vite.", correct: false },
+    { text: "Ils ont la même disponibilité.", correct: true },
+  ]}
+  explanation="Les deux ont un rapport MTTR/MTBF de 1/100, donc la même disponibilité : 100/101 ≈ 99,01 %. Pourtant ils ne se vivent pas de la même façon : une panne de 10 heures tous les 40 jours (A) ou une panne d'une heure tous les 4 jours (B). Selon le métier, l'un ou l'autre est préférable : une panne longue fait perdre des clients, des pannes fréquentes usent la confiance."
+/>
+
+## Décomposer le temps de réparation
+
+Le MTTR n'est pas un bloc. Il additionne plusieurs étapes, et chacune a ses leviers.
+
+| Étape | Question | Leviers |
+|---|---|---|
+| **Détection** | Combien de temps avant qu'une alerte se déclenche ? | Alerter sur les symptômes vus par l'utilisateur, pas seulement sur les ressources |
+| **Prise en charge** | Combien de temps avant qu'une personne s'en occupe ? | Astreinte organisée, alertes peu nombreuses et fiables |
+| **Diagnostic** | Combien de temps pour comprendre ? | Tableaux de bord, journaux centralisés, procédures écrites |
+| **Rétablissement** | Combien de temps pour remettre en service ? | Retour arrière en un geste, bascule automatique |
+| **Vérification** | Comment sait-on que c'est réparé ? | Mêmes sondes que pour la détection |
+
+Dans l'exercice de la page 5, la panne de base de données a duré 45 minutes : 10 minutes
+avant de s'en apercevoir, 35 minutes de bascule manuelle. Aucune de ces deux étapes ne
+demandait de réparer la base elle-même.
+
+<CommonError title="Se fier à la moyenne">
+  Quatre pannes de 1, 2, 2 et 115 minutes donnent un MTTR de 30 minutes, qui ne décrit
+  aucune des quatre. Avec peu de pannes, une moyenne est fragile : regardez aussi la
+  **médiane** (ici 2 minutes) et la **pire panne**. C'est souvent la pire qui mérite un
+  retour d'expérience (chapitre 20 du livre).
+</CommonError>
+
+## Composer la disponibilité d'un service
+
+Un service réel enchaîne des éléments : DNS, répartiteur de charge, serveurs
+d'application, base de données. Sa disponibilité dépend de celle de chacun et de la façon
+dont ils sont assemblés.
+
+**En série**, tous les éléments sont nécessaires : on multiplie leurs disponibilités. Trois
+éléments à 99,9 % donnent 0,999 × 0,999 × 0,999 ≈ **99,7 %**. Une chaîne est toujours
+moins disponible que son maillon le plus faible.
+
+**En parallèle**, il suffit qu'un exemplaire fonctionne : le service n'est indisponible que
+si tous le sont en même temps. Avec *n* exemplaires de disponibilité *a* :
+
+<p class="formule">Disponibilité = 1 − (1 − a)ⁿ</p>
+
+Deux serveurs à 99,9 % donnent 1 − 0,001² = **99,9999 %**.
+
+Dans l'outil ci-dessous, cherchez le maillon faible, puis doublez-le. Combien d'étages
+faut-il redonder pour atteindre 99,95 % ?
+
+<CompositionDisponibilite client:visible />
+
+<CommonError title="Croire que la redondance multiplie les neuf">
+  Le calcul en parallèle suppose des pannes **indépendantes**. Deux serveurs dans le même
+  centre de données, alimentés par le même circuit, déployés avec la même version
+  défectueuse, tombent ensemble. Il suppose aussi que la bascule de l'un à l'autre
+  fonctionne, ce qui se vérifie par des tests (chapitres 22 et 23 du livre). Le chiffre
+  calculé est un **plafond**, pas une promesse.
+</CommonError>
+
+<Quiz
+  client:visible
+  question="Un site dépend de cinq services externes (paiement, envoi de courriels, cartographie, authentification, CDN), chacun garanti à 99,9 %. Si le site ne fonctionne que lorsque les cinq fonctionnent, quelle disponibilité peut-il espérer au mieux ?"
+  options={[
+    { text: "99,9 %", correct: false },
+    { text: "Environ 99,5 %", correct: true },
+    { text: "Environ 95 %", correct: false },
+  ]}
+  explanation="En série : 0,999⁵ ≈ 0,995, soit 99,5 %, environ 3 h 40 de panne par mois. C'est un argument pour rendre les dépendances non critiques optionnelles : si la carte ne s'affiche pas, la commande doit rester possible. Le service passe alors en mode dégradé au lieu d'être en panne."
+/>
+
+<ExerciseBlock title="À vous" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Un répartiteur à 99,99 % distribue le trafic sur deux serveurs d'application à 99,9 % chacun, qui utilisent une base de données unique à 99,95 %. Quelle est la disponibilité du service, en % (deux décimales) ?"
+    attendu={99.94}
+    tolerance={0.006}
+    unite="%"
+    indice="Calculez d'abord l'étage des deux serveurs en parallèle, puis multipliez les trois étages."
+    solution="Serveurs : 1 − 0,001² = 0,999999. Service : 0,9999 × 0,999999 × 0,9995 ≈ 0,99940, soit 99,94 %. La base de données unique est le maillon faible : la doubler apporterait plus que d'ajouter un troisième serveur."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Une application tombe en panne en moyenne toutes les 500 heures et il faut 30 minutes pour la rétablir. Quelle est sa disponibilité, en % (deux décimales) ?"
+    attendu={99.9}
+    tolerance={0.006}
+    unite="%"
+    indice="Mettez MTBF et MTTR dans la même unité avant d'appliquer MTBF ÷ (MTBF + MTTR)."
+    solution="500 ÷ (500 + 0,5) = 0,999001, soit 99,90 %."
+  />
+</ExerciseBlock>
+
+<TeacherNote title="Points d'attention">
+  <h4>Démonstration conseillée</h4>
+  <p>
+    Dans l'explorateur, partir de MTBF = 30 jours et MTTR = 2 h, puis cliquer alternativement
+    « MTBF × 2 » et « MTTR ÷ 2 » en faisant annoncer le résultat avant chaque clic. Demander
+    ensuite au groupe ce qui coûte le moins cher dans leur contexte.
+  </p>
+  <h4>Erreurs fréquentes</h4>
+  <ul>
+    <li>Mélanger heures et minutes dans MTBF ÷ (MTBF + MTTR).</li>
+    <li>Additionner les disponibilités en série au lieu de les multiplier.</li>
+    <li>Appliquer la formule en parallèle à des éléments qui partagent une cause de panne.</li>
+  </ul>
+</TeacherNote>

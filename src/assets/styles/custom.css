@@ -1,0 +1,518 @@
+/* ==========================================================================
+   MESI — styles des composants pédagogiques et interactifs
+   Les encadrés (notes enseignant, erreurs fréquentes, concepts, exercices)
+   reprennent ceux de Le Web de A à Z.
+   ========================================================================== */
+/* --------------------------------------------------------------------------
+   Variables globales
+   -------------------------------------------------------------------------- */
+:root {
+  /* Couleurs pédagogiques */
+  --teacher-bg: #eff6ff;
+  --teacher-border: #3b82f6;
+  --teacher-icon: #2563eb;
+
+  --error-bg: #fef2f2;
+  --error-border: #ef4444;
+  --error-text: #b91c1c;
+
+  --concept-bg: #f0fdf4;
+  --concept-border: #22c55e;
+  --concept-text: #15803d;
+}
+
+[data-theme='dark'] {
+  --teacher-bg: #1e293b;
+  --teacher-border: #60a5fa;
+
+  --error-bg: #1c1917;
+  --error-border: #f87171;
+  --error-text: #f87171;
+
+  --concept-bg: #0f1f0f;
+  --concept-border: #4ade80;
+  --concept-text: #4ade80;
+}
+
+/* --------------------------------------------------------------------------
+   TeacherNote — masquées tant que le mode enseignant n'est pas activé
+   (bouton « Notes enseignant » dans l'en-tête, ou ?enseignant=1 dans l'URL)
+   -------------------------------------------------------------------------- */
+:root:not([data-teacher-mode]) .teacher-note {
+  display: none;
+}
+
+.teacher-note {
+  margin: 1.5rem 0;
+  border-left: 4px solid var(--teacher-border);
+  border-radius: 0 8px 8px 0;
+  background: var(--teacher-bg);
+  overflow: hidden;
+}
+
+.teacher-note summary {
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--teacher-icon);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  list-style: none;
+  user-select: none;
+  transition: background 0.2s;
+}
+
+.teacher-note summary:hover {
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.teacher-note summary::before {
+  content: '🎓';
+  font-size: 1.1rem;
+}
+
+.teacher-note summary::after {
+  content: '▸';
+  margin-left: auto;
+  transition: transform 0.2s;
+}
+
+.teacher-note[open] summary::after {
+  transform: rotate(90deg);
+}
+
+.teacher-note .teacher-note-content {
+  padding: 0 1rem 1rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.teacher-note .teacher-note-content h4 {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin: 0.75rem 0 0.25rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--teacher-icon);
+}
+
+/* --------------------------------------------------------------------------
+   CommonError
+   -------------------------------------------------------------------------- */
+.common-error {
+  margin: 1.5rem 0;
+  padding: 1rem 1rem 1rem 1.25rem;
+  border-left: 4px solid var(--error-border);
+  border-radius: 0 8px 8px 0;
+  background: var(--error-bg);
+}
+
+.common-error-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--error-text);
+  margin-bottom: 0.5rem;
+}
+
+.common-error-header::before {
+  content: '⚠️';
+}
+
+/* --------------------------------------------------------------------------
+   KeyConcept
+   -------------------------------------------------------------------------- */
+.key-concept {
+  margin: 1.5rem 0;
+  padding: 1rem 1rem 1rem 1.25rem;
+  border-left: 4px solid var(--concept-border);
+  border-radius: 0 8px 8px 0;
+  background: var(--concept-bg);
+}
+
+.key-concept-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--concept-text);
+  margin-bottom: 0.5rem;
+}
+
+.key-concept-header::before {
+  content: '💡';
+}
+
+/* --------------------------------------------------------------------------
+   ExerciseBlock
+   -------------------------------------------------------------------------- */
+.exercise-block {
+  margin: 1.5rem 0;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.exercise-block-header {
+  padding: 0.75rem 1rem;
+  background: var(--sl-color-gray-6);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.exercise-block-header::before {
+  content: '✏️';
+}
+
+.exercise-block-body {
+  padding: 1rem;
+}
+
+.exercise-block details summary {
+  cursor: pointer;
+  color: var(--teacher-icon);
+  font-weight: 500;
+  font-size: 0.9rem;
+  padding: 0.5rem 0;
+}
+[data-theme='dark'] .exercise-block details summary {
+  color: var(--teacher-border);
+}
+
+/* --------------------------------------------------------------------------
+   Outils interactifs (calculateurs, simulateurs)
+   -------------------------------------------------------------------------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+:root {
+  --outil-accent: #0f766e;
+}
+[data-theme='dark'] {
+  --outil-accent: #5eead4;
+}
+.outil {
+  margin: 1.75rem 0;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 8px;
+  overflow: hidden;
+  font-size: 0.92rem;
+}
+.outil-titre {
+  margin: 0;
+  padding: 0.65rem 1rem;
+  background: var(--sl-color-gray-6);
+  border-bottom: 1px solid var(--sl-color-gray-5);
+  font-weight: 600;
+}
+.outil-corps {
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+.outil-corps > * {
+  margin: 0;
+}
+.outil-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.outil input[type='text'],
+.outil select,
+.reponse-numerique input {
+  padding: 0.3rem 0.45rem;
+  border: 1px solid var(--sl-color-gray-4);
+  border-radius: 4px;
+  background: var(--sl-color-black);
+  color: var(--sl-color-white);
+  font: inherit;
+  max-width: 100%;
+}
+.outil-table input[type='text'] {
+  width: 100%;
+  min-width: 5ch;
+}
+.outil-table input[inputmode='decimal'] {
+  width: 7ch;
+}
+.avec-unite {
+  white-space: nowrap;
+}
+.outil-curseur {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.outil-curseur input[type='range'] {
+  width: 100%;
+  accent-color: var(--outil-accent);
+}
+.outil-bouton,
+.outil-puce {
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--outil-accent);
+  border-radius: 6px;
+  background: var(--outil-accent);
+  color: var(--sl-color-black);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+:root:not([data-theme='dark']) .outil-bouton:not(.secondaire),
+:root:not([data-theme='dark']) .outil-puce[aria-pressed='true'] {
+  color: #fff;
+}
+.outil-bouton.secondaire,
+.outil-puce {
+  background: transparent;
+  color: var(--sl-color-text);
+  border-color: var(--sl-color-gray-4);
+}
+.outil-puce[aria-pressed='true'] {
+  background: var(--outil-accent);
+  border-color: var(--outil-accent);
+  color: var(--sl-color-black);
+}
+.outil-bouton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.outil-bouton:focus-visible,
+.outil-puce:focus-visible,
+.quiz-option:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
+.outil-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.outil-table caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 0.4rem;
+}
+.outil-table th,
+.outil-table td {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--sl-color-gray-5);
+  text-align: left;
+  vertical-align: middle;
+}
+.outil-table tbody th {
+  font-weight: 500;
+}
+.outil-table tr.maillon-faible td,
+.outil-table tr.maillon-faible th {
+  background: var(--error-bg);
+}
+.badge-faible {
+  color: var(--error-text);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.outil-resultats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+}
+.outil-resultats > div {
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  background: var(--sl-color-gray-6);
+}
+.outil-resultats dt {
+  font-size: 0.78rem;
+  color: var(--sl-color-gray-2);
+}
+.outil-resultats dd {
+  margin: 0.1rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.politique {
+  grid-column: 1 / -1;
+  border-left: 5px solid;
+}
+.politique-vert { border-color: #16a34a; }
+.politique-jaune { border-color: #ca8a04; }
+.politique-orange { border-color: #ea580c; }
+.politique-rouge { border-color: #dc2626; }
+.outil-note {
+  font-size: 0.82rem;
+  color: var(--sl-color-gray-2);
+}
+.outil-graphe {
+  width: 100%;
+  height: auto;
+  font-size: 15px;
+}
+.outil-graphe text {
+  fill: var(--sl-color-gray-2);
+}
+.outil-graphe .grille {
+  stroke: var(--sl-color-gray-5);
+}
+.outil-graphe .axe-zero {
+  stroke: var(--sl-color-gray-3);
+  stroke-width: 1.5;
+}
+.outil-graphe .ideal {
+  stroke: var(--sl-color-gray-3);
+  stroke-dasharray: 5 4;
+}
+.outil-graphe .courbe {
+  fill: none;
+  stroke: var(--outil-accent);
+  stroke-width: 2.5;
+}
+
+/* --------------------------------------------------------------------------
+   Quiz et réponses chiffrées
+   -------------------------------------------------------------------------- */
+.quiz,
+.reponse-numerique {
+  margin: 1.5rem 0;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.quiz-contexte {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  background: var(--sl-color-gray-6);
+  font-size: 0.85rem;
+  overflow-x: auto;
+}
+.quiz-question,
+.reponse-numerique-question {
+  display: block;
+  margin: 0;
+  padding: 0.9rem 1rem 0.6rem;
+  font-weight: 600;
+}
+.quiz-question::before {
+  content: '🤔 ';
+}
+.reponse-numerique-question::before {
+  content: '✏️ ';
+}
+.quiz-options {
+  padding: 0 1rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.quiz-option {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.55rem 0.9rem;
+  border: 2px solid var(--sl-color-gray-5);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sl-color-text);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+.quiz-option:disabled {
+  cursor: default;
+}
+.quiz-option:not(:disabled):hover {
+  border-color: var(--sl-color-accent);
+}
+.quiz-option.correct {
+  border-color: #16a34a;
+  background: rgba(34, 197, 94, 0.1);
+}
+.quiz-option.incorrect {
+  border-color: #dc2626;
+  background: rgba(239, 68, 68, 0.08);
+}
+.quiz-lettre {
+  font-weight: 600;
+}
+.quiz-explication,
+.reponse-numerique-solution {
+  padding: 0.9rem 1rem;
+  background: var(--concept-bg);
+  border-top: 1px solid var(--sl-color-gray-5);
+  font-size: 0.9rem;
+}
+.quiz-explication .outil-bouton {
+  margin-top: 0.6rem;
+}
+.reponse-numerique-saisie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 1rem 0.9rem;
+}
+.reponse-numerique-saisie input {
+  width: 9ch;
+}
+.retour {
+  margin: 0;
+  padding: 0 1rem 0.75rem;
+  font-weight: 500;
+}
+.outil .retour {
+  padding: 0;
+}
+.retour.faux {
+  color: var(--error-text);
+}
+.retour.juste {
+  color: var(--concept-text);
+}
+
+/* Formule mise en avant dans le texte */
+.formule {
+  margin: 1rem 0;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 6px;
+  text-align: center;
+  font-weight: 600;
+  background: var(--sl-color-gray-7, var(--sl-color-gray-6));
+}
+
+/* Écrans étroits : champs chiffrés plus courts ; les tableaux défilent s'ils débordent encore */
+.outil-corps {
+  overflow-x: auto;
+}
+@media (max-width: 40rem) {
+  .outil-corps {
+    padding: 0.75rem;
+  }
+  .outil-table input[inputmode='decimal'] {
+    width: 4.5ch;
+  }
+  .outil-table th,
+  .outil-table td {
+    padding: 0.3rem 0.25rem;
+  }
+}

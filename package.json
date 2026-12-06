@@ -1,0 +1,36 @@
+{
+  "name": "mesi",
+  "type": "module",
+  "version": "0.1.0",
+  "description": "Maintenance et exploitation des systèmes d'information — cours interactif",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "check": "astro check",
+    "test": "node --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@astrojs/react": "^7.1.9",
+    "@astrojs/starlight": "^0.43.2",
+    "astro": "^7.2.10",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "sharp": "^0.33.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/react": "^19.0.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "author": "François Fournier",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Rouages-du-net/MESI"
+  }
+}

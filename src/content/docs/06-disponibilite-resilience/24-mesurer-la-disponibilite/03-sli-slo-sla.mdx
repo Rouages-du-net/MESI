@@ -1,0 +1,192 @@
+---
+title: Indicateur, objectif, engagement (SLI, SLO, SLA)
+description: Choisir ce qu'on mesure, fixer un objectif interne réaliste et le distinguer de l'engagement contractuel.
+sidebar:
+  order: 3
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+
+Mesurer la disponibilité ne suffit pas : il faut décider quel niveau est *suffisant*, et
+qui s'engage sur quoi. Trois sigles, popularisés par les équipes d'ingénierie de la
+fiabilité (*Site Reliability Engineering*, SRE), séparent ces questions.
+
+| | SLI | SLO | SLA |
+|---|---|---|---|
+| **En anglais** | *Service Level Indicator* | *Service Level Objective* | *Service Level Agreement* |
+| **En français** | Indicateur de niveau de service | Objectif de niveau de service | Accord (ou engagement) de niveau de service |
+| **Nature** | Une **mesure** | Une **cible** interne | Un **contrat** |
+| **Exemple** | 99,93 % des requêtes réussies ce mois-ci | Au moins 99,9 % des requêtes réussies sur 28 jours | 99,5 % par mois civil, sinon avoir de 10 % sur la facture |
+| **Fixé par** | La supervision | L'équipe, avec le métier | Le service commercial et juridique, avec le client |
+| **Si on le rate** | — | L'équipe change ses priorités | Le fournisseur paie des pénalités |
+
+On mesure un **SLI**, on le compare à un **SLO**, et le **SLA** fixe un seuil plus bas,
+avec des conséquences financières.
+
+## Choisir les indicateurs
+
+Un bon SLI s'écrit presque toujours comme un **rapport entre bons événements et
+événements totaux**, ce qui donne un pourcentage entre 0 et 100 facile à comparer à un
+objectif.
+
+| Type de service | Indicateurs typiques |
+|---|---|
+| Site web, API (on lui pose des questions) | **Disponibilité** : part des requêtes sans erreur. **Latence** : part des requêtes servies en moins de *x* ms. |
+| Traitement de données (il produit des résultats) | **Fraîcheur** : part des données mises à jour depuis moins de *x* minutes. **Exactitude** : part des résultats corrects. |
+| Stockage, sauvegarde (il conserve) | **Durabilité** : part des données relisibles. **Disponibilité** des lectures et écritures. |
+
+Trois à cinq indicateurs par service suffisent. Choisissez ceux qui décrivent ce que les
+utilisateurs remarquent : on ne fixe pas d'objectif sur l'occupation processeur, qui n'est
+qu'un moyen.
+
+### La latence se mesure en percentiles
+
+<Quiz
+  client:visible
+  contexte={`Temps de réponse de 100 requêtes
+  95 requêtes : 120 ms
+   5 requêtes : 3 000 ms
+
+Objectif : 95 % des requêtes en moins de 200 ms`}
+  question="Que vaut la moyenne, et l'objectif est-il atteint ?"
+  options={[
+    { text: "Moyenne de 264 ms : l'objectif n'est pas atteint.", correct: false },
+    { text: "Moyenne de 264 ms, mais l'objectif est atteint : 95 % des requêtes sont sous 200 ms.", correct: true },
+    { text: "Moyenne de 120 ms : l'objectif est atteint.", correct: false },
+  ]}
+  explanation="Moyenne : (95 × 120 + 5 × 3 000) / 100 = 264 ms. Elle ne décrit aucune requête réelle : 95 utilisateurs ont attendu 120 ms, 5 ont attendu 3 s. Le 95ᵉ percentile (p95) vaut 120 ms, l'objectif est atteint. Le p99 vaut 3 000 ms et montre les 5 utilisateurs mécontents. On fixe donc les objectifs de latence en percentiles, souvent deux à la fois (par exemple p95 et p99)."
+/>
+
+### Où mesurer ?
+
+| Point de mesure | Voit | Ne voit pas |
+|---|---|---|
+| **Journaux de l'application** | Le détail de chaque requête traitée | Les requêtes qui n'arrivent jamais jusqu'à elle |
+| **Répartiteur de charge** | Toutes les requêtes entrantes, avec leur code de réponse | Les problèmes du réseau côté client, du DNS |
+| **Sonde externe** (synthetic monitoring) | Un parcours complet vu de l'extérieur | Les pannes qui ne touchent qu'une partie des utilisateurs |
+| **Navigateur des utilisateurs** (RUM) | L'expérience réelle, y compris les lenteurs d'affichage | Les utilisateurs qui n'arrivent même pas à charger la page |
+
+Le répartiteur de charge est souvent le meilleur compromis pour un premier SLI : il voit
+tout le trafic et ne demande aucune modification de l'application.
+
+## Fixer un objectif
+
+Un SLO complet précise l'indicateur, la cible et la fenêtre :
+
+> **99,9 %** des requêtes HTTP vers l'API de commande reçoivent une réponse **non 5xx en
+> moins de 500 ms**, mesuré **au répartiteur de charge**, sur **28 jours glissants**.
+
+### Pourquoi pas 100 % ?
+
+- C'est **impossible** : matériel, réseaux et logiciels tombent en panne.
+- C'est **inutile** : la connexion mobile ou le Wi-Fi de l'utilisateur est bien moins
+  fiable que 99,99 % ; au-delà d'un certain point, il ne verra pas la différence.
+- C'est **paralysant** : un objectif de 100 % interdit tout changement, puisque chaque
+  déploiement comporte un risque. La page suivante montre comment l'écart à 100 % devient
+  un budget à dépenser.
+
+### Fenêtre calendaire ou glissante ?
+
+| | Mois civil | 28 jours glissants |
+|---|---|---|
+| **Remise à zéro** | Le 1er du mois | Jamais : chaque jour, le plus ancien sort de la fenêtre |
+| **Avantage** | Correspond aux factures et aux contrats | Reflète ce que les utilisateurs ont vécu récemment |
+| **Inconvénient** | Une panne le 31 est « oubliée » le lendemain | Moins intuitif à expliquer |
+| **Usage courant** | SLA | SLO |
+
+## L'engagement contractuel
+
+Un SLA ajoute ce qu'un objectif interne n'a pas besoin de préciser :
+
+- les **pénalités** (en général des avoirs sur la facture, rarement des dommages et intérêts) ;
+- les **exclusions** : maintenance annoncée, force majeure, panne causée par le client ;
+- la **méthode de mesure**, qui doit pouvoir être vérifiée par les deux parties ;
+- la **procédure de réclamation** : souvent, c'est au client de demander l'avoir, dans un délai.
+
+Exemple adapté du livre pour une API de commerce en ligne :
+
+| Indicateur | Mesuré (SLI) | Objectif interne (SLO) | Engagement (SLA) |
+|---|---|---|---|
+| Disponibilité | 99,93 % | ≥ 99,9 % | ≥ 99,5 %, sinon −10 % sur la facture par tranche de 0,1 % manquante |
+| Latence p95 | 180 ms | < 200 ms | < 500 ms, sinon −5 % |
+| Taux d'erreur | 0,05 % | < 0,1 % | — |
+| Prise en charge d'un incident P1 | — | — | < 1 h, sinon pénalité forfaitaire |
+
+<KeyConcept title="La marge entre SLO et SLA">
+  Le SLO est **plus exigeant** que le SLA. L'écart est une marge de sécurité : quand le SLO
+  est menacé, l'équipe a le temps de réagir avant que le contrat ne soit violé. Ici,
+  99,9 % − 99,5 % = 0,4 point, soit environ 2 h 55 par mois moyen entre l'alerte interne et
+  la première pénalité.
+</KeyConcept>
+
+<CommonError title="Un SLA égal au SLO">
+  Si le contrat promet exactement l'objectif interne, la moindre dérive coûte de l'argent,
+  sans préavis. Et l'équipe, sous pression, aura tendance à baisser l'objectif ou à
+  maquiller la mesure plutôt qu'à corriger le problème.
+</CommonError>
+
+<Quiz
+  client:visible
+  question="« Le taux de réponses 5xx relevé au répartiteur était de 0,05 % hier. » Qu'est-ce que c'est ?"
+  options={[
+    { text: "Un SLI", correct: true },
+    { text: "Un SLO", correct: false },
+    { text: "Un SLA", correct: false },
+  ]}
+  explanation="C'est une mesure, sans cible ni engagement : un indicateur (SLI). Il devient utile une fois comparé à un objectif, par exemple « moins de 0,1 % d'erreurs sur 28 jours »."
+/>
+
+<Quiz
+  client:visible
+  question="Un client vous demande de lui garantir contractuellement 99,99 % parce que « c'est ce que proposent les grands hébergeurs ». Votre service mesure 99,95 % en moyenne depuis un an. Que faites-vous ?"
+  options={[
+    { text: "Vous acceptez : c'est un argument commercial.", correct: false },
+    { text: "Vous proposez un engagement sous votre niveau réel (par exemple 99,9 %), et vous lui demandez ce que lui coûte réellement une heure de panne.", correct: true },
+    { text: "Vous acceptez en excluant toutes les pannes de vos fournisseurs.", correct: false },
+  ]}
+  explanation="On ne s'engage pas au-dessus de ce qu'on mesure : 99,99 % autorise 4 min 23 s de panne par mois, votre service en fait en moyenne 22. La bonne discussion porte sur le besoin réel du client (que lui coûte une panne ? à quelle heure ?) et, s'il le faut vraiment, sur le prix de l'architecture qui permettrait ce niveau. Exclure les fournisseurs vide l'engagement de son sens et se découvre au premier litige."
+/>
+
+<ExerciseBlock title="Rédiger un SLO" difficulty={2}>
+  Choisissez un service que vous connaissez (l'environnement numérique de votre
+  établissement, une messagerie, l'API d'un projet). Rédigez **deux SLO** au format
+  « indicateur, cible, point de mesure, fenêtre », l'un sur la disponibilité, l'autre sur
+  la latence ou la fraîcheur. Précisez si la maintenance planifiée est comptée.
+
+  <details>
+    <summary>Exemple de réponse</summary>
+
+    Pour une plateforme de cours en ligne :
+
+    1. **Disponibilité** : 99,5 % des chargements de pages de cours aboutissent sans erreur,
+       mesurés au répartiteur, sur 28 jours glissants. La maintenance planifiée est
+       comptée, sauf le dimanche entre 2 h et 6 h.
+    2. **Latence** : 95 % des pages de cours s'affichent en moins de 2 s, mesurées dans le
+       navigateur des utilisateurs, sur 28 jours glissants.
+
+    L'objectif de disponibilité est modeste parce que les conséquences d'une panne sont
+    limitées, sauf en période d'examens : on peut prévoir un objectif plus strict pour
+    ces semaines-là, ou interdire les déploiements pendant cette période.
+  </details>
+</ExerciseBlock>
+
+<TeacherNote title="Animation et erreurs fréquentes">
+  <h4>Animation</h4>
+  <p>
+    Reprendre les définitions de la panne notées au tableau en ouverture du chapitre :
+    lesquelles peuvent devenir un SLI au format bons événements ÷ total ? Faire relire les
+    SLO rédigés par un autre binôme avec une seule question : « pourrait-on le mesurer
+    demain ? »
+  </p>
+  <h4>Erreurs fréquentes</h4>
+  <ul>
+    <li>SLO sans fenêtre ou sans point de mesure.</li>
+    <li>Objectifs sur des ressources (CPU, mémoire) au lieu de l'expérience utilisateur.</li>
+    <li>Latence exprimée en moyenne.</li>
+    <li>Confusion entre SLO et SLA, ou SLA plus exigeant que le SLO.</li>
+  </ul>
+</TeacherNote>

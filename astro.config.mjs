@@ -1,0 +1,51 @@
+import { defineConfig } from 'astro/config';
+import starlight from '@astrojs/starlight';
+import react from '@astrojs/react';
+
+const siteUrl = process.env.SITE_URL || 'https://mesi.rouages.net';
+
+// Barre latérale : une partie par grand thème du livre, un groupe par chapitre.
+// Seuls les chapitres déjà adaptés y figurent ; le plan complet est sur la page « Plan du cours ».
+const chapitre = (dir, label) => ({
+  label,
+  items: [{ autogenerate: { directory: dir } }],
+});
+
+const sidebar = [
+  { label: 'Accueil', link: '/' },
+  { label: 'Plan du cours', link: '/plan/' },
+  {
+    label: 'VI. Disponibilité et résilience',
+    items: [
+      { slug: '06-disponibilite-resilience' },
+      chapitre('06-disponibilite-resilience/24-mesurer-la-disponibilite', '24. Mesurer la disponibilité'),
+    ],
+  },
+];
+
+export default defineConfig({
+  site: siteUrl,
+  integrations: [
+    starlight({
+      title: 'Maintenance et exploitation des SI',
+      description:
+        "Cours interactif : maintenir, superviser et faire vivre un système d'information en production",
+      components: {
+        Head: './src/components/overrides/Head.astro',
+        ThemeSelect: './src/components/overrides/ThemeSelect.astro',
+      },
+      locales: {
+        root: { label: 'Français', lang: 'fr' },
+      },
+      logo: { src: './src/assets/logo.svg', replacesTitle: false },
+      social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/Rouages-du-net/MESI' }],
+      sidebar,
+      customCss: ['./src/assets/styles/custom.css'],
+      editLink: { baseUrl: 'https://github.com/Rouages-du-net/MESI/edit/main/' },
+      lastUpdated: true,
+      pagination: true,
+      tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 },
+    }),
+    react(),
+  ],
+});
