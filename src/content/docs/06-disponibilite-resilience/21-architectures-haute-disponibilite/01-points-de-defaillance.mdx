@@ -1,0 +1,164 @@
+---
+title: Haute disponibilité et points de défaillance unique
+description: Ce que coûte chaque « neuf » supplémentaire, et comment trouver les éléments dont la panne arrête tout le service.
+sidebar:
+  order: 1
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Tout finit par tomber en panne : un disque, une alimentation, un câble, une mise à jour, une
+personne. Concevoir pour la **haute disponibilité**, ce n'est pas empêcher les pannes, c'est
+faire en sorte que la panne d'un élément ne devienne pas celle du service.
+
+Ce chapitre présente les architectures qui le permettent : repérer ce qui ne doit pas être
+unique (cette page), doubler intelligemment (page 2), répliquer les données et répartir les
+sites (page 3), puis concevoir une architecture complète (page 4). Les calculs de
+disponibilité utilisés ici sont détaillés au [chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/01-que-mesurer/).
+
+<TeacherNote title="Organisation du chapitre (environ 4 h 30)">
+  <ul>
+    <li>Page 1, niveaux de disponibilité et points de défaillance : 45 min</li>
+    <li>Page 2, actif-passif, actif-actif, capacité : 1 h 15</li>
+    <li>Page 3, réplication et sites multiples : 1 h</li>
+    <li>Page 4, exercice de conception : 1 h 30, en groupes de trois, restitution orale</li>
+  </ul>
+  <p>
+    Si le chapitre 24 n'a pas été vu, prendre 15 minutes pour la formule de composition
+    série et parallèle (page 2 du chapitre 24) avant la page 2.
+  </p>
+</TeacherNote>
+
+## Ce que coûte chaque neuf
+
+Chaque « neuf » supplémentaire divise par dix le temps de panne acceptable. Ce qui change
+surtout, d'un niveau à l'autre, c'est **qui répare et en combien de temps**.
+
+| Objectif | Panne acceptable par an | Par mois de 30 jours | Ce qu'il faut, en général |
+|---|---|---|---|
+| 99 % | 3 j 16 h | 7 h 12 min | Un serveur bien entretenu, des sauvegardes, une intervention dans la journée |
+| 99,5 % | 1 j 20 h | 3 h 36 min | Intervention en quelques heures, y compris le week-end si le service l'exige |
+| 99,9 % | 8 h 46 min | 43 min 12 s | Composants critiques doublés, astreinte, mises à jour sans interruption |
+| 99,95 % | 4 h 23 min | 21 min 36 s | Bascule automatique de la base de données, procédures testées |
+| 99,99 % | 52 min 34 s | 4 min 19 s | Aucune intervention humaine dans la reprise ; plusieurs zones ; déploiements progressifs |
+| 99,999 % | 5 min 15 s | 26 s | Plusieurs régions actives, conception et organisation dédiées |
+
+Le coût ne croît pas en ligne droite : passer de 99,9 % à 99,99 % demande souvent de doubler
+l'infrastructure **et** de transformer l'organisation (astreinte, automatisation, tests).
+Avant de viser un niveau, demandez ce que coûte réellement une heure de panne au métier.
+
+<KeyConcept title="Haute disponibilité">
+  Capacité d'un service à continuer de fonctionner malgré la panne de l'un de ses éléments.
+  Elle repose sur trois idées : **pas d'élément unique** dont tout dépend, **détection** rapide
+  des pannes, **reprise** sans attendre un humain.
+</KeyConcept>
+
+## Les points de défaillance unique
+
+Un **point de défaillance unique** (*single point of failure*, SPOF) est un élément dont la
+panne suffit à arrêter le service. L'architecture ci-dessous a l'air robuste, avec trois
+serveurs web ; elle a pourtant au moins deux points de défaillance unique.
+
+<Diagramme
+  titre="Architecture avec trois serveurs web, une base de données unique et un stockage unique"
+  description="Les utilisateurs passent par un répartiteur de charge vers trois serveurs web. Les trois serveurs utilisent la même base de données, qui repose sur un seul stockage. La base et le stockage sont des points de défaillance unique, le répartiteur aussi."
+  code={`flowchart TB
+    U[Utilisateurs] --> LB[Répartiteur de charge]
+    LB --> W1[Serveur web 1]
+    LB --> W2[Serveur web 2]
+    LB --> W3[Serveur web 3]
+    W1 --> DB[(Base de données)]
+    W2 --> DB
+    W3 --> DB
+    DB --> S[Stockage]
+    classDef spof fill:#fecaca,stroke:#b91c1c,color:#111
+    class DB,S,LB spof`}
+  legende="En rouge : les éléments dont la panne arrête tout le service."
+/>
+
+<SelectionMultiple
+  client:visible
+  contexte={`Boutique en ligne d'une PME
+- Nom de domaine et DNS chez un seul fournisseur
+- 2 répartiteurs de charge en actif-passif (adresse IP virtuelle)
+- 3 serveurs d'application identiques
+- 1 serveur PostgreSQL, sauvegardé chaque nuit sur un autre site
+- Paiement par un prestataire externe unique
+- Tout est dans la même salle d'un centre de données
+- Une seule personne sait reconstruire les serveurs`}
+  question="Lesquels de ces éléments sont des points de défaillance unique ?"
+  elements={[
+    { text: 'Le DNS', correct: true, pourquoi: "si le fournisseur DNS tombe, plus personne ne trouve le site, même si tout le reste fonctionne." },
+    { text: 'Les répartiteurs de charge', correct: false, pourquoi: "ils sont deux, avec bascule de l'adresse IP virtuelle." },
+    { text: "Les serveurs d'application", correct: false, pourquoi: "ils sont trois ; il faudra quand même vérifier que deux suffisent à absorber la charge (page 2)." },
+    { text: 'Le serveur PostgreSQL', correct: true, pourquoi: "la sauvegarde protège les données, pas la disponibilité : restaurer prend des heures." },
+    { text: 'Le prestataire de paiement', correct: true, pourquoi: "sans lui, plus de commandes. On peut prévoir un second prestataire, ou au moins un mode dégradé (commande enregistrée, paiement plus tard)." },
+    { text: 'La salle du centre de données', correct: true, pourquoi: "coupure électrique, incendie ou panne réseau de la salle arrêtent tout." },
+    { text: 'La personne qui sait reconstruire les serveurs', correct: true, pourquoi: "un point de défaillance humain : vacances, maladie, départ." },
+  ]}
+  explanation="Une sauvegarde ne supprime pas un point de défaillance : elle limite la perte de données, mais le service reste arrêté pendant la restauration. Tous les points de défaillance unique ne méritent pas d'être supprimés : on les recense, on estime leur probabilité et leur impact, puis on décide."
+/>
+
+## Ceux qu'on oublie
+
+Les serveurs et les bases de données sont les premiers auxquels on pense. Les pannes réelles
+viennent souvent d'ailleurs.
+
+| Point de défaillance | Exemple de panne | Parade |
+|---|---|---|
+| **Nom de domaine** | Renouvellement oublié, carte bancaire expirée | Renouvellement automatique, plusieurs contacts, alerte d'expiration |
+| **Certificat TLS** | Expiré un samedi matin | Renouvellement automatique (ACME), supervision des dates d'expiration |
+| **DNS** | Panne ou attaque du fournisseur | Deux fournisseurs DNS, ou un fournisseur réputé et des TTL adaptés |
+| **Configuration partagée** | Une même erreur déployée partout en même temps | Déploiement progressif, une zone après l'autre |
+| **Compte ou abonnement cloud** | Compte suspendu, facture impayée, limite de quota atteinte | Moyens de paiement de secours, alertes de quota |
+| **Service externe** | API d'un partenaire indisponible | Délai d'attente court, mode dégradé, second fournisseur |
+| **Personne** | Seule à connaître le système | Documentation, procédures écrites, binômes, astreinte tournante |
+
+<CommonError title="« On a doublé les serveurs, donc plus de point de défaillance »">
+  Deux serveurs sur la même alimentation, dans la même baie, avec la même version de
+  logiciel et le même fichier de configuration partagent des **causes communes** de panne. Ils
+  tombent ensemble. Pour chaque élément doublé, demandez : qu'ont-ils encore en commun ?
+</CommonError>
+
+## Une méthode de recensement
+
+1. **Dessiner le chemin d'une requête**, du poste de l'utilisateur jusqu'au stockage, sans
+   oublier DNS, certificats et services externes.
+2. **Pour chaque élément**, poser la question : « s'il disparaît maintenant, que se
+   passe-t-il ? » La réponse doit être vérifiée, pas supposée (chapitre 23).
+3. **Ajouter les dépendances invisibles** : alimentation, réseau, comptes, personnes,
+   configuration commune.
+4. **Classer** chaque point par probabilité et impact, puis décider : supprimer, atténuer ou
+   accepter en connaissance de cause. Une décision d'acceptation s'écrit.
+
+<Quiz
+  client:visible
+  question="Une application interne, utilisée par 20 personnes en heures de bureau, tourne sur un seul serveur virtuel. L'hyperviseur sait redémarrer la machine sur un autre hôte en 5 minutes. Faut-il doubler le serveur ?"
+  options={[
+    { text: "Oui, un serveur unique est toujours un point de défaillance inacceptable.", correct: false },
+    { text: "Pas forcément : le redémarrage automatique en 5 minutes suffit peut-être au besoin ; on accepte le risque en l'écrivant.", correct: true },
+    { text: "Non, une application interne n'a pas besoin de disponibilité.", correct: false },
+  ]}
+  explanation="La haute disponibilité a un coût : complexité, licences, tests. Pour 20 utilisateurs en heures de bureau, quelques minutes d'interruption de temps en temps sont souvent acceptables. Ce qui ne l'est pas, c'est de ne pas l'avoir décidé : écrivez le risque accepté et vérifiez que le redémarrage automatique fonctionne vraiment."
+/>
+
+<ExerciseBlock title="À vous" difficulty={1}>
+  Prenez un service que vous utilisez ou administrez (messagerie, site d'une association,
+  environnement numérique de travail). Dessinez le chemin d'une requête et listez **cinq**
+  points de défaillance unique, dont au moins deux qui ne sont pas des serveurs. Pour chacun,
+  proposez une décision : supprimer, atténuer ou accepter.
+</ExerciseBlock>
+
+<TeacherNote title="Erreurs fréquentes">
+  <ul>
+    <li>Confondre sauvegarde et redondance : la sauvegarde protège les données, pas la continuité du service.</li>
+    <li>Oublier DNS, certificats, nom de domaine et services externes.</li>
+    <li>Vouloir supprimer tous les points de défaillance sans en évaluer le coût.</li>
+  </ul>
+</TeacherNote>

@@ -130,8 +130,10 @@ test('exercice de février (page 5)', () => {
 
 test('mise en forme', () => {
   assert.equal(formatDuree(43.8), '43 min 48 s');
-  assert.equal(formatDuree(525.6), '8 h 45 min');
-  assert.equal(formatDuree(5256), '3 j 15 h');
+  assert.equal(formatDuree(525.6), '8 h 46 min');
+  assert.equal(formatDuree(59.999), '1 h');
+  assert.equal(formatDuree(60 * 24 * 1.99999), '2 j');
+  assert.equal(formatDuree(5256), '3 j 16 h');
   assert.equal(formatDuree(0.4), '24 s');
   assert.equal(lireNombre('99,9'), 99.9);
   assert.equal(lireNombre('1 000'), 1000);
@@ -171,4 +173,73 @@ test('autres valeurs citées dans les pages', () => {
   // page 5
   proche((230 / indisponibiliteAutoriseeMinutes(0.999, 730)) * 100, 525.1, 0.1);
   proche(budgetMinutes(0.995, 28) - 230, -28.4);
+});
+
+test('capacité N+1 (chapitre 21)', async () => {
+  const { utilisationApresPerte, noeudsNecessaires } = await import('../src/lib/dispo.ts');
+  // 3 serveurs de 400 req/s, pic à 1 000 req/s
+  proche(utilisationApresPerte(3, 400, 1000), 0.8333, 1e-4);
+  proche(utilisationApresPerte(3, 400, 1000, 1), 1.25);
+  assert.equal(noeudsNecessaires(1000, 400, 1), 4);
+  assert.equal(noeudsNecessaires(1000, 400, 1, 0.8), 5);
+  assert.equal(noeudsNecessaires(800, 400, 0), 2);
+  // actif-passif : deux nœuds, l'un suffit
+  proche(utilisationApresPerte(2, 400, 300, 1), 0.75);
+});
+
+test('réplication et distance (chapitre 21)', async () => {
+  const { allerRetourMinimalMs, ecrituresSequentiellesParSeconde } = await import('../src/lib/dispo.ts');
+  proche(allerRetourMinimalMs(480), 6.24); // Paris – Francfort
+  proche(allerRetourMinimalMs(5800), 75.4); // Paris – New York
+  proche(allerRetourMinimalMs(100, 1), 1);
+  proche(ecrituresSequentiellesParSeconde(2), 500);
+  proche(ecrituresSequentiellesParSeconde(2 + 6.24), 121.36, 0.01);
+});
+
+test('nouvelles tentatives (chapitre 23)', async () => {
+  const { amplificationTentatives, delaisReculExponentiel } = await import('../src/lib/dispo.ts');
+  assert.equal(amplificationTentatives(3, 3), 64);
+  assert.equal(amplificationTentatives(2, 4), 81);
+  assert.equal(amplificationTentatives(3, 1), 4);
+  assert.deepEqual(delaisReculExponentiel(100, 2, 1000, 6), [100, 200, 400, 800, 1000, 1000]);
+});
+
+test('tableau des neuf du chapitre 21 (an de 365 j, mois de 30 j)', () => {
+  const attendu: [number, string, string][] = [
+    [0.99, '3 j 16 h', '7 h 12 min'],
+    [0.995, '1 j 20 h', '3 h 36 min'],
+    [0.999, '8 h 46 min', '43 min 12 s'],
+    [0.9995, '4 h 23 min', '21 min 36 s'],
+    [0.9999, '52 min 34 s', '4 min 19 s'],
+    [0.99999, '5 min 15 s', '26 s'],
+  ];
+  for (const [a, an, mois] of attendu) {
+    assert.equal(formatDuree(indisponibiliteAutoriseeMinutes(a, 8760)), an);
+    assert.equal(formatDuree(indisponibiliteAutoriseeMinutes(a, 720)), mois);
+  }
+});
+
+test('valeurs citées dans les pages du chapitre 21', async () => {
+  const { noeudsNecessaires, utilisationApresPerte, allerRetourMinimalMs } = await import('../src/lib/dispo.ts');
+  // page 2
+  assert.equal(noeudsNecessaires(1800, 500, 1, 0.8), 6);
+  proche(utilisationApresPerte(6, 500, 1800, 1), 0.72);
+  proche(utilisationApresPerte(4, 100, 280, 1), 0.9333, 1e-4);
+  proche(utilisationApresPerte(3, 100, 270, 1), 1.35); // trois serveurs à 90 %
+  // page 3
+  proche(allerRetourMinimalMs(300), 3.9);
+  proche(10_000 * 4 / 1000, 40);
+  // page 4
+  assert.equal(noeudsNecessaires(600, 250, 1, 0.8), 4);
+  proche(utilisationApresPerte(4, 250, 600, 1), 0.8);
+  proche(allerRetourMinimalMs(40), 0.52);
+  assert.ok(2 * 250 < 600); // perte d'une zone : 2 serveurs ne tiennent pas le pic
+  assert.equal(320 + 80 + 1200 + 60 + 50 + 220 + 120, 2050);
+});
+
+test('valeurs citées dans les pages du chapitre 23', async () => {
+  const { amplificationTentatives, delaisReculExponentiel } = await import('../src/lib/dispo.ts');
+  assert.equal(500 * amplificationTentatives(2, 3), 13_500);
+  assert.equal(500 * amplificationTentatives(2, 1), 1_500);
+  assert.equal(delaisReculExponentiel(200, 2, 100_000, 4)[3], 1600);
 });

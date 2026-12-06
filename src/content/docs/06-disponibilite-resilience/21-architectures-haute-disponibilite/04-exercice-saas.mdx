@@ -1,0 +1,185 @@
+---
+title: "Exercice : concevoir l'architecture d'un SaaS"
+description: Concevoir une architecture haute disponibilité pour un logiciel en ligne, de l'exigence de RPO au dimensionnement et au budget.
+sidebar:
+  order: 4
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+Une entreprise édite un logiciel de gestion en ligne pour des entreprises (SaaS). Vous
+concevez son architecture d'hébergement.
+
+```
+Application : web et API REST (Python), sessions dans Redis
+Données     : PostgreSQL, 200 Go
+Clients     : 500 entreprises, 10 000 utilisateurs actifs
+              80 % en Europe, 15 % en Amérique du Nord, 5 % en Asie
+Charge      : 600 requêtes/s au pic ; un serveur d'application en traite 250
+Contrat     : 99,9 % de disponibilité par mois
+Exigence    : « aucune perte de données acceptable »
+Contraintes : données personnelles (RGPD) ; budget d'infrastructure limité
+```
+
+Travaillez les questions dans l'ordre, puis comparez avec la proposition de correction. Il
+n'y a pas une seule bonne architecture : ce qui compte est la justification.
+
+## 1. Clarifier l'exigence
+
+<Quiz
+  client:visible
+  question="« Aucune perte de données acceptable. » Quelle est la première chose à faire ?"
+  options={[
+    { text: "Mettre en place une réplication synchrone vers un second pays.", correct: false },
+    { text: "Demander contre quels scénarios : panne d'un serveur, d'une salle, d'une région, erreur humaine, rançongiciel.", correct: true },
+    { text: "Répondre que c'est impossible.", correct: false },
+  ]}
+  explanation="RPO = 0 contre la panne d'une salle est raisonnable ; contre la destruction d'une région, c'est cher et lent (page 3). Et aucune réplication ne protège d'une suppression accidentelle ou d'un chiffrement malveillant : elle les recopie fidèlement. Il faut aussi des sauvegardes, avec restauration à un instant précis. La bonne réponse est de reformuler l'exigence par scénario et de la faire valider."
+/>
+
+Reformulation retenue avec le client :
+
+| Scénario | RPO | RTO |
+|---|---|---|
+| Panne d'un serveur ou d'une salle | 0 | 5 min |
+| Sinistre de toute la région | ≤ 1 min | 4 h |
+| Erreur humaine ou attaque sur les données | Retour à n'importe quel instant des 14 derniers jours | 8 h |
+
+## 2. Dimensionner
+
+<ExerciseBlock title="Calculs" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Combien de serveurs d'application faut-il pour tenir le pic en perdant un serveur, sans dépasser 80 % d'utilisation ?"
+    attendu={4}
+    tolerance={0}
+    unite="serveurs"
+    indice="Capacité utilisable : 80 % de 250 req/s. Combien pour 600 req/s, plus un ?"
+    solution="200 req/s utilisables par serveur ; 600 ÷ 200 = 3 serveurs, plus 1 : 4 serveurs. Après une panne : 600 ÷ 750 = 80 %."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Les deux zones de la région principale sont à 40 km. Quel est l'aller-retour minimal ajouté à chaque écriture synchrone, en ms (deux décimales, tracé de câble 30 % plus long) ?"
+    attendu={0.52}
+    tolerance={0.005}
+    unite="ms"
+    indice="2 × 40 × 1,3 ÷ 200."
+    solution="104 km ÷ 200 km/ms = 0,52 ms : négligeable devant l'écriture locale. Vers Francfort (480 km), ce serait 6,2 ms au minimum."
+  />
+</ExerciseBlock>
+
+## 3. Proposition de correction
+
+<Diagramme
+  titre="Architecture proposée : deux zones actives à Paris, une région de secours à Francfort"
+  description="Un DNS avec vérification de santé dirige les utilisateurs vers deux répartiteurs de charge en actif-passif, à Paris. Ils répartissent le trafic sur quatre serveurs d'application, deux dans chaque zone. La base primaire est en zone A ; une réplique synchrone est en zone B ; une réplique asynchrone est à Francfort. Les sauvegardes continues partent vers un stockage objet hors de Paris."
+  code={`flowchart TB
+    U[Utilisateurs] --> DNS["DNS avec vérification de santé"]
+    DNS --> LB["2 répartiteurs, actif-passif"]
+    subgraph PAR["Région Paris"]
+      subgraph ZA["Zone A"]
+        A1[App 1]
+        A2[App 2]
+        P[("PostgreSQL primaire")]
+      end
+      subgraph ZB["Zone B"]
+        B1[App 3]
+        B2[App 4]
+        R1[("Réplique synchrone")]
+      end
+      LB
+    end
+    subgraph FRA["Région Francfort (secours)"]
+      R2[("Réplique asynchrone")]
+    end
+    LB --> A1 & A2 & B1 & B2
+    P -- synchrone --> R1
+    P -. asynchrone .-> R2
+    P -. "sauvegarde continue" .-> S[("Stockage objet hors région")]`}
+/>
+
+**Actif-actif entre deux zones, actif-passif entre régions.** Les serveurs d'application,
+sans état, tournent dans les deux zones de Paris : la perte d'une zone laisse 2 serveurs,
+soit 500 req/s. C'est en dessous du pic de 600 req/s : pour tenir la perte d'une zone entière
+au pic, il faudrait 3 serveurs par zone. On l'indique au client comme un choix à faire
+(coût contre service dégradé quelques heures par an).
+
+**Base de données.** Primaire en zone A, réplique synchrone en zone B (RPO = 0 pour une
+salle, 0,5 ms de plus par écriture), bascule automatique gérée par un outil de gestion de
+groupe (par exemple Patroni avec un stockage de consensus sur trois emplacements). Une
+réplique asynchrone à Francfort couvre le sinistre régional avec un RPO de quelques
+secondes. Pour ne pas bloquer les écritures si la zone B tombe, l'outil de gestion doit
+pouvoir désigner une autre réplique synchrone ou repasser en asynchrone, ce qu'on écrit
+dans la procédure.
+
+**Sauvegardes.** Sauvegarde complète quotidienne et archivage continu des journaux de
+transactions (WAL) vers un stockage objet hors de la région, avec verrouillage contre la
+suppression : c'est ce qui permet de revenir à un instant précis après une erreur ou une
+attaque.
+
+**Clients hors d'Europe.** 20 % des utilisateurs ne justifient pas une région active
+supplémentaire. Un CDN sert les fichiers statiques au plus près ; l'API reste à Paris
+(environ 80 à 100 ms d'aller-retour depuis la côte est américaine, acceptable pour une
+application de gestion).
+
+**Données personnelles.** Les deux régions sont dans l'Union européenne ; le CDN ne met en
+cache que des fichiers sans données personnelles.
+
+### Budget indicatif
+
+Ordres de grandeur mensuels chez un hébergeur européen, à actualiser avec des devis.
+
+| Poste | Détail | Coût mensuel |
+|---|---|---|
+| Serveurs d'application | 4 × (4 vCPU, 8 Go) | 320 € |
+| Répartiteurs de charge | 2 × (2 vCPU, 4 Go) | 80 € |
+| PostgreSQL | 3 × (8 vCPU, 32 Go) : primaire, réplique synchrone, réplique de secours | 1 200 € |
+| Redis | 2 nœuds répliqués | 60 € |
+| Stockage objet et sauvegardes | 1 To avec verrouillage | 50 € |
+| Réseau et CDN | Trafic, CDN | 220 € |
+| Supervision et alertes | Hébergée en interne et service d'alerte | 120 € |
+| **Total infrastructure** | | **2 050 €** |
+| Exploitation | 10 h par mois de travail d'exploitation | 800 € |
+
+<KeyConcept title="Ce que vaut une architecture">
+  Une architecture haute disponibilité ne vaut que ce que valent ses **tests** : bascule de
+  la base, perte d'une zone, restauration d'une sauvegarde à un instant donné. Sans test
+  régulier, on ne connaît ni le RTO réel ni le RPO réel. C'est l'objet du chapitre 23.
+</KeyConcept>
+
+| Indicateur | Objectif | Comment le vérifier |
+|---|---|---|
+| Disponibilité | 99,9 % par mois | SLI mesuré au répartiteur (chapitre 24) |
+| RPO salle | 0 | Bascule de la base testée chaque trimestre, comparaison des dernières transactions |
+| RTO salle | 5 min | Durée mesurée de la bascule pendant le test |
+| RPO et RTO région | 1 min, 4 h | Exercice de reprise à Francfort chaque année |
+| Restauration à un instant | 8 h | Restauration complète chaque mois dans un environnement isolé |
+
+<CommonError title="Annoncer des résultats avant les tests">
+  La première version de ce corrigé annonçait une disponibilité « réalisée » de 99,95 % et
+  un RTO de « 8 à 12 minutes » pour une architecture pas encore construite. Ce sont des
+  **objectifs**, pas des mesures. Ne présentez jamais comme acquis un chiffre qui n'a pas été
+  observé.
+</CommonError>
+
+<TeacherNote title="Déroulement et critères d'évaluation">
+  <h4>Déroulement (1 h 30)</h4>
+  <ul>
+    <li>10 min : lecture, question 1 en collectif.</li>
+    <li>45 min : en groupes de trois, schéma d'architecture et justification de chaque choix.</li>
+    <li>30 min : restitution de trois groupes (5 min chacun) et comparaison avec la proposition.</li>
+  </ul>
+  <h4>Critères</h4>
+  <ul>
+    <li>Exigence de RPO reformulée par scénario, sauvegardes distinctes de la réplication.</li>
+    <li>Dimensionnement N+1 justifié par un calcul.</li>
+    <li>Pas de réplique synchrone unique et distante.</li>
+    <li>Plan de tests associé à chaque objectif.</li>
+  </ul>
+</TeacherNote>

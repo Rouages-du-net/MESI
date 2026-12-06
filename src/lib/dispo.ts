@@ -175,24 +175,28 @@ export function formatNombre(n: number, decimales = 2): string {
   return nf(decimales).format(n);
 }
 
-/** Durée lisible à partir de minutes : « 43 min 48 s », « 8 h 46 min », « 3 j 15 h ». */
+/**
+ * Durée lisible à partir de minutes : « 43 min 48 s », « 8 h 46 min », « 3 j 16 h ».
+ * Deux unités au plus, la plus fine étant arrondie (8 h 45 min 36 s → 8 h 46 min).
+ */
 export function formatDuree(minutes: number): string {
   if (!Number.isFinite(minutes)) return '∞';
   const signe = minutes < 0 ? '−' : '';
-  let s = Math.round(Math.abs(minutes) * 60);
+  const s = Math.round(Math.abs(minutes) * 60);
   if (s === 0) return '0 s';
-  const j = Math.floor(s / 86400);
-  s -= j * 86400;
-  const h = Math.floor(s / 3600);
-  s -= h * 3600;
-  const m = Math.floor(s / 60);
-  s -= m * 60;
-  const parties: string[] = [];
-  if (j) parties.push(`${j} j`, ...(h ? [`${h} h`] : []));
-  else if (h) parties.push(`${h} h`, ...(m ? [`${m} min`] : []));
-  else if (m) parties.push(`${m} min`, ...(s ? [`${s} s`] : []));
-  else parties.push(`${s} s`);
-  return signe + parties.join(' ');
+  const deux = (a: number, ua: string, b: number, ub: string) =>
+    signe + (b ? `${a} ${ua} ${b} ${ub}` : `${a} ${ua}`);
+  if (s >= 86400) {
+    const h = Math.round(s / 3600);
+    return deux(Math.floor(h / 24), 'j', h % 24, 'h');
+  }
+  if (s >= 3600) {
+    const m = Math.round(s / 60);
+    if (m === 1440) return `${signe}1 j`;
+    return deux(Math.floor(m / 60), 'h', m % 60, 'min');
+  }
+  if (s >= 60) return deux(Math.floor(s / 60), 'min', s % 60, 's');
+  return `${signe}${s} s`;
 }
 
 /** Lit un nombre saisi en français (« 99,9 », « 1 000 », « 57.5 »). NaN si illisible. */
@@ -200,4 +204,74 @@ export function lireNombre(saisie: string): number {
   const propre = saisie.replace(/[\s  %]/g, '').replace(',', '.');
   if (propre === '' || !/^[-+]?\d*\.?\d+(e[-+]?\d+)?$/i.test(propre)) return NaN;
   return Number(propre);
+}
+
+// ---------------------------------------------------------------------------
+// Capacité et redondance (chapitre 21)
+// ---------------------------------------------------------------------------
+
+/** Taux d'utilisation des nœuds restants après la perte de `pertes` nœuds (1 = 100 %). */
+export function utilisationApresPerte(
+  noeuds: number,
+  capaciteParNoeud: number,
+  charge: number,
+  pertes = 0,
+): number {
+  const restants = noeuds - pertes;
+  return restants > 0 ? charge / (restants * capaciteParNoeud) : Infinity;
+}
+
+/**
+ * Nombre de nœuds pour absorber `charge` en perdant `pertes` nœuds, sans dépasser
+ * `utilisationMax` (0–1) sur les nœuds restants.
+ */
+export function noeudsNecessaires(
+  charge: number,
+  capaciteParNoeud: number,
+  pertes: number,
+  utilisationMax = 1,
+): number {
+  return Math.ceil(charge / (capaciteParNoeud * utilisationMax) - 1e-9) + pertes;
+}
+
+// ---------------------------------------------------------------------------
+// Réplication (chapitre 21)
+// ---------------------------------------------------------------------------
+
+/** Vitesse de la lumière dans la fibre : environ 200 000 km/s, soit 5 µs par km. */
+export const KM_PAR_MS_FIBRE = 200;
+
+/**
+ * Aller-retour minimal (ms) entre deux sites, imposé par la physique. `detour` tient compte du
+ * tracé réel des câbles, plus long que la distance à vol d'oiseau (1,3 à 1,5 en pratique).
+ */
+export function allerRetourMinimalMs(distanceKm: number, detour = 1.3): number {
+  return (2 * distanceKm * detour) / KM_PAR_MS_FIBRE;
+}
+
+/** Écritures par seconde d'un client qui attend chaque confirmation avant la suivante. */
+export function ecrituresSequentiellesParSeconde(latenceMs: number): number {
+  return latenceMs > 0 ? 1000 / latenceMs : Infinity;
+}
+
+// ---------------------------------------------------------------------------
+// Nouvelles tentatives (chapitre 23)
+// ---------------------------------------------------------------------------
+
+/**
+ * Facteur d'amplification dans le pire cas : chacune des `couches` refait `tentatives`
+ * essais supplémentaires quand la couche du dessous échoue.
+ */
+export function amplificationTentatives(tentatives: number, couches: number): number {
+  return (tentatives + 1) ** couches;
+}
+
+/** Délais d'attente (ms) avant chaque nouvelle tentative, en recul exponentiel plafonné. */
+export function delaisReculExponentiel(
+  baseMs: number,
+  facteur: number,
+  plafondMs: number,
+  tentatives: number,
+): number[] {
+  return Array.from({ length: tentatives }, (_, i) => Math.min(plafondMs, baseMs * facteur ** i));
 }

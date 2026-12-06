@@ -1,0 +1,168 @@
+---
+title: Répliquer les données, répartir les sites
+description: Réplication synchrone ou asynchrone, ce que la distance impose, le piège de la réplique synchrone unique, et les stratégies à plusieurs sites.
+sidebar:
+  order: 3
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import CalculateurReplication from '@/components/interactive/CalculateurReplication';
+
+Doubler un serveur sans état est simple : il suffit d'en démarrer un autre. Doubler des
+**données** est plus délicat : les deux copies doivent rester identiques, alors que les
+écritures arrivent en continu. La façon de les synchroniser décide de ce qu'on peut perdre
+en cas de panne (le RPO, chapitre 10 du livre) et du temps que prend chaque écriture.
+
+## Synchrone ou asynchrone
+
+<Diagramme
+  titre="Réplication synchrone : l'application attend la confirmation de la réplique"
+  code={`sequenceDiagram
+    participant A as Application
+    participant P as Base primaire
+    participant R as Réplique
+    A->>P: Écriture
+    P->>R: Transmet l'écriture
+    R-->>P: Écriture enregistrée
+    P-->>A: Confirmée
+    Note over A,R: Aucune perte si le primaire tombe ensuite (RPO = 0)`}
+/>
+
+<Diagramme
+  titre="Réplication asynchrone : l'application est confirmée avant que la réplique ait reçu l'écriture"
+  code={`sequenceDiagram
+    participant A as Application
+    participant P as Base primaire
+    participant R as Réplique
+    A->>P: Écriture
+    P-->>A: Confirmée
+    P->>R: Transmet l'écriture (plus tard)
+    Note over A,R: Si le primaire tombe avant la transmission, l'écriture est perdue`}
+/>
+
+| | Synchrone | Asynchrone |
+|---|---|---|
+| **Perte de données à la bascule** | Aucune (RPO = 0) | Les dernières écritures non transmises : le **retard de réplication**, de quelques millisecondes à plusieurs minutes |
+| **Durée d'une écriture** | Écriture locale **+ un aller-retour** vers la réplique | Écriture locale seulement |
+| **Si la réplique est injoignable** | Les écritures attendent, voire se bloquent | Aucun effet immédiat ; le retard s'accumule |
+| **Distance entre sites** | Limitée par la latence acceptable | Quelconque |
+
+## Ce que la distance impose
+
+Une réplication synchrone ajoute à chaque écriture un aller-retour réseau, et la vitesse de
+la lumière fixe un plancher que rien ne peut abaisser.
+
+<CalculateurReplication client:visible />
+
+Quelques millisecondes semblent négligeables. Mais une transaction qui enchaîne vingt
+écritures, ou un traitement par lots qui écrit les lignes une à une, multiplie ce délai.
+Entre Paris et New York, une écriture synchrone ne peut pas descendre sous 75 ms : on n'y
+réplique qu'en asynchrone.
+
+## Le piège de la réplique synchrone unique
+
+<Quiz
+  client:visible
+  contexte={`# postgresql.conf du primaire (Paris)
+synchronous_standby_names = 'francfort'
+synchronous_commit = on`}
+  question="Le lien réseau entre Paris et Francfort est coupé. Le primaire de Paris fonctionne. Que se passe-t-il ?"
+  options={[
+    { text: "Rien de visible : Paris continue seul et Francfort rattrapera son retard.", correct: false },
+    { text: "Les écritures à Paris restent bloquées en attente de la confirmation de Francfort : l'application ne peut plus écrire.", correct: true },
+    { text: "Francfort devient primaire automatiquement.", correct: false },
+  ]}
+  explanation="Avec une seule réplique synchrone, chaque validation attend sa confirmation. Si elle ne répond plus, les validations attendent indéfiniment. La réplique censée améliorer la disponibilité est devenue un point de défaillance unique de plus. Parades : deux répliques avec un quorum (une seule confirmation suffit), ou un mécanisme qui repasse en asynchrone après un délai, en acceptant alors un RPO non nul pendant l'incident."
+/>
+
+```bash
+# postgresql.conf du primaire : deux répliques, la confirmation d'une seule suffit
+synchronous_standby_names = 'ANY 1 (zone_b, zone_c)'
+synchronous_commit = on        # attendre l'écriture sur disque de la réplique
+wal_level = replica
+
+# Réplique uniquement asynchrone : la laisser hors de synchronous_standby_names.
+# Ne pas confondre avec synchronous_commit = off, qui n'attend même pas
+# l'écriture sur le disque local : une panne du primaire peut alors perdre
+# des transactions confirmées, réplication ou pas.
+```
+
+<CommonError title="« RPO = 0 » sans préciser contre quoi">
+  Un RPO nul contre la panne d'un serveur s'obtient avec une réplique synchrone dans une
+  autre salle, à quelques kilomètres. Un RPO nul contre la destruction d'une région entière
+  impose une réplique synchrone à des centaines de kilomètres, avec un délai sur chaque
+  écriture et le risque de blocage vu plus haut. Les exigences s'écrivent **par scénario** :
+  « RPO = 0 pour la panne d'un équipement ou d'une salle, RPO inférieur à 1 minute pour un
+  sinistre régional ».
+</CommonError>
+
+## Plusieurs sites
+
+| Stratégie | Principe | RPO | RTO | Coût et difficulté |
+|---|---|---|---|---|
+| **Plusieurs zones d'une même région** | Salles indépendantes (énergie, réseau, refroidissement) à quelques dizaines de km | 0 avec réplication synchrone | Secondes à minutes, automatique | Modérés : le choix par défaut dans le cloud |
+| **Site de secours (actif-passif)** | Second site dans une autre région, alimenté par réplication asynchrone | Secondes à minutes | Minutes à heures, souvent décidée par un humain | Le site de secours doit être testé, sinon il ne marchera pas le jour venu |
+| **Plusieurs régions actives** | Chaque région sert ses utilisateurs | Dépend de la conception | Secondes | Élevés : chaque donnée doit avoir une règle de cohérence |
+
+Pour diriger les utilisateurs vers le bon site, on utilise un **DNS géographique** (réponse
+selon la localisation du client, retrait automatique d'un site en panne), un répartiteur
+global ou un réseau de diffusion de contenu (CDN) pour les fichiers statiques. Le
+**RGPD** peut imposer où les données personnelles sont stockées : un site de secours hors de
+l'Union européenne demande une analyse juridique, pas seulement technique.
+
+### Écrire sur plusieurs sites à la fois
+
+Accepter des écritures sur plusieurs sites (**multi-maître**) supprime la bascule, mais crée
+des **conflits** : deux sites modifient la même donnée au même moment.
+
+- La règle « la dernière écriture gagne » (*last write wins*) est simple mais perd des
+  modifications sans prévenir, et dépend d'horloges qui ne sont jamais parfaitement
+  synchronisées.
+- Les structures de données sans conflit (CRDT) ou la fusion par l'application sont plus
+  sûres, mais plus complexes.
+- La solution la plus robuste est souvent d'**éviter le conflit** : chaque donnée a un seul
+  site d'écriture (par exemple, les clients européens sont écrits en Europe), les autres sites
+  n'en ont qu'une copie en lecture.
+
+<KeyConcept title="Pendant une coupure, il faut choisir">
+  Quand deux sites ne peuvent plus communiquer, un système qui écrit des deux côtés doit
+  choisir : continuer à accepter les écritures partout (et réconcilier plus tard des données
+  devenues différentes), ou refuser les écritures d'un côté (et être partiellement
+  indisponible). C'est ce qu'énonce le **théorème CAP**. Le bon choix dépend des données : un
+  panier peut diverger quelques minutes, un solde bancaire non.
+</KeyConcept>
+
+<ExerciseBlock title="À vous" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Deux sites sont à 300 km à vol d'oiseau. Avec un tracé de câble 30 % plus long, quel est l'aller-retour minimal, en ms (une décimale) ?"
+    attendu={3.9}
+    tolerance={0.05}
+    unite="ms"
+    indice="Aller-retour = 2 × distance × 1,3 ÷ 200 km par ms."
+    solution="2 × 300 × 1,3 = 780 km ; 780 ÷ 200 = 3,9 ms. Dans la pratique, comptez plutôt 5 à 8 ms avec les équipements réseau."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Un traitement écrit 10 000 lignes une par une, chacune confirmée avant la suivante. L'écriture locale prend 1 ms, et la réplique synchrone ajoute 4 ms. Combien de secondes de plus prend le traitement avec la réplication synchrone ?"
+    attendu={40}
+    tolerance={0.5}
+    unite="s"
+    indice="Seul l'aller-retour vers la réplique s'ajoute, à chaque ligne."
+    solution="10 000 × 4 ms = 40 s de plus : le traitement passe de 10 s à 50 s. Regrouper les écritures en transactions de plusieurs lignes réduit fortement cet effet."
+  />
+</ExerciseBlock>
+
+<TeacherNote title="Points d'attention">
+  <ul>
+    <li>Faire manipuler le calculateur avec Paris – New York : la limite physique surprend toujours.</li>
+    <li>Le quiz sur la réplique synchrone unique est le point clé de la page : beaucoup d'architectures réelles ont ce défaut.</li>
+    <li>Distinguer <code>synchronous_commit = off</code> (pas d'attente du disque local) de la réplication asynchrone : confusion fréquente, présente dans la première version du livre.</li>
+  </ul>
+</TeacherNote>

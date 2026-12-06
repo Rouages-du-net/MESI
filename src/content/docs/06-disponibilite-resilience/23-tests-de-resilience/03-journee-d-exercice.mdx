@@ -1,0 +1,146 @@
+---
+title: Organiser une journée d'exercice
+description: Préparer, animer et exploiter une journée d'exercice (gameday) qui teste à la fois le système et l'équipe.
+sidebar:
+  order: 3
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import FicheExperience from '@/components/interactive/FicheExperience';
+
+Une **journée d'exercice** (*gameday*) réunit l'équipe pour mener plusieurs expériences
+préparées à l'avance. Elle teste deux choses à la fois : le **système** (la bascule
+fonctionne-t-elle ?) et l'**organisation** (l'alerte arrive-t-elle ? la procédure est-elle à
+jour ? qui décide ?). C'est souvent la seconde qui révèle le plus de faiblesses.
+
+## Les rôles
+
+| Rôle | Mission |
+|---|---|
+| **Responsable de l'exercice** | Prépare les scénarios, mène le déroulé, décide de passer au suivant |
+| **Opérateur** | Injecte la panne et l'annule, selon la fiche |
+| **Équipe de réponse** | Réagit comme pour un vrai incident, avec les outils et procédures habituels |
+| **Observateurs et scribe** | Notent l'heure de chaque événement, ce qui a été vu, dit et décidé |
+| **Garant de l'arrêt** | Surveille l'état stable et arrête tout si une condition d'arrêt est atteinte ; tout participant peut aussi dire stop |
+
+Pour tester vraiment l'organisation, on peut ne pas révéler le scénario à l'équipe de
+réponse : elle découvre la panne par les alertes, comme dans la réalité.
+
+## Préparer
+
+- Une **fiche par expérience**, relue par quelqu'un qui ne l'a pas écrite (outil ci-dessous).
+- Les **personnes concernées informées** : support, direction, et clients si la production
+  est touchée. Une date choisie hors des périodes sensibles (soldes, clôture comptable,
+  gel des déploiements).
+- Le **tableau de bord de l'état stable** affiché pour tout le monde.
+- Le **retour à la normale répété** pour chaque expérience.
+- Un **canal de communication dédié**, et une phrase convenue pour signaler un vrai incident
+  pendant l'exercice (« ceci n'est pas un exercice »).
+
+<FicheExperience client:visible />
+
+## Déroulé type (une demi-journée)
+
+| Horaire | Étape |
+|---|---|
+| 9 h 00 | Accueil, rappel des règles, des conditions d'arrêt et des rôles ; vérification de l'état stable |
+| 9 h 30 | Expérience 1 : perte d'un serveur d'application |
+| 10 h 00 | Expérience 2 : base de données lente (2 s par requête) |
+| 10 h 30 | Pause, notes à chaud |
+| 10 h 45 | Expérience 3 : API de paiement indisponible |
+| 11 h 15 | Expérience 4 : perte d'une zone (préproduction, ou production si les précédentes ont réussi) |
+| 11 h 45 | Retour d'expérience : ce qui a marché, ce qui a surpris, actions |
+
+Pour chaque expérience, le scribe remplit la même grille : heure d'injection, heure de
+détection et par quel moyen, actions menées, heure de retour à l'état stable, écarts avec
+l'hypothèse.
+
+## Exploiter les résultats
+
+Un exemple **fictif** de compte rendu, pour une boutique en ligne qui prépare un pic de
+trafic :
+
+```
+Journée d'exercice — préparation du pic de fin d'année (exemple fictif)
+
+Injecté
+1. Trafic multiplié par 10 (test de charge)
+2. Perte d'une zone
+3. Arrêt brutal de la base primaire
+4. Perte de la moitié des nœuds du cache
+
+Résultats
+✓ Mise à l'échelle automatique : 2 → 20 instances en 5 min
+✗ Bascule de la base : 2 min au lieu des 30 s attendues
+✓ Perte du cache absorbée, latence p95 + 40 %
+✗ 37 alertes en 10 min, dont 3 utiles : l'astreinte n'a pas vu la bonne
+
+Actions (responsable, échéance)
+- Comprendre et réduire le délai de bascule de la base (équipe données, 15/10)
+- Regrouper les alertes par symptôme, supprimer les doublons (exploitation, 30/10)
+- Refaire l'expérience 3 après correction (responsable de l'exercice, 15/11)
+```
+
+Les constats deviennent des actions avec un responsable et une échéance, suivies comme
+celles d'un retour d'expérience après incident (chapitre 20 du livre). Une expérience
+réfutée est **refaite** après correction : c'est la seule preuve que la correction marche.
+
+<CommonError title="Annoncer « tout a marché » trop vite">
+  Une journée où toutes les hypothèses sont confirmées est soit une excellente nouvelle, soit
+  le signe d'expériences trop prudentes. Si rien ne surprend jamais, élargissez le périmètre
+  ou testez ce que personne n'ose tester : la restauration complète, la perte du fournisseur
+  DNS, l'absence de la personne qui connaît tout.
+</CommonError>
+
+<Quiz
+  client:visible
+  question="Pendant l'expérience 2 (base lente), le taux de commandes réussies passe de 99,9 % à 97 %. La condition d'arrêt est « moins de 99 % pendant 1 minute ». Au bout de 40 secondes, un développeur dit qu'il a presque trouvé le réglage qui corrige. Que faites-vous ?"
+  options={[
+    { text: "On laisse le développeur appliquer son réglage en production : s'il marche, l'exercice aura servi.", correct: false },
+    { text: "On attend les 20 secondes restantes : la condition d'arrêt n'est pas encore atteinte.", correct: false },
+    { text: "On arrête maintenant : l'hypothèse est déjà réfutée, prolonger ne fait que gêner des clients. La piste sera explorée en préproduction.", correct: true },
+  ]}
+  explanation="Les conditions d'arrêt sont un plafond, pas un objectif. Dès que l'hypothèse est clairement réfutée, l'expérience a rendu son verdict : continuer en production n'apprend plus rien et coûte des commandes. Corriger en direct pendant l'exercice mélange expérience et incident."
+/>
+
+<ExerciseBlock title="Préparer une expérience pour le SaaS du chapitre 21" difficulty={3}>
+  Reprenez l'architecture proposée au [chapitre 21](/06-disponibilite-resilience/21-architectures-haute-disponibilite/04-exercice-saas/).
+  Rédigez avec l'outil ci-dessus la fiche de l'expérience « perte de la zone B ». Quelle est
+  l'hypothèse sur les **écritures** dans la base de données ? Quelles conditions d'arrêt
+  fixez-vous ?
+
+  <details>
+    <summary>Éléments de correction</summary>
+
+    L'hypothèse importante porte sur la réplique synchrone de la zone B : « si la zone B
+    devient injoignable, les écritures continuent à aboutir en moins de 2 secondes, l'outil
+    de gestion de la base désigne une autre réplique synchrone ou repasse en asynchrone, et
+    l'astreinte est alertée ». C'est précisément le défaut décrit à la page 3 du chapitre 21 :
+    si l'hypothèse est réfutée, les écritures se bloquent. On commence donc en préproduction.
+
+    Conditions d'arrêt possibles : taux d'écritures réussies inférieur à 99 % pendant
+    30 secondes, ou durée d'écriture p95 supérieure à 2 secondes, ou alerte P1 sans rapport
+    avec l'exercice.
+  </details>
+</ExerciseBlock>
+
+<KeyConcept title="Le but n'est pas de casser">
+  Le but d'une journée d'exercice est d'**apprendre** sans dommage. On la juge au nombre de
+  faiblesses trouvées et corrigées, pas au nombre de pannes provoquées.
+</KeyConcept>
+
+<TeacherNote title="Animation">
+  <p>
+    Faire préparer une fiche en binôme (20 min), puis la faire relire par un autre binôme avec
+    une seule question : « lanceriez-vous cette expérience en production demain matin ? »
+    Les fiches sans conditions d'arrêt ou sans retour à la normale sont refusées.
+  </p>
+  <p>
+    Variante : simuler une journée d'exercice sur table, l'enseignant jouant le système
+    (« l'alerte X sonne… ») et le groupe l'équipe de réponse.
+  </p>
+</TeacherNote>

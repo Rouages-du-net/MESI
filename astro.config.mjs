@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import react from '@astrojs/react';
+import { diagrammesIntegration } from './src/lib/diagrammes.mjs';
 
 const siteUrl = process.env.SITE_URL || 'https://mesi.rouages.net';
 
@@ -18,6 +19,8 @@ const sidebar = [
     label: 'VI. Disponibilité et résilience',
     items: [
       { slug: '06-disponibilite-resilience' },
+      chapitre('06-disponibilite-resilience/21-architectures-haute-disponibilite', '21. Architectures haute disponibilité'),
+      chapitre('06-disponibilite-resilience/23-tests-de-resilience', '23. Tests de résilience'),
       chapitre('06-disponibilite-resilience/24-mesurer-la-disponibilite', '24. Mesurer la disponibilité'),
     ],
   },
@@ -47,5 +50,6 @@ export default defineConfig({
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 },
     }),
     react(),
+    diagrammesIntegration(),
   ],
 });
