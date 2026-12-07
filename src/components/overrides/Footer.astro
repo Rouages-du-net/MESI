@@ -1,0 +1,21 @@
+---
+// Pied de page de Starlight suivi de la mention de licence.
+import Default from '@astrojs/starlight/components/Footer.astro';
+---
+
+<Default><slot /></Default>
+<p class="licence">
+  Contenus sous licence
+  <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" rel="license">CC BY-SA 4.0</a>,
+  code et exemples de code sous licence
+  <a href="https://github.com/Rouages-du-net/MESI/blob/main/LICENSE">MIT</a>
+  — François Fournier et les contributeur·rices.
+</p>
+
+<style>
+  .licence {
+    margin-top: 2rem;
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+  }
+</style>

@@ -1,0 +1,147 @@
+---
+title: Provoquer les pannes pour les maîtriser
+description: Pourquoi une redondance non testée ne protège pas, les principes de l'ingénierie du chaos et la progression pour l'adopter sans risque.
+sidebar:
+  order: 1
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Une bascule automatique qui n'a jamais basculé, une sauvegarde qui n'a jamais été
+restaurée, une alerte qui n'a jamais sonné : ce sont des **hypothèses**, pas des protections.
+On découvre en général qu'elles ne marchent pas le jour où on en a besoin, au pire moment.
+
+En janvier 2017, l'hébergeur de code GitLab a supprimé par erreur une base de données de
+production. Lors de la restauration, l'équipe a découvert que plusieurs de ses mécanismes de
+sauvegarde ne fonctionnaient pas ; environ six heures de données ont été perdues. L'entreprise
+a publié un compte rendu détaillé et honnête, devenu un cas d'école : chaque protection
+existait sur le papier, aucune n'avait été vérifiée en conditions réelles.
+
+Ce chapitre présente la démarche qui consiste à **provoquer volontairement des pannes**, de
+façon contrôlée, pour vérifier que le système et l'équipe y résistent.
+
+<TeacherNote title="Organisation du chapitre (environ 3 h)">
+  <ul>
+    <li>Page 1, principes : 45 min</li>
+    <li>Page 2, injecter des pannes et s'en protéger : 1 h 15</li>
+    <li>Page 3, journée d'exercice (gameday) : 1 h, dont 30 min de préparation d'une fiche en binôme</li>
+  </ul>
+  <p>
+    Idéal en travaux pratiques : une petite application conteneurisée (deux instances
+    derrière un répartiteur, une base) sur laquelle les étudiants injectent les pannes de la
+    page 2.
+  </p>
+</TeacherNote>
+
+## L'ingénierie du chaos
+
+L'**ingénierie du chaos** (*chaos engineering*) est la discipline qui consiste à
+**expérimenter** sur un système pour gagner confiance dans sa capacité à résister à des
+conditions difficiles. Le mot « chaos » est trompeur : la démarche est tout sauf désordonnée.
+Elle suit la méthode expérimentale.
+
+<Diagramme
+  titre="Boucle d'une expérience de chaos : de l'état stable à l'amélioration"
+  description="On mesure l'état stable, on formule une hypothèse, on injecte une panne dans un périmètre limité, on observe. Si l'état stable est maintenu, la confiance augmente et on élargit le périmètre ; sinon, on arrête, on corrige et on recommence."
+  code={`flowchart LR
+    E["1. Mesurer l'état stable"] --> H["2. Formuler une hypothèse"]
+    H --> I["3. Injecter une panne, périmètre limité"]
+    I --> O{"4. L'état stable est-il maintenu ?"}
+    O -- oui --> C["Confiance accrue : élargir le périmètre"]
+    O -- non --> A["Arrêter, corriger, recommencer"]
+    C --> E
+    A --> E`}
+/>
+
+Les principes publiés par les pionniers de la démarche (*Principles of Chaos Engineering*)
+tiennent en cinq points :
+
+| Principe | En pratique |
+|---|---|
+| **Partir d'une hypothèse sur l'état stable** | L'état stable se mesure par ce que voient les utilisateurs : les SLI du chapitre 24 (taux de commandes réussies, latence), pas l'occupation processeur. |
+| **Reproduire des événements réels** | Pannes de serveur, lenteurs réseau, disque plein, dépendance indisponible, erreur de configuration : ce qui arrive vraiment. |
+| **Expérimenter en production** | C'est là que se trouvent le vrai trafic et la vraie configuration. Mais on n'y arrive qu'après avoir commencé ailleurs. |
+| **Automatiser pour expérimenter en continu** | Un système change chaque semaine ; une expérience réussie il y a six mois ne prouve plus rien. |
+| **Limiter le rayon d'impact** | Commencer petit (une instance, une part du trafic), pouvoir tout arrêter immédiatement. |
+
+<KeyConcept title="Une hypothèse réfutable">
+  Une bonne hypothèse dit **ce qui va se passer et comment on le mesurera** : « Si un
+  serveur d'application s'arrête, le taux de requêtes réussies reste au-dessus de 99,9 % et
+  le répartiteur retire le serveur en moins de 10 secondes. » Une expérience qui réfute
+  l'hypothèse n'est pas un échec : c'est une faiblesse trouvée avant les utilisateurs.
+</KeyConcept>
+
+<Quiz
+  client:visible
+  question="Laquelle de ces hypothèses permet de mener une expérience utile ?"
+  options={[
+    { text: "« Le système est résilient. »", correct: false },
+    { text: "« Si on coupe la base de données, ça va casser. »", correct: false },
+    { text: "« Si la réplique de la base devient injoignable, le taux d'écritures réussies reste au-dessus de 99,9 % et une alerte arrive à l'astreinte en moins de 5 minutes. »", correct: true },
+  ]}
+  explanation="La première n'est pas mesurable. La deuxième prédit une panne : si on sait déjà que ça va casser, on n'expérimente pas, on corrige d'abord. La troisième nomme la panne, l'indicateur, le seuil et le comportement attendu de l'organisation : on saura sans ambiguïté si elle est confirmée."
+/>
+
+## Commencer sans danger
+
+Personne ne commence par arrêter des serveurs de production. La démarche se construit par
+étapes, chacune donnant la confiance nécessaire à la suivante.
+
+| Étape | Ce qu'on fait | Ce qu'on apprend |
+|---|---|---|
+| **1. Exercice sur table** | On déroule un scénario de panne en réunion, procédure en main, sans rien toucher | Les procédures manquantes, les questions sans réponse (« qui a l'accès ? ») |
+| **2. Préproduction** | On injecte des pannes dans un environnement de test | Les défauts de conception : délais d'attente absents, bascule qui ne marche pas |
+| **3. Production, périmètre limité** | Une instance, une petite part du trafic, heures ouvrées, équipe prête | Le comportement réel, sous le vrai trafic |
+| **4. Automatisation** | Des expériences planifiées, arrêtées automatiquement si l'état stable se dégrade | La non-régression de la résilience |
+
+<CommonError title="Casser au hasard et appeler ça du chaos">
+  Arrêter un serveur de production « pour voir », sans hypothèse, sans surveillance et sans
+  moyen d'arrêter, ce n'est pas de l'ingénierie du chaos : c'est provoquer un incident. Une
+  expérience a toujours une hypothèse, un état stable mesuré, un périmètre, des conditions
+  d'arrêt et une procédure de retour à la normale (page 3).
+</CommonError>
+
+<SelectionMultiple
+  client:visible
+  question="Votre équipe veut faire sa première expérience. Quelles conditions doivent être réunies avant de l'autoriser en production ?"
+  elements={[
+    { text: "La même expérience a été menée en préproduction.", correct: true, pourquoi: "on y découvre les défauts grossiers sans gêner personne." },
+    { text: "L'état stable est mesuré par un tableau de bord que tout le monde regarde pendant l'expérience.", correct: true, pourquoi: "sans mesure, impossible de savoir si l'hypothèse tient, ni quand arrêter." },
+    { text: "Des conditions d'arrêt sont écrites et chacun peut les déclencher.", correct: true, pourquoi: "n'importe quel participant doit pouvoir dire stop." },
+    { text: "L'expérience a lieu un vendredi soir, quand il y a peu de monde.", correct: false, pourquoi: "au contraire : en heures ouvrées, quand toute l'équipe est disponible pour réagir." },
+    { text: "La direction n'est pas prévenue, pour ne pas l'inquiéter.", correct: false, pourquoi: "les responsables et le support doivent savoir qu'un exercice a lieu, pour ne pas le confondre avec un incident réel." },
+    { text: "Le retour à la normale a été répété.", correct: true, pourquoi: "l'annulation de la panne ne doit pas être improvisée." },
+  ]}
+  explanation="Une première expérience en production se prépare comme une intervention planifiée : préproduction d'abord, mesure, conditions d'arrêt, retour à la normale répété, et information des personnes concernées."
+/>
+
+## Les outils
+
+Netflix a popularisé la démarche au début des années 2010 avec **Chaos Monkey**, qui arrêtait
+au hasard des instances de production pendant les heures de bureau, puis toute une famille
+d'outils (la *Simian Army*), dont la plupart ne sont plus maintenus. Aujourd'hui, on trouve :
+
+| Outil | Type | Usage |
+|---|---|---|
+| Chaos Mesh, LitmusChaos | Libres, projets de la CNCF | Pannes dans un cluster Kubernetes (pods, réseau, disque, horloge) |
+| Toxiproxy | Libre | Mandataire réseau qui simule lenteurs et coupures vers une dépendance ; idéal en tests automatisés |
+| Chaos Monkey for Spring Boot | Libre | Latences et exceptions injectées dans une application Java Spring Boot |
+| AWS Fault Injection Service, Azure Chaos Studio | Services des fournisseurs cloud | Pannes sur les ressources du fournisseur, avec conditions d'arrêt intégrées |
+| Gremlin | Commercial | Plateforme complète, catalogue d'attaques et tableaux de bord |
+| `tc`, `stress-ng`, `iptables`, `kill` | Commandes Linux | Expériences ponctuelles, à manier avec précaution (page 2) |
+
+L'outil compte moins que la démarche : une première expérience se mène très bien avec une
+commande `kill` et un tableau de bord.
+
+<TeacherNote title="Erreurs fréquentes">
+  <ul>
+    <li>Hypothèses non mesurables (« le système est robuste »).</li>
+    <li>Confondre test de charge et expérience de chaos : on peut les combiner, mais le second injecte une panne.</li>
+    <li>Penser que l'ingénierie du chaos est réservée aux très grandes entreprises : un exercice sur table ne coûte qu'une heure de réunion.</li>
+  </ul>
+</TeacherNote>

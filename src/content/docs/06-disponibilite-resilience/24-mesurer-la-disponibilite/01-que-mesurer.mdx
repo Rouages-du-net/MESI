@@ -1,0 +1,223 @@
+---
+title: Ce que « disponible » veut dire
+description: Définir la panne avant de la compter, mesurer en temps ou en requêtes, et lire l'échelle des « neuf » sans se tromper de période.
+sidebar:
+  order: 1
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import CalculateurIndisponibilite from '@/components/interactive/CalculateurIndisponibilite';
+
+« Le site était-il disponible le mois dernier ? » La question paraît simple. Pourtant, si
+vous la posez à l'administrateur système, au responsable du service client et au
+directeur commercial, vous obtiendrez trois réponses différentes. Le premier regarde ses
+serveurs, le deuxième compte les appels de clients mécontents, le troisième regarde les
+ventes perdues.
+
+Avant de calculer un pourcentage, il faut donc s'accorder sur **ce qu'est une panne**. Ce
+chapitre commence par là, puis donne les outils de calcul : MTBF et MTTR, SLI, SLO et SLA,
+budget d'erreur. Il se termine par un exercice complet sur un mois d'incidents.
+
+<TeacherNote title="Organisation du chapitre (environ 4 h)">
+  <h4>Découpage proposé</h4>
+  <ul>
+    <li>Page 1, définir et compter : 45 min</li>
+    <li>Page 2, MTBF, MTTR et composition : 1 h</li>
+    <li>Page 3, SLI, SLO, SLA : 45 min</li>
+    <li>Page 4, budget d'erreur : 45 min</li>
+    <li>Page 5, exercice de février : 45 min, en binômes, puis correction collective</li>
+  </ul>
+  <h4>Ouverture</h4>
+  <p>
+    Poser la question « le site était-il disponible le mois dernier ? » au groupe avant toute
+    lecture, en jouant les trois rôles. Noter les définitions proposées au tableau : on y
+    reviendra pour écrire un SLI à la page 3.
+  </p>
+</TeacherNote>
+
+## Définir la panne avant de la compter
+
+Une définition utilisable répond à quatre questions.
+
+| Question | Exemples de réponses | Ce qui change |
+|---|---|---|
+| **Du point de vue de qui ?** | Le serveur, le réseau interne, l'utilisateur final | Un serveur qui répond au `ping` peut servir une page d'erreur à tous les clients. |
+| **Pour quelle fonction ?** | Tout le site, la page d'accueil, le paiement, la recherche | Une boutique dont seul le paiement est en panne ne vend plus rien. |
+| **À partir de quand ?** | Erreur HTTP 5xx, réponse en plus de 3 s, contenu faux | Une page qui met 30 secondes à s'afficher est-elle « disponible » ? |
+| **Mesurée où ?** | Sur le serveur, au répartiteur de charge, par une sonde externe, dans le navigateur | Chaque point de mesure voit des pannes que les autres ne voient pas. |
+
+La réponse de référence est presque toujours **celle de l'utilisateur** : le service est
+disponible quand ceux qui en ont besoin peuvent accomplir ce qu'ils sont venus faire, dans
+un délai acceptable. Les mesures techniques (processus actif, port ouvert, `ping`) restent
+utiles pour diagnostiquer, mais elles ne disent pas si le service rend service.
+
+<CommonError title="« Le serveur répond, donc le service est disponible »">
+  Une supervision qui vérifie seulement que la machine répond au `ping`, ou que le port 443
+  est ouvert, passera à côté des pannes les plus fréquentes : base de données saturée,
+  certificat expiré, dépendance externe en panne, déploiement qui renvoie des erreurs 500.
+  Mesurez ce que voit l'utilisateur : un vrai parcours (se connecter, chercher, payer) joué
+  régulièrement par une sonde, et le taux de réponses en erreur relevé au répartiteur.
+</CommonError>
+
+<Quiz
+  client:visible
+  contexte={`Supervision d'une boutique en ligne, mardi 14 h 05
+  ping web-01 ............ OK (2 ms)
+  port 443 web-01 ........ OK
+  processus php-fpm ...... OK (12 workers)
+  GET /panier/valider .... HTTP 502 depuis 13 h 47`}
+  question="Le service est-il disponible ?"
+  options={[
+    { text: "Oui : la machine, le port et le processus répondent.", correct: false },
+    { text: "Non : les clients ne peuvent plus valider leur panier, ce qui est le cœur du service.", correct: true },
+    { text: "On ne peut pas le savoir sans regarder les journaux.", correct: false },
+  ]}
+  explanation="Trois indicateurs techniques sur quatre sont au vert, mais la fonction qui fait vivre la boutique est en panne depuis 18 minutes. Du point de vue des clients, et du chiffre d'affaires, c'est une panne. Les journaux serviront à comprendre pourquoi, pas à décider si c'est une panne."
+/>
+
+## Deux façons de compter
+
+### En temps
+
+C'est la définition classique : on découpe la période en minutes, on classe chaque minute
+« bonne » ou « mauvaise », et on fait le rapport.
+
+<p class="formule">Disponibilité = temps de bon fonctionnement ÷ temps total</p>
+
+Sur une année de 8 760 heures avec 6 heures de panne :
+8 754 / 8 760 = **99,93 %**.
+
+### En événements
+
+Pour un service qui reçoit des requêtes, on peut compter les requêtes réussies plutôt que
+les minutes :
+
+<p class="formule">Disponibilité = requêtes réussies ÷ requêtes totales</p>
+
+Sur un mois de 2 000 000 de requêtes dont 1 200 en erreur :
+1 998 800 / 2 000 000 = **99,94 %**.
+
+| | Mesure en temps | Mesure en événements |
+|---|---|---|
+| **Panne partielle** (une requête sur dix échoue) | Il faut décider si la minute est bonne ou mauvaise. | Comptée naturellement : 10 % d'erreurs. |
+| **Panne à 3 h du matin**, peu de trafic | Pèse autant qu'une panne à midi. | Pèse peu : peu d'utilisateurs touchés. |
+| **Service sans trafic** (batch, sauvegarde) | Fonctionne. | Inutilisable : il n'y a pas de requêtes à compter. |
+| **Facilité à expliquer** | Très simple : « 43 minutes de panne ». | Demande d'expliquer ce qu'est une requête réussie. |
+
+<KeyConcept title="Mesurer ce que vivent les utilisateurs">
+  La mesure en événements pondère chaque panne par le nombre de personnes qu'elle a gênées.
+  C'est en général la plus fidèle pour un service web ou une API. La mesure en temps reste
+  utile pour un service à faible trafic, pour un contrat (« 43 minutes par mois » se
+  comprend sans formation), ou quand on ne sait pas compter les requêtes.
+</KeyConcept>
+
+<Quiz
+  client:visible
+  question="Une API reçoit 10 fois moins de trafic la nuit que le jour. Elle tombe en panne totale 30 minutes à 3 h du matin. Quelle mesure donnera la disponibilité la plus élevée pour ce mois ?"
+  options={[
+    { text: "La mesure en temps", correct: false },
+    { text: "La mesure en événements", correct: true },
+    { text: "Les deux donnent le même résultat", correct: false },
+  ]}
+  explanation="En temps, ces 30 minutes comptent comme n'importe quelles autres. En événements, elles ne pèsent que les quelques requêtes reçues la nuit, environ dix fois moins qu'une panne de jour. Ce n'est pas une ruse : la mesure dit vrai, peu d'utilisateurs ont été gênés. Mais si ces utilisateurs nocturnes sont des traitements critiques (paiements différés, synchronisations), il faut peut-être un indicateur spécifique pour eux."
+/>
+
+## L'échelle des « neuf »
+
+On parle de disponibilité en « nombre de neuf » : 99,9 % s'appelle « trois neuf ». Chaque
+neuf supplémentaire divise le temps de panne autorisé par dix et, en pratique, multiplie le
+coût de l'infrastructure et de l'organisation (redondance, astreinte, tests). Le chapitre 21
+du livre détaille ce coût.
+
+Essayez quelques objectifs, et repérez à partir de quand une seule intervention humaine (se
+réveiller, se connecter, comprendre) suffit à dépasser le budget du mois.
+
+<CalculateurIndisponibilite client:visible />
+
+<Quiz
+  client:visible
+  question="Votre objectif est de 99,99 % par mois. La seule personne d'astreinte met en moyenne 15 minutes à être devant son écran après une alerte. Que pouvez-vous en conclure ?"
+  options={[
+    { text: "L'objectif est atteignable si les pannes sont rares.", correct: false },
+    { text: "Une seule panne nécessitant une intervention humaine suffit à manquer l'objectif du mois.", correct: true },
+    { text: "Il faut juste mieux former l'astreinte.", correct: false },
+  ]}
+  explanation="99,99 % sur un mois moyen autorise 4 min 23 s de panne. Le temps de réaction humain à lui seul les dépasse. À partir de quatre neuf, la reprise doit être automatique (bascule, redémarrage, retour arrière) : l'humain intervient après, pour comprendre et corriger."
+/>
+
+## Le piège de la période
+
+« 99,9 % par mois », combien de minutes cela fait-il ? Cela dépend du mois.
+
+| Période | Heures | Panne autorisée à 99,9 % |
+|---|---|---|
+| Février (28 jours) | 672 | 40 min 19 s |
+| Mois de 30 jours | 720 | 43 min 12 s |
+| Mois moyen (1/12 d'année) | 730 | 43 min 48 s |
+| Mois de 31 jours | 744 | 44 min 38 s |
+
+Les écarts semblent faibles, mais ils changent le verdict quand on est proche de la limite.
+Le livre lui-même utilise deux conventions : le tableau du chapitre 21 compte un mois de
+30 jours (43,2 min), le chapitre 24 un mois moyen (43,8 min). C'est sans conséquence dans
+un cours ; dans un contrat, c'est une source de litige.
+
+<CommonError title="Annoncer un objectif sans sa fenêtre">
+  Un objectif de disponibilité n'a de sens qu'avec sa **fenêtre de mesure** : « 99,9 % sur
+  le mois civil » ou « 99,9 % sur 28 jours glissants ». Une fenêtre de 28 jours a
+  l'avantage de contenir toujours quatre semaines complètes, donc le même nombre de
+  week-ends. La page 3 revient sur ce choix.
+</CommonError>
+
+## Et la maintenance planifiée ?
+
+Une intervention annoncée la nuit, service coupé une heure : panne ou pas ?
+
+- **Pour l'utilisateur**, oui : il ne peut pas utiliser le service.
+- **Dans un contrat** (SLA), elle est souvent exclue, à condition d'avoir été annoncée à
+  l'avance et de rester dans une fenêtre convenue.
+- **Pour l'équipe**, la compter dans ses objectifs internes est une bonne discipline : cela
+  pousse à des déploiements et des mises à jour sans interruption (chapitre 7 du livre).
+
+L'essentiel est de **l'écrire** : une définition qui ne dit pas si la maintenance compte
+sera interprétée différemment par chacun le jour où il y aura un écart.
+
+<ExerciseBlock title="À vous" difficulty={1}>
+  <ReponseNumerique
+    client:visible
+    question="Un objectif de 99,95 % sur 30 jours autorise combien de minutes de panne ?"
+    attendu={21.6}
+    tolerance={0.05}
+    unite="min"
+    indice="30 jours = 720 heures ; la part autorisée est 100 − 99,95 = 0,05 %."
+    solution="720 h × 60 = 43 200 minutes ; 0,05 % de 43 200 = 21,6 minutes, soit 21 min 36 s."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Une API a reçu 4 500 000 requêtes ce mois-ci, dont 3 150 en erreur. Quelle est sa disponibilité, en % ?"
+    attendu={99.93}
+    tolerance={0.005}
+    unite="%"
+    indice="Disponibilité = requêtes réussies / requêtes totales."
+    solution="(4 500 000 − 3 150) / 4 500 000 = 0,9993, soit 99,93 %."
+  />
+</ExerciseBlock>
+
+<TeacherNote title="Erreurs fréquentes et prolongements">
+  <h4>Erreurs fréquentes</h4>
+  <ul>
+    <li>Confondre 0,1 % et 0,001 (soit 0,1 point de pourcentage et un millième) : faire poser le calcul avec les unités.</li>
+    <li>Arrondir trop tôt : 99,93 % et 99,9 % ne disent pas la même chose quand l'objectif est 99,9 %.</li>
+    <li>Oublier la maintenance planifiée, ou la compter sans le dire.</li>
+  </ul>
+  <h4>Prolongement</h4>
+  <p>
+    Faire chercher la page de statut (status page) d'un grand service en ligne et les
+    conditions de son SLA : quelle fenêtre ? quelles exclusions ? comment est mesurée la
+    disponibilité ? Les réponses sont rarement au même endroit.
+  </p>
+</TeacherNote>

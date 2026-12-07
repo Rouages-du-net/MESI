@@ -1,0 +1,33 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Chromium sert au rendu des diagrammes Mermaid pendant le build et à l'audit d'accessibilité
+      - name: Navigateur (Chromium)
+        run: npx playwright install --with-deps chromium
+      - name: Formules et valeurs chiffrées des pages
+        run: npm test
+      - name: Types et diagnostics Astro
+        run: npm run check
+      - name: Compilation (dont le rendu des diagrammes)
+        run: npm run build
+      - name: Accessibilité (axe, WCAG 2.2 A/AA, thèmes clair et sombre)
+        run: npm run check:a11y

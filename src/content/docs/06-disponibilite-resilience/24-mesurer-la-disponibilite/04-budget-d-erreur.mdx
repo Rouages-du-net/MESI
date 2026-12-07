@@ -1,0 +1,152 @@
+---
+title: Le budget d'erreur
+description: Transformer l'écart entre l'objectif et 100 % en budget à dépenser, décider avec une politique écrite, et alerter sur la vitesse de consommation.
+sidebar:
+  order: 4
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import SimulateurBudget from '@/components/interactive/SimulateurBudget';
+import CalculateurBurnRate from '@/components/interactive/CalculateurBurnRate';
+
+Les équipes qui développent veulent livrer souvent ; les équipes qui exploitent veulent
+que rien ne casse. Sans règle commune, ce désaccord se tranche au rapport de force. Le
+**budget d'erreur** donne une règle chiffrée, acceptée à l'avance par les deux côtés.
+
+## Un budget à dépenser
+
+Un SLO de 99,9 % dit que 0,1 % d'échecs est acceptable. Cet écart à 100 % est le budget
+d'erreur :
+
+<p class="formule">Budget d'erreur = 100 % − SLO</p>
+
+| SLO | Budget sur 30 jours, en temps | Budget pour 10 millions de requêtes |
+|---|---|---|
+| 99 % | 7 h 12 min | 100 000 requêtes en échec |
+| 99,9 % | 43 min 12 s | 10 000 requêtes en échec |
+| 99,95 % | 21 min 36 s | 5 000 requêtes en échec |
+| 99,99 % | 4 min 19 s | 1 000 requêtes en échec |
+
+Ce budget n'est pas une marge honteuse : c'est une **ressource**. Tant qu'il en reste, on
+peut l'utiliser pour livrer de nouvelles fonctions, tenter une migration, faire une
+maintenance. Quand il est épuisé, la priorité passe à la fiabilité.
+
+<KeyConcept title="Le budget aligne les équipes">
+  Tant que le budget n'est pas épuisé, personne n'a à justifier un déploiement. Quand il
+  l'est, personne n'a à argumenter pour geler les déploiements. La discussion a lieu une
+  fois, au moment de fixer le SLO et la politique, pas à chaque incident.
+</KeyConcept>
+
+## Une politique écrite à l'avance
+
+Le livre propose une politique à quatre niveaux, selon la part du budget qui reste :
+
+| Budget restant | Niveau | Consigne |
+|---|---|---|
+| plus de 50 % | 🟢 Vert | Déploiements libres |
+| de 25 à 50 % | 🟡 Jaune | Déploiements avec prudence et tests renforcés |
+| de 10 à 25 % | 🟠 Orange | Gel des déploiements non critiques |
+| 10 % ou moins | 🔴 Rouge | Gel de tous les déploiements, priorité à la fiabilité |
+
+Une politique utilisable précise aussi :
+
+- **qui décide** du passage d'un niveau à l'autre, et qui peut accorder une exception ;
+- **ce qui reste autorisé** au niveau rouge : correctifs de sécurité, corrections de la
+  cause de l'incident ;
+- **comment on en sort** : retour sous le seuil, ou fin de la fenêtre si elle est calendaire ;
+- **ce qu'on fait si une seule cause** consomme la majorité du budget : un retour
+  d'expérience obligatoire, par exemple.
+
+Une politique qui n'a pas été acceptée par les équipes de développement, l'exploitation et
+le responsable produit **avant** le premier incident ne sera pas appliquée.
+
+### Simuler un mois
+
+Le scénario chargé ci-dessous contient trois pannes **partielles**. Repérez comment la part
+d'utilisateurs touchés modifie la consommation, puis changez le SLO : à partir de quel
+objectif ce mois devient-il rouge ?
+
+<SimulateurBudget client:visible scenario="partiel" />
+
+<Quiz
+  client:visible
+  question="Au 20 du mois, il reste 80 % du budget. Le responsable produit propose de baisser le SLO puisqu'il « n'est pas utilisé ». Qu'en pensez-vous ?"
+  options={[
+    { text: "C'est logique : un objectif trop facile ne sert à rien.", correct: false },
+    { text: "Un budget non consommé indique qu'on peut prendre plus de risques (livrer plus vite, expérimenter), pas forcément que le SLO est faux. On en juge sur plusieurs mois.", correct: true },
+    { text: "Il faut au contraire relever le SLO à 99,99 %.", correct: false },
+  ]}
+  explanation="Un mois calme ne dit pas grand-chose ; plusieurs mois très au-dessus de l'objectif posent la question. Mais le SLO doit refléter ce dont les utilisateurs ont besoin, pas ce qu'on atteint. Si le service fait mieux que nécessaire, le budget restant peut financer des changements plus ambitieux. Relever l'objectif sans besoin réel crée des engagements implicites difficiles à tenir ensuite."
+/>
+
+## Alerter sur la vitesse de consommation
+
+Une alerte « taux d'erreur supérieur à 1 % » a deux défauts : elle sonne pour un pic de
+deux minutes sans importance, et elle reste muette devant 0,5 % d'erreurs pendant dix
+jours, qui épuise pourtant tout le budget. Ce qui compte, c'est la **vitesse** à laquelle le
+budget est consommé.
+
+Le **taux de consommation** (*burn rate*) compare le taux d'erreur observé au taux
+autorisé :
+
+<p class="formule">Taux de consommation = taux d'erreur observé ÷ (100 % − SLO)</p>
+
+Avec un SLO de 99,9 %, un taux d'erreur de 1 % donne un taux de consommation de 10 : le
+budget de 30 jours sera épuisé en 3 jours. Un taux de 1 signifie qu'on consomme le budget
+exactement au rythme prévu.
+
+<CalculateurBurnRate client:visible />
+
+Les seuils du tableau suivent une méthode répandue, décrite par les équipes SRE de
+Google : on alerte quand une part donnée du budget est consommée dans un temps donné, en
+vérifiant deux fenêtres. La **fenêtre longue** évite de réveiller quelqu'un pour un pic
+passager ; la **fenêtre courte** permet à l'alerte de s'arrêter vite une fois le problème
+réglé.
+
+<CommonError title="Une alerte par composant et par seuil">
+  Alerter sur chaque disque à 80 %, chaque processeur à 90 % et chaque pic d'erreurs
+  produit des dizaines d'alertes par semaine, dont la plupart ne gênent aucun utilisateur.
+  L'astreinte finit par les ignorer, y compris la bonne. Les alertes qui réveillent
+  quelqu'un portent sur le budget d'erreur ; les autres signaux vont dans des tickets ou
+  des tableaux de bord.
+</CommonError>
+
+<ExerciseBlock title="À vous" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="SLO de 99,5 % sur 30 jours. Depuis une heure, 4 % des requêtes échouent. Quel est le taux de consommation ?"
+    attendu={8}
+    tolerance={0.05}
+    indice="Le taux autorisé est 100 % − 99,5 %."
+    solution="4 % ÷ 0,5 % = 8. À ce rythme, le budget de 30 jours serait épuisé en 30 ÷ 8 = 3,75 jours."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Pendant une panne totale, avec un SLO de 99,9 % sur 30 jours, en combien de minutes le budget entier est-il consommé ?"
+    attendu={43.2}
+    tolerance={0.1}
+    unite="min"
+    indice="Panne totale : 100 % d'erreurs, soit un taux de consommation de 100 % ÷ 0,1 %."
+    solution="Taux de consommation de 1 000 ; 30 jours ÷ 1 000 = 43,2 minutes. C'est logique : le budget vaut 43,2 minutes de panne totale."
+  />
+</ExerciseBlock>
+
+<TeacherNote title="Animation et erreurs fréquentes">
+  <h4>Débat (15 min)</h4>
+  <p>
+    Partager le groupe en « développement » et « exploitation » et leur faire négocier une
+    politique de budget pour un service donné : seuils, exceptions, qui décide. Comparer
+    ensuite à la politique du livre.
+  </p>
+  <h4>Erreurs fréquentes</h4>
+  <ul>
+    <li>Calculer le taux de consommation avec le SLO (99,9) au lieu du budget (0,1).</li>
+    <li>Penser qu'un taux de consommation de 1 est une alerte : c'est le rythme normal prévu.</li>
+    <li>Oublier les pannes partielles : 10 % d'utilisateurs touchés pendant 1 h consomment autant que 6 min de panne totale.</li>
+  </ul>
+</TeacherNote>

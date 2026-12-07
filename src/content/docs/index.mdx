@@ -1,0 +1,42 @@
+---
+title: Maintenance et exploitation des systèmes d'information
+description: Cours interactif pour maintenir, superviser et faire vivre un système d'information en production.
+template: splash
+hero:
+  tagline: Maintenir, superviser, réparer et améliorer un système d'information en production. Un cours à lire, à manipuler et à discuter.
+  actions:
+    - text: Commencer par le chapitre pilote
+      link: /06-disponibilite-resilience/24-mesurer-la-disponibilite/01-que-mesurer/
+      icon: right-arrow
+    - text: Plan du cours
+      link: /plan/
+      variant: minimal
+---
+
+import { CardGrid, Card } from '@astrojs/starlight/components';
+
+<CardGrid>
+  <Card title="Un cours généraliste" icon="open-book">
+    Pour toute personne qui fait tourner un SI : équipes d'exploitation, développeurs qui
+    déploient leur code, responsables de service, étudiants en informatique.
+  </Card>
+  <Card title="Manipuler plutôt que mémoriser" icon="puzzle">
+    Calculateurs, simulateurs et questions à réponse immédiate. On prédit, on vérifie, on
+    comprend l'écart.
+  </Card>
+  <Card title="Des chiffres vérifiés" icon="approve-check">
+    Chaque calcul des pages est recalculé par des tests automatiques. Les formules sont
+    dans le code source, consultables et réutilisables.
+  </Card>
+  <Card title="Double lecture" icon="seti:graphql">
+    Le bouton « Notes enseignant » affiche les durées de séance, les erreurs fréquentes et
+    les barèmes.
+  </Card>
+</CardGrid>
+
+## État du projet
+
+Ce site adapte le livre *Maintenance et exploitation des systèmes d'information* en cours
+interactif. Il démarre par un **chapitre pilote**, le chapitre 24 « Mesurer la
+disponibilité », qui sert à valider la forme avant d'adapter les 31 autres. Le [plan du
+cours](/plan/) indique ce qui est déjà disponible.

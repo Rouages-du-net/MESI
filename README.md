@@ -1,1 +1,105 @@
-# MESI
+# Maintenance et exploitation des systèmes d'information — cours interactif
+
+Adaptation en cours interactif du livre *Maintenance et exploitation des systèmes
+d'information* ([dépôt du livre](https://github.com/FF-enseignement/Maintenance-et-Exploitation-des-Systemes-d-Information)),
+sur le modèle de [Le Web de A à Z](https://github.com/Rouages-du-net/Le-Web-de-A-a-Z).
+
+Le cours est **généraliste** : il s'adresse à toute personne qui fait tourner un système
+d'information (exploitation, développement, responsables de service, étudiants), pas à
+une formation en particulier. L'adaptation sert aussi à **étoffer le livre** là où il est
+le plus léger.
+
+## État
+
+Chapitres adaptés : **21** (architectures haute disponibilité), **23** (tests de
+résilience) et **24** (mesurer la disponibilité, chapitre pilote). Chaque adaptation
+corrige et enrichit aussi le livre.
+
+| Chapitre 21 | Contenu | Outils interactifs |
+|---|---|---|
+| 1. Points de défaillance unique | Coût de chaque neuf, recensement, points oubliés (DNS, certificats, personnes) | Sélection multiple, quiz |
+| 2. Actif-passif, actif-actif | Bascule VRRP, répartition, vérifications de santé, capacité N+1 | Calculateur de capacité, quiz, réponses chiffrées |
+| 3. Réplication et sites | Synchrone ou asynchrone, limite physique, piège de la réplique synchrone unique, multi-sites, CAP | Calculateur de latence de réplication, quiz |
+| 4. Exercice SaaS | Exigence de RPO par scénario, dimensionnement, architecture, budget, plan de tests | Quiz, réponses chiffrées |
+
+| Chapitre 23 | Contenu | Outils interactifs |
+|---|---|---|
+| 1. Principes | Méthode expérimentale, cinq principes, progression, outils | Quiz, sélection multiple |
+| 2. Injecter et se protéger | Catalogue de pannes, injection sans danger, délais d'attente, tentatives, disjoncteur, mode dégradé | Simulateur d'amplification des tentatives, réponses chiffrées |
+| 3. Journée d'exercice | Rôles, préparation, déroulé, exploitation des résultats | Générateur de fiche d'expérience, quiz |
+
+| Page | Contenu | Outils interactifs |
+|---|---|---|
+| 1. Ce que « disponible » veut dire | Définir la panne, mesure en temps ou en événements, échelle des neuf, piège de la période, maintenance planifiée | Calculateur d'indisponibilité, 3 quiz, 2 réponses chiffrées |
+| 2. MTBF et MTTR | A = MTBF ÷ (MTBF + MTTR), décomposition du MTTR, composition série et parallèle | Explorateur MTBF/MTTR, compositeur de service, 2 quiz, 2 réponses chiffrées |
+| 3. SLI, SLO, SLA | Choisir un indicateur, percentiles, point de mesure, fenêtre, contrat et marge | 4 quiz, exercice de rédaction |
+| 4. Budget d'erreur | Budget, politique écrite, taux de consommation, alertes multi-fenêtres | Simulateur de budget, calculateur de taux de consommation, 1 quiz, 2 réponses chiffrées |
+| 5. Exercice : février | L'exercice du livre, vérifié pas à pas, scénarios « et si », plan d'action | 8 réponses chiffrées, 2 quiz, simulateur |
+
+Par rapport au livre (environ 4 pages pour ce chapitre), la version interactive ajoute :
+la définition de la panne et le point de mesure, la mesure en événements, la formule
+MTBF ÷ (MTBF + MTTR), la décomposition du MTTR, la composition série et parallèle, les
+percentiles, les fenêtres glissantes, le contenu d'un SLA, le taux de consommation et les
+alertes multi-fenêtres. Elle corrige deux points de la version imprimée : le budget de
+février calculé sur un mois moyen (43,8 min au lieu de 40,32), et l'objectif de mars relevé
+« pour rattraper février ».
+
+## Démarrage
+
+```bash
+npm install
+npm run dev      # http://localhost:4321
+npm test         # formules et valeurs chiffrées citées dans les pages
+npm run check    # types et diagnostics Astro
+npm run build    # site statique dans dist/ (rend les diagrammes Mermaid)
+npm run check:a11y                 # audit axe de toutes les pages, après le build
+npm run check:mermaid -- fichier.md  # vérifie les diagrammes d'un fichier du livre
+```
+
+Node 22.18 ou plus récent (`npm test` exécute le TypeScript directement). Le build utilise
+Chromium via Playwright pour rendre les diagrammes : `npx playwright install chromium` la
+première fois (ou variable `PW_CHROMIUM` vers un Chromium existant).
+
+## Diagrammes
+
+Les diagrammes s'écrivent en Mermaid dans le composant `<Diagramme>` et sont rendus **au
+build** en deux SVG statiques (thèmes clair et sombre) : aucun JavaScript Mermaid n'est envoyé
+aux lecteurs. Un diagramme invalide fait échouer le build. Les rendus sont mis en cache dans
+`node_modules/.cache/mesi-diagrammes/`. Chaque diagramme a un titre accessible (`titre`) et,
+si le texte voisin ne le décrit pas, une description (`description`).
+
+## Organisation
+
+```
+src/
+├── content/docs/                    pages (MDX), une partie par dossier
+│   └── 06-disponibilite-resilience/
+│       └── 24-mesurer-la-disponibilite/
+├── components/
+│   ├── interactive/                 calculateurs, simulateurs, quiz (React)
+│   ├── pedagogy/                    encadrés : concept clé, erreur fréquente, note enseignant
+│   └── layout/                      bloc d'exercice
+├── lib/dispo.ts                     toutes les formules (fonctions pures)
+├── lib/diagrammes.mjs               rendu Mermaid au build
+└── assets/styles/custom.css
+tests/dispo.test.ts                  vérifie les formules et chaque chiffre cité dans les pages
+```
+
+## Principes
+
+- **Une formule, un seul endroit.** Les calculs vivent dans `src/lib/`, les composants les
+  appellent, les tests les vérifient. Un chiffre écrit dans une page est ajouté aux tests.
+- **Prédire avant de voir.** Quiz et réponses chiffrées demandent une réponse avant
+  d'expliquer ; les outils proposent une question à explorer.
+- **Notes enseignant** masquées par défaut (bouton « Notes enseignant » ou `?enseignant=1`) :
+  durées, déroulé, erreurs fréquentes, barèmes.
+- **Accessibilité** : toutes les pages vérifiées avec axe (WCAG 2.2 AA), thèmes clair et sombre, en CI.
+- Repris de Le Web de A à Z : Astro + Starlight, encadrés pédagogiques, mode enseignant.
+  Pas repris pour l'instant : playgrounds de code, suivi de progression, activités LLM.
+
+## Licences
+
+- **Contenus** (textes des pages, exercices, quiz, notes enseignant, diagrammes) :
+  [CC BY-SA 4.0](LICENSE-CONTENU.md) — réutilisables en cours, avec attribution et partage dans les mêmes conditions.
+- **Code** (composants, scripts, tests, configuration) **et exemples de code** des pages : [MIT](LICENSE).
+- Exceptions (citations, dépendances npm) : voir [LICENSE-CONTENU.md](LICENSE-CONTENU.md).

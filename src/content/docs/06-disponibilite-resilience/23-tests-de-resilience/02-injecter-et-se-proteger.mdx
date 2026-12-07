@@ -1,0 +1,174 @@
+---
+title: Injecter des pannes et s'en protéger
+description: Le catalogue des pannes à reproduire, les commandes pour les injecter sans se mettre en danger, et les mécanismes qui rendent une application résistante.
+sidebar:
+  order: 2
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import AmplificationTentatives from '@/components/interactive/AmplificationTentatives';
+
+Les expériences les plus utiles reproduisent les pannes qui arrivent vraiment. Et ce
+qu'elles révèlent le plus souvent, ce n'est pas un serveur qui ne redémarre pas : c'est une
+application qui **attend indéfiniment** une dépendance lente, ou qui **aggrave** une panne en
+réessayant trop.
+
+## Le catalogue
+
+| Panne | Ce qu'on vérifie | Moyen d'injection (exemples) |
+|---|---|---|
+| Arrêt d'un processus ou d'un serveur | Retrait par le répartiteur, redémarrage automatique, bascule | `kill -9`, arrêt de la machine virtuelle, suppression d'un pod |
+| Latence réseau | Délais d'attente, files qui s'allongent, effet en cascade | `tc … netem delay`, Toxiproxy |
+| Perte de paquets, coupure réseau | Reprise des connexions, détection de la panne | `tc … netem loss`, `iptables` |
+| Dépendance indisponible (base, API externe) | Mode dégradé, disjoncteur, messages d'erreur | Toxiproxy, `iptables`, arrêt du service |
+| Saturation (processeur, mémoire, disque) | Alertes, comportement quand la ressource manque | `stress-ng`, `fallocate` |
+| Panne de DNS, certificat expiré, horloge décalée | Pannes « bêtes » mais fréquentes | Résolveur modifié, certificat de test expiré, Chaos Mesh (horloge) |
+| Perte d'une zone entière | Architecture multi-zones (chapitre 21) | Outils des fournisseurs cloud, coupure réseau de la zone |
+
+## Injecter sans se mettre en danger
+
+```bash
+# 1. Arrêter brutalement un processus (ce que fait une panne réelle)
+sudo pkill -9 -f gunicorn
+# Attendu : le répartiteur retire le serveur, le superviseur relance le processus.
+
+# 2. Ajouter 500 ms de latence UNIQUEMENT vers PostgreSQL (port 5432)
+#    Programmer l'annulation AVANT d'injecter (commande at, paquet « at ») :
+#    si vous perdez la main, elle aura lieu quand même.
+echo "tc qdisc del dev eth0 root" | sudo at now + 10 minutes
+sudo tc qdisc add dev eth0 root handle 1: prio
+sudo tc qdisc add dev eth0 parent 1:3 handle 30: netem delay 500ms
+sudo tc filter add dev eth0 protocol ip parent 1:0 prio 3 u32 \
+     match ip dport 5432 0xffff flowid 1:3
+# Annulation manuelle :
+sudo tc qdisc del dev eth0 root
+
+# 3. Remplir la partition de l'application (taille calculée d'après df -h,
+#    pour atteindre par exemple 95 %), pas /tmp au hasard
+df -h /var/lib/app
+sudo fallocate -l 18G /var/lib/app/remplissage
+# Annulation :
+sudo rm /var/lib/app/remplissage
+```
+
+<CommonError title="Se couper la branche sur laquelle on est assis">
+  `tc qdisc add dev eth0 root netem delay 500ms`, sans filtre, ralentit **tout** le trafic
+  de la machine, y compris votre connexion SSH : la commande d'annulation mettra des secondes
+  à passer, voire ne passera plus avec une perte de paquets. Ciblez le trafic (port,
+  adresse), programmez l'annulation à l'avance, et gardez un accès de secours (console du
+  fournisseur). De même, une règle `iptables` qui bloque un nom de domaine ne bloque que les
+  adresses IP résolues au moment de la création de la règle.
+</CommonError>
+
+## Les mécanismes qui protègent
+
+### Des délais d'attente partout
+
+<Quiz
+  client:visible
+  contexte={`Serveur d'application : 50 fils d'exécution
+Chaque requête appelle l'API d'un partenaire, sans délai d'attente.
+L'API du partenaire ne répond plus : les connexions restent ouvertes.`}
+  question="Que se passe-t-il au bout de quelques secondes ?"
+  options={[
+    { text: "Seules les pages qui utilisent l'API du partenaire sont en erreur.", correct: false },
+    { text: "Les 50 fils d'exécution attendent tous le partenaire : le serveur ne répond plus à aucune requête, y compris celles qui n'ont pas besoin de l'API.", correct: true },
+    { text: "Le serveur redémarre automatiquement.", correct: false },
+  ]}
+  explanation="Sans délai d'attente, une dépendance lente est pire qu'une dépendance en panne : elle immobilise les ressources de l'appelant, qui tombe à son tour. Chaque appel réseau (base, API, cache, DNS) doit avoir un délai d'attente, choisi d'après la latence normale de la dépendance (par exemple trois à cinq fois son p99), et plus court que celui de l'appelant au-dessus."
+/>
+
+### Réessayer, mais pas n'importe comment
+
+Une nouvelle tentative rattrape une erreur passagère. Mais quand une dépendance est
+surchargée, les tentatives multiplient sa charge au pire moment, surtout si chaque couche
+réessaie de son côté.
+
+<AmplificationTentatives client:visible />
+
+Règles pratiques :
+
+- **Ne réessayer que ce qui peut être rejoué sans risque** (opération *idempotente*). Un
+  second paiement n'est pas une erreur passagère ; on utilise une clé d'idempotence pour que
+  le serveur reconnaisse la répétition.
+- **Une seule couche réessaie**, avec un nombre de tentatives limité.
+- **Recul exponentiel avec aléa** : attendre de plus en plus longtemps, avec une part de
+  hasard pour que tous les clients ne réessaient pas au même instant.
+
+### Le disjoncteur
+
+Un **disjoncteur** (*circuit breaker*) surveille les appels vers une dépendance. Quand trop
+d'appels échouent, il « s'ouvre » : les appels suivants échouent immédiatement, sans
+attendre, ce qui protège l'appelant et laisse la dépendance récupérer. Après un délai, il
+laisse passer quelques appels d'essai.
+
+<Diagramme
+  titre="Les trois états d'un disjoncteur : fermé, ouvert, semi-ouvert"
+  code={`stateDiagram-v2
+    [*] --> Ferme
+    Ferme --> Ouvert : trop d'échecs (ex. 50 % sur 20 appels)
+    Ouvert --> SemiOuvert : délai écoulé (ex. 30 s)
+    SemiOuvert --> Ferme : appels d'essai réussis
+    SemiOuvert --> Ouvert : un appel d'essai échoue
+    Ferme : Fermé - les appels passent
+    Ouvert : Ouvert - échec immédiat, réponse de repli
+    SemiOuvert : Semi-ouvert - quelques appels d'essai`}
+/>
+
+### Cloisonner et dégrader
+
+- **Cloisons** (*bulkheads*) : réserver un nombre limité de connexions ou de fils
+  d'exécution à chaque dépendance, pour qu'une seule ne puisse pas tout immobiliser.
+- **Mode dégradé** : prévoir ce que fait l'application sans la dépendance. Sans le service de
+  recommandations, la page produit s'affiche sans recommandations ; sans le paiement, la
+  commande est enregistrée et payée plus tard.
+- **Délestage** : quand le service est saturé, refuser rapidement une partie des requêtes
+  (réponse 503 avec `Retry-After`) plutôt que de les traiter toutes trop lentement.
+
+<KeyConcept title="Ce que les expériences vérifient">
+  Chaque mécanisme de cette page est une **hypothèse** tant qu'aucune expérience ne l'a
+  déclenché : « si l'API de paiement ne répond plus, le disjoncteur s'ouvre en moins de
+  10 secondes et les commandes sont enregistrées en attente de paiement ». C'est exactement
+  ce qu'on teste en ajoutant de la latence ou en bloquant la dépendance.
+</KeyConcept>
+
+<ExerciseBlock title="À vous" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Le navigateur, la passerelle d'API et le service de commandes réessaient chacun 2 fois en cas d'échec. La base de données est en panne. Pour 500 commandes par seconde, combien de requêtes par seconde arrivent sur la base dans le pire cas ?"
+    attendu={13500}
+    tolerance={0}
+    unite="req/s"
+    indice="Chaque couche multiplie par (tentatives + 1) ; trois couches."
+    solution="(2 + 1)³ = 27 ; 500 × 27 = 13 500 requêtes par seconde, sur une base déjà en difficulté. Avec une seule couche qui réessaie 2 fois : 1 500."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Recul exponentiel : premier délai 200 ms, doublé à chaque fois. Quel est le délai avant la 4e nouvelle tentative, en ms ?"
+    attendu={1600}
+    tolerance={0}
+    unite="ms"
+    indice="200, 400, 800, puis…"
+    solution="200 × 2³ = 1 600 ms. Avec un aléa « complet », chaque client attend un délai tiré au hasard entre 0 et 1 600 ms."
+  />
+</ExerciseBlock>
+
+<TeacherNote title="Travaux pratiques suggérés (si un environnement est disponible)">
+  <ol>
+    <li>Arrêter une instance avec <code>kill -9</code> et mesurer le délai de retrait par le répartiteur.</li>
+    <li>Ajouter 2 s de latence vers la base avec Toxiproxy ; observer le temps de réponse et le nombre de fils occupés.</li>
+    <li>Ajouter un délai d'attente de 500 ms et un mode dégradé ; refaire l'expérience.</li>
+  </ol>
+  <h4>Erreurs fréquentes</h4>
+  <ul>
+    <li>Injecter de la latence sur toute l'interface réseau et perdre l'accès à la machine.</li>
+    <li>Réessayer des opérations non idempotentes (paiement, envoi de courriel).</li>
+    <li>Délais d'attente plus longs dans les couches basses que dans les couches hautes.</li>
+  </ul>
+</TeacherNote>

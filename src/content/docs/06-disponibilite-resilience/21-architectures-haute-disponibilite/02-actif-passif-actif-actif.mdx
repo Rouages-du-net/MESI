@@ -1,0 +1,247 @@
+---
+title: Actif-passif, actif-actif et capacité
+description: Les deux façons de doubler un service, ce qu'elles coûtent, comment le répartiteur détecte une panne, et pourquoi la redondance exige de la capacité en réserve.
+sidebar:
+  order: 2
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import CalculateurCapacite from '@/components/interactive/CalculateurCapacite';
+
+Supprimer un point de défaillance unique, c'est en général le doubler. Il y a deux façons de
+le faire : garder un exemplaire en réserve qui prend le relais (**actif-passif**), ou faire
+travailler tous les exemplaires en même temps (**actif-actif**).
+
+## Actif-passif : un exemplaire en réserve
+
+Un seul nœud traite les requêtes. Le second surveille le premier et prend sa place s'il ne
+répond plus. Les clients s'adressent à une **adresse IP virtuelle**, portée par le nœud
+actif : quand elle passe d'un nœud à l'autre, les clients ne voient pas le changement.
+
+<Diagramme
+  titre="Bascule actif-passif : l'adresse IP virtuelle passe du nœud primaire au nœud secondaire"
+  description="En temps normal, les utilisateurs passent par l'adresse IP virtuelle portée par le nœud primaire ; le secondaire surveille le primaire par un signal régulier. Après la panne du primaire, le secondaire prend l'adresse virtuelle et sert les utilisateurs."
+  code={`flowchart TB
+    subgraph N["Temps normal"]
+      direction LR
+      U1[Utilisateurs] --> V1(("IP virtuelle"))
+      V1 --> P1["Primaire (actif)"]
+      P1 -. "battement de cœur" .- S1["Secondaire (passif)"]
+    end
+    subgraph B["Après la panne du primaire"]
+      direction LR
+      U2[Utilisateurs] --> V2(("IP virtuelle"))
+      V2 --> S2["Secondaire (devenu actif)"]
+      P2["Primaire (en panne)"]
+    end
+    N ~~~ B
+    classDef ok fill:#bbf7d0,stroke:#15803d,color:#111
+    classDef ko fill:#fecaca,stroke:#b91c1c,color:#111
+    classDef attente fill:#e5e7eb,stroke:#6b7280,color:#111
+    class P1,S2 ok
+    class P2 ko
+    class S1 attente`}
+/>
+
+La durée de la bascule additionne trois étapes :
+
+1. **Détection** : le secondaire constate l'absence de signal. Avec Keepalived (protocole
+   VRRP) et un signal par seconde, il faut environ 3 secondes.
+2. **Prise de l'adresse** : le secondaire annonce qu'il porte l'adresse virtuelle ; c'est
+   quasi immédiat sur un réseau local.
+3. **Reprise du service** : immédiate si le logiciel tourne déjà sur le secondaire (réserve
+   « chaude »), plusieurs dizaines de secondes s'il faut le démarrer, beaucoup plus s'il faut
+   promouvoir une base de données et attendre qu'elle rattrape son retard.
+
+```bash
+# /etc/keepalived/keepalived.conf sur le primaire (exemple)
+vrrp_script verifier_nginx {
+    script "/usr/bin/pgrep -x nginx"   # le service tourne-t-il ?
+    interval 2
+    fall 2                            # 2 échecs → considéré en panne
+    rise 2
+}
+
+vrrp_instance VI_1 {
+    state BACKUP              # les deux nœuds démarrent en BACKUP ; la priorité décide
+    nopreempt                 # le primaire réparé ne reprend pas la main tout seul
+    interface eth0
+    virtual_router_id 51
+    priority 101              # 100 sur le secondaire
+    advert_int 1              # un signal par seconde
+    virtual_ipaddress {
+        192.0.2.100/24        # adresse IP virtuelle
+    }
+    track_script {
+        verifier_nginx
+    }
+}
+```
+
+`nopreempt` évite une seconde coupure : quand le primaire revient, il ne reprend pas
+l'adresse tout de suite. On choisit le moment du retour, après avoir compris la panne.
+Évitez l'authentification VRRP par mot de passe, abandonnée par la version 3 du protocole et
+qui ne protège rien : isolez plutôt le réseau sur lequel circulent les signaux.
+
+<CommonError title="Deux nœuds actifs en même temps (split-brain)">
+  Si le lien entre les deux nœuds est coupé alors qu'ils fonctionnent tous les deux, chacun
+  croit l'autre en panne et prend l'adresse virtuelle. Pour un serveur web sans état, c'est
+  gênant ; pour une base de données, deux primaires acceptent des écritures divergentes, et
+  les réconcilier est un travail manuel long. Les parades (quorum, témoin, isolation forcée
+  du nœud défaillant) sont détaillées au chapitre 22 du livre.
+</CommonError>
+
+## Actif-actif : tous au travail
+
+Tous les nœuds traitent des requêtes, réparties par un **répartiteur de charge**. Quand un
+nœud tombe, le répartiteur cesse de lui envoyer du trafic.
+
+<Diagramme
+  titre="Actif-actif : un répartiteur de charge envoie le trafic à trois serveurs qui partagent une base de données répliquée"
+  code={`flowchart TB
+    U[Utilisateurs] --> LB[Répartiteur de charge]
+    LB --> S1[Serveur 1]
+    LB --> S2[Serveur 2]
+    LB --> S3[Serveur 3]
+    S1 --> DB[("Base de données répliquée")]
+    S2 --> DB
+    S3 --> DB`}
+/>
+
+Les serveurs doivent être **sans état** : une session ou un fichier déposé ne doit pas
+rester sur un seul serveur, sinon sa panne fait perdre le travail en cours des utilisateurs
+qu'il servait. On place les sessions dans un stockage partagé (base, cache répliqué) et les
+fichiers dans un stockage objet.
+
+| Algorithme de répartition | Principe | Adapté à |
+|---|---|---|
+| Tourniquet (*round robin*) | Chaque serveur à tour de rôle | Serveurs identiques, requêtes de durée comparable |
+| Moins de connexions (*least connections*) | Le serveur qui en a le moins en cours | Requêtes de durées très variables |
+| Pondéré | Proportionnel à la capacité déclarée | Serveurs de puissances différentes |
+| Hachage de l'adresse IP | Un client va toujours au même serveur | Application avec état, en attendant mieux |
+
+### Comment le répartiteur sait qu'un serveur est en panne
+
+Il y a deux familles de vérification :
+
+- **passive** : le répartiteur observe les vraies requêtes. Avec Nginx,
+  `max_fails=3 fail_timeout=30s` retire un serveur après 3 échecs en 30 secondes, pour
+  30 secondes ;
+- **active** : le répartiteur interroge régulièrement une adresse de santé, par exemple
+  `/sante/pret`, même sans trafic.
+
+Ce que vérifie l'adresse de santé compte autant que sa fréquence. On distingue deux
+questions :
+
+```python
+# Deux adresses de santé, deux questions différentes (exemple avec Flask)
+from flask import Flask, jsonify
+
+app = Flask(__name__)
+en_arret = False  # passe à True quand le serveur reçoit l'ordre de s'arrêter
+
+
+@app.get("/sante/vivant")
+def vivant():
+    """Le processus répond-il ? Sert à redémarrer un processus bloqué."""
+    return jsonify(statut="ok"), 200
+
+
+@app.get("/sante/pret")
+def pret():
+    """Ce serveur peut-il recevoir du trafic ? Ne teste que ce qui lui est propre."""
+    if en_arret:
+        return jsonify(statut="arrêt en cours"), 503
+    return jsonify(statut="ok"), 200
+```
+
+<CommonError title="Tester la base de données dans la vérification de santé du répartiteur">
+  Si chaque serveur répond « en panne » dès que la base de données est lente, une simple
+  lenteur de la base fait retirer **tous** les serveurs du répartiteur en même temps : un
+  ralentissement devient une panne totale. Et quand la base revient, tous les serveurs
+  reviennent ensemble et la surchargent. La vérification du répartiteur ne teste que ce qui
+  est propre au serveur ; l'état des dépendances partagées va dans la supervision et dans les
+  mécanismes de protection (chapitre 23 : délais d'attente, disjoncteurs, mode dégradé).
+</CommonError>
+
+<Quiz
+  client:visible
+  contexte={`upstream app {
+    server 10.0.0.11:8000 max_fails=3 fail_timeout=30s;
+    server 10.0.0.12:8000 max_fails=3 fail_timeout=30s;
+}
+# proxy_next_upstream error timeout http_502 http_503;`}
+  question="Le serveur 10.0.0.11 s'arrête brutalement. Que voient les utilisateurs ?"
+  options={[
+    { text: "Rien : Nginx teste les serveurs en permanence et retire le serveur avant toute requête.", correct: false },
+    { text: "Quelques requêtes échouent sur 10.0.0.11 puis sont renvoyées sur 10.0.0.12 ; après 3 échecs, le serveur est retiré pendant 30 s.", correct: true },
+    { text: "La moitié des requêtes échoue jusqu'à ce qu'un administrateur retire le serveur.", correct: false },
+  ]}
+  explanation="La version libre de Nginx ne fait que des vérifications passives : elle découvre la panne en envoyant de vraies requêtes. Grâce à proxy_next_upstream, une requête en échec est retentée sur l'autre serveur, ce qui masque l'essentiel de la panne aux utilisateurs (attention : seulement pour des requêtes qu'on peut rejouer sans risque, voir le chapitre 23). Toutes les 30 s, Nginx renvoie une requête vers le serveur retiré pour voir s'il est revenu."
+/>
+
+## La redondance exige de la capacité en réserve
+
+Un groupe actif-actif n'est redondant que si les nœuds restants **absorbent la charge** de
+celui qui tombe. Trois serveurs chargés à 90 % ne survivent pas à une panne : les deux
+restants devraient tourner à 135 %.
+
+<CalculateurCapacite client:visible />
+
+<KeyConcept title="Dimensionner en N+1">
+  On calcule le nombre de nœuds N nécessaires au pic de charge, avec une marge (souvent
+  70 à 80 % d'utilisation au plus), puis on en ajoute un : c'est le **N+1**. Pour un service
+  critique, ou quand un nœud peut être en maintenance au moment où un autre tombe, on
+  dimensionne en **N+2**. Un « gaspillage » de capacité en temps normal est le prix de la
+  redondance, en actif-actif comme en actif-passif.
+</KeyConcept>
+
+| | Actif-passif | Actif-actif |
+|---|---|---|
+| **En temps normal** | Le passif ne sert pas les utilisateurs | Tous les nœuds servent |
+| **Capacité en réserve** | 1 nœud sur 2 | 1 nœud sur N (N+1) |
+| **À la panne** | Bascule : quelques secondes à quelques minutes | Le répartiteur retire le nœud : quelques secondes ; les requêtes en cours sur ce nœud échouent |
+| **Difficulté** | Détection fiable, éviter deux actifs en même temps | Serveurs sans état, partage des données |
+| **Usage typique** | Bases de données, répartiteurs de charge, équipements réseau | Serveurs web et d'application |
+
+<ExerciseBlock title="À vous" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Un service reçoit 1 800 requêtes par seconde au pic. Chaque serveur en traite 500. Vous voulez supporter la perte d'un serveur sans dépasser 80 % d'utilisation sur les autres. Combien de serveurs faut-il ?"
+    attendu={6}
+    tolerance={0}
+    unite="serveurs"
+    indice="Capacité utilisable par serveur : 80 % de 500. Combien en faut-il pour le pic ? Puis ajoutez celui qui peut tomber."
+    solution="Capacité utilisable : 400 req/s par serveur. 1 800 ÷ 400 = 4,5, donc 5 serveurs pour le pic, plus 1 pour la panne : 6. Vérification : après une panne, 5 serveurs à 1 800 ÷ 2 500 = 72 %."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Un groupe actif-actif de 4 serveurs tourne à 70 % chacun en temps normal. Quelle est l'utilisation de chacun des serveurs restants après la perte d'un serveur, en % (arrondi à l'unité) ?"
+    attendu={93}
+    tolerance={0.5}
+    unite="%"
+    indice="La charge totale ne change pas : 4 × 70 % d'un serveur, répartie sur 3."
+    solution="4 × 70 = 280 % d'un serveur, réparti sur 3 : 93 %. Le service tient, mais sans marge : une hausse de trafic ou une seconde panne le saturent."
+  />
+</ExerciseBlock>
+
+<TeacherNote title="Points d'attention">
+  <h4>Démonstration conseillée</h4>
+  <p>
+    Dans le calculateur, partir de 3 nœuds à 400 req/s et d'une charge de 1 000 req/s : le
+    service « tient » en temps normal (83 %) et sature à la première panne (125 %). Faire
+    chercher au groupe le nombre de nœuds pour tenir une panne à 80 %.
+  </p>
+  <h4>Erreurs fréquentes</h4>
+  <ul>
+    <li>Croire que l'actif-actif utilise « 100 % des ressources » : il faut une réserve.</li>
+    <li>Mettre les dépendances partagées dans la vérification de santé du répartiteur.</li>
+    <li>Oublier que le répartiteur lui-même doit être doublé (souvent en actif-passif).</li>
+  </ul>
+</TeacherNote>
