@@ -36,6 +36,7 @@ export default defineConfig({
       components: {
         Head: './src/components/overrides/Head.astro',
         ThemeSelect: './src/components/overrides/ThemeSelect.astro',
+        Footer: './src/components/overrides/Footer.astro',
       },
       locales: {
         root: { label: 'Français', lang: 'fr' },

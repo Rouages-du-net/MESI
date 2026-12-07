@@ -96,3 +96,10 @@ tests/dispo.test.ts                  vérifie les formules et chaque chiffre cit
 - **Accessibilité** : toutes les pages vérifiées avec axe (WCAG 2.2 AA), thèmes clair et sombre, en CI.
 - Repris de Le Web de A à Z : Astro + Starlight, encadrés pédagogiques, mode enseignant.
   Pas repris pour l'instant : playgrounds de code, suivi de progression, activités LLM.
+
+## Licences
+
+- **Contenus** (textes des pages, exercices, quiz, notes enseignant, diagrammes) :
+  [CC BY-SA 4.0](LICENSE-CONTENU.md) — réutilisables en cours, avec attribution et partage dans les mêmes conditions.
+- **Code** (composants, scripts, tests, configuration) **et exemples de code** des pages : [MIT](LICENSE).
+- Exceptions (citations, dépendances npm) : voir [LICENSE-CONTENU.md](LICENSE-CONTENU.md).
