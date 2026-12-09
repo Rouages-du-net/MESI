@@ -245,7 +245,8 @@ export interface Echeance {
  *   connaissance de l'incident important ; rapport final au plus tard un mois après la
  *   notification d'incident.
  * - DORA, art. 19 et règlement délégué (UE) 2025/301, art. 5 : notification initiale dans les
- *   4 h suivant la classification comme majeur, au plus tard 24 h après la prise de connaissance ;
+ *   4 h suivant la classification comme majeur, au plus tard 24 h après la prise de connaissance
+ *   (art. 5 § 2 : 4 h après la classification si celle-ci intervient plus de 24 h après) ;
  *   rapport intermédiaire sous 72 h après la notification initiale ; rapport final un mois au plus
  *   tard après le dernier rapport intermédiaire.
  * - Code des assurances, art. L. 12-10-1 : plainte au plus tard 72 h après la connaissance de
@@ -300,7 +301,12 @@ export function echeancesNotification(p: ParametresNotification): Echeance[] {
   }
   if (p.regimes.includes('dora')) {
     const classification = p.classificationDora ?? c;
-    const echeanceInitiale = Math.min(ajouterHeures(classification, 4), ajouterHeures(c, 24));
+    // Art. 5 § 1 : 4 h après la classification, au plus tard 24 h après la prise de connaissance ;
+    // art. 5 § 2 : classification faite plus de 24 h après, la limite est alors 4 h après elle.
+    const echeanceInitiale =
+      classification > ajouterHeures(c, 24)
+        ? ajouterHeures(classification, 4)
+        : Math.min(ajouterHeures(classification, 4), ajouterHeures(c, 24));
     const initiale = p.initialeDora ?? echeanceInitiale;
     const echeanceInter = ajouterHeures(initiale, 72);
     const inter = p.intermediaireDora ?? echeanceInter;
@@ -309,7 +315,7 @@ export function echeancesNotification(p: ParametresNotification): Echeance[] {
       quoi: 'Notification initiale',
       aQui: 'Autorité compétente (ACPR ou AMF)',
       limite: echeanceInitiale,
-      depart: '4 h après la classification comme majeur, et au plus tard 24 h après la prise de connaissance',
+      depart: '4 h après la classification comme majeur, et au plus tard 24 h après la prise de connaissance (4 h après la classification si elle intervient plus tard)',
     });
     res.push({
       regime: 'dora',

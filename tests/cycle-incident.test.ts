@@ -213,3 +213,11 @@ test('quiz NIS 2 : distracteurs datés', () => {
   // le courriel de 10:32 attend 4 minutes avant le ticket de 10:36
   assert.equal(minutesEntre(t('2026-02-16 10:32'), t('2026-02-16 10:36')), 4);
 });
+
+test('notifications DORA : classification plus de 24 h après la connaissance (art. 5 § 2)', () => {
+  const c = t('2026-03-06 17:30');
+  const tard = echeancesNotification({ connaissance: c, regimes: ['dora'], classificationDora: ajouterHeures(c, 30) });
+  const initiale = tard.find((x) => x.quoi === 'Notification initiale')!.limite!;
+  assert.equal(formatDateHeure(initiale), 'dimanche 8 mars 2026 à 03:30');
+  assert.ok(initiale > ajouterHeures(c, 30));
+});
