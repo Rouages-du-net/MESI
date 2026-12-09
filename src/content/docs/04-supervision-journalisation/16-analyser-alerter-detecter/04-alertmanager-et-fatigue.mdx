@@ -1,0 +1,335 @@
+---
+title: Acheminer les alertes et lutter contre la fatigue
+description: Alertmanager regroupe, inhibe, fait taire et achemine ; la revue des alertes combat la fatigue d'alerte ; un script transforme les journaux en métrique sur laquelle alerter.
+sidebar:
+  order: 4
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import SimulateurAlertmanager from '@/components/interactive/SimulateurAlertmanager';
+
+## Alertmanager : regrouper, inhiber, faire taire, acheminer
+
+Prometheus **évalue** les règles ; il n'envoie ni courriel ni appel. Il transmet les alertes
+déclenchées à **Alertmanager**, qui décide quoi en faire :
+
+- **regroupement** (*grouping*) : cinquante alertes `CibleInjoignable` dues à la coupure d'un
+  commutateur deviennent une seule notification qui les liste ;
+- **inhibition** : une alerte en masque d'autres tant qu'elle est active (si le site est
+  injoignable de l'extérieur, inutile d'envoyer en plus l'alerte de lenteur) ;
+- **silences** : on fait taire des alertes pendant une durée donnée, typiquement pendant une
+  intervention planifiée ;
+- **routage** : selon les étiquettes, l'alerte part vers l'astreinte, un courriel, un outil de
+  tickets.
+
+<Diagramme
+  titre="Le trajet d'une alerte, de Prometheus au destinataire"
+  code={`flowchart LR
+    P[Prometheus<br/>règles] -->|alertes déclenchées| R{Routage<br/>selon les étiquettes}
+    R --> GR[Regroupement<br/>group_by, group_wait]
+    GR --> I{Inhibée ?<br/>Silence ?}
+    I -->|oui| X[Visible dans l'interface,<br/>pas de notification]
+    I -->|non| N[Notification]
+    N --> A[Astreinte<br/>critical]
+    N --> M[Courriel équipe<br/>warning]
+    N --> T[Tickets<br/>ticket]
+    N --> W[Service externe<br/>Watchdog]`}
+/>
+
+<details>
+  <summary>Le fichier alertmanager.yml</summary>
+
+  ```yaml
+  # /etc/alertmanager/alertmanager.yml
+  global:
+    smtp_smarthost: 'smtp.exemple.fr:587'
+    smtp_from: 'alertes@exemple.fr'
+    smtp_auth_username: 'alertes@exemple.fr'
+    smtp_auth_password_file: '/etc/alertmanager/smtp_mdp'   # secret hors du fichier
+    smtp_require_tls: true
+
+  route:
+    receiver: courriel-exploitation          # récepteur par défaut
+    group_by: ['alertname', 'job']           # une notification par type d'alerte et par service
+    group_wait: 30s                          # attendre les alertes sœurs avant la 1re notification
+    group_interval: 5m                       # délai avant de notifier un changement du groupe
+    repeat_interval: 4h                      # rappel si l'alerte est toujours active
+    routes:
+      - matchers: ['alertname="Watchdog"']
+        receiver: homme-mort
+        group_wait: 0s
+        group_interval: 1m
+        repeat_interval: 1m                  # « je suis vivant » chaque minute
+      - matchers: ['severity="critical"']
+        receiver: astreinte
+        repeat_interval: 1h
+      - matchers: ['severity="ticket"']
+        receiver: tickets
+        group_by: ['alertname']
+        repeat_interval: 24h
+      - matchers: ['severity="none"']
+        receiver: nulle-part
+
+  inhibit_rules:
+    # Le site est injoignable de l'extérieur : inutile d'envoyer en plus les alertes de lenteur
+    - source_matchers: ['alertname="SiteInjoignableDepuisExterieur"']
+      target_matchers: ['alertname=~"CommandeLente|BudgetErreurConsommationLente"']
+    # Une alerte critique masque l'avertissement de même nom sur la même instance
+    - source_matchers: ['severity="critical"']
+      target_matchers: ['severity="warning"']
+      equal: ['alertname', 'instance']
+
+  receivers:
+    - name: courriel-exploitation
+      email_configs:
+        - to: 'exploitation@exemple.fr'
+          send_resolved: true
+    - name: astreinte
+      webhook_configs:                       # passerelle vers l'outil d'astreinte
+        - url: 'https://astreinte.exemple.fr/api/alertmanager'
+          send_resolved: true
+    - name: tickets
+      webhook_configs:
+        - url: 'https://tickets.exemple.fr/api/alertes'
+    - name: homme-mort
+      webhook_configs:                       # service EXTERNE qui alerte s'il ne reçoit plus rien
+        - url: 'https://veille-externe.exemple.fr/ping/boutique'
+    - name: nulle-part                       # récepteur vide : l'alerte reste visible dans l'interface
+  ```
+</details>
+
+Les routes sont examinées dans l'ordre et **la première qui correspond l'emporte** (sauf option
+`continue: true`). Le récepteur par défaut reçoit tout ce qui ne correspond à aucune route, ici
+les avertissements. L'outil `amtool`, fourni avec Alertmanager, vérifie la configuration et
+**teste le routage** sans rien envoyer (sorties d'amtool 0.26) :
+
+```console
+$ amtool check-config alertmanager.yml
+Checking 'alertmanager.yml'  SUCCESS
+Found:
+ - global config
+ - route
+ - 2 inhibit rules
+ - 5 receivers
+ - 0 templates
+
+$ amtool config routes show --config.file=alertmanager.yml
+Routing tree:
+.
+└── default-route  receiver: courriel-exploitation
+    ├── {alertname="Watchdog"}  receiver: homme-mort
+    ├── {severity="critical"}  receiver: astreinte
+    ├── {severity="ticket"}  receiver: tickets
+    └── {severity="none"}  receiver: nulle-part
+
+$ amtool config routes test --config.file=alertmanager.yml alertname=BudgetErreurConsommationRapide severity=critical job=boutique
+astreinte
+$ amtool config routes test --config.file=alertmanager.yml alertname=CommandeLente severity=warning
+courriel-exploitation
+$ amtool config routes test --config.file=alertmanager.yml alertname=Watchdog severity=none
+homme-mort
+```
+
+Les commandes `config routes` affichent aussi un avertissement sans conséquence, retiré ici
+(« --config.file flag overrides the --alertmanager.url »). Le Watchdog porte
+`severity="none"`, mais part vers `homme-mort` : la route qui le désigne par son nom est placée
+**avant** celle des sévérités.
+
+Le simulateur applique cette configuration : cochez les alertes déclenchées, posez un silence,
+et observez qui reçoit quoi.
+
+<SimulateurAlertmanager client:visible />
+
+Sur un Alertmanager réel, on injecte des alertes avec `amtool alert add`, comme le ferait
+Prometheus, et on les retrouve avec `amtool alert query` ; les alertes masquées apparaissent avec
+`--inhibited` ou `--silenced`. Un silence se pose ainsi, **ciblé et limité dans le temps**, avec un
+auteur et un motif :
+
+```bash
+amtool silence add instance=bdd1.exemple.fr:9100 --duration=2h \
+    --author="a.dupont" --comment="Extension du volume, changement CHG-0412"
+```
+
+<CommonError title="Un silence trop large est une panne de supervision">
+  Un silence `job=~".+"` « pour être tranquille pendant la mise en production » fait taire
+  **toutes** les alertes qui ont une étiquette `job`, y compris celles d'une vraie panne sans
+  rapport. Un silence vise une instance ou une alerte précise, dure le temps de l'intervention et
+  porte la référence du changement. La revue des alertes passe aussi en revue les silences posés.
+</CommonError>
+
+Le choix de **qui** reçoit les appels, des escalades et des horaires relève de l'organisation de
+l'astreinte, pas d'Alertmanager. Celui-ci transmet généralement les alertes critiques à un outil
+d'astreinte spécialisé, qui gère le planning, les acquittements et l'escalade.
+
+<Quiz
+  client:visible
+  contexte={`Alertes actives :
+  BudgetErreurConsommationRapide  severity="critical"  job="boutique"
+  CommandeLente                   severity="warning"   job="boutique"`}
+  question="La deuxième règle d'inhibition (critical masque warning, equal: alertname, instance) masque-t-elle CommandeLente ?"
+  options={[
+    { text: "Oui : une alerte critique est active.", correct: false },
+    { text: "Non : les deux alertes n'ont pas le même alertname, et equal exige des valeurs identiques.", correct: true },
+    { text: "Oui, car aucune des deux n'a d'étiquette instance.", correct: false },
+  ]}
+  explanation="equal impose que la source et la cible aient la même valeur pour chaque étiquette citée (une étiquette absente des deux côtés compte comme égale). Ici, alertname diffère : CommandeLente part par courriel. C'est souhaitable : la lenteur est un indice utile au diagnostic de l'astreinte."
+/>
+
+## La fatigue d'alerte et la revue des alertes
+
+Une équipe qui reçoit trop d'alertes inutiles finit par ne plus les lire : c'est la **fatigue
+d'alerte**. Le jour où une alerte importante arrive, elle se perd parmi les autres, ou on
+l'acquitte par réflexe. Les causes sont presque toujours les mêmes : alertes sur des causes
+plutôt que sur des symptômes, seuils fixés au hasard, absence de `for`, absence de regroupement,
+alertes « pour information » envoyées à l'astreinte.
+
+Le remède est une **revue périodique des alertes**, par exemple mensuelle :
+
+1. **Lister** toutes les notifications envoyées (historique de l'outil d'astreinte, ou séries
+   `ALERTS` de Prometheus, qui conservent l'état des alertes).
+2. Pour chacune : a-t-elle conduit à une **action** ? Était-elle **urgente** ? La fiche réflexe
+   était-elle **utile** ?
+3. **Décider** pour chaque règle bruyante : supprimer, déclasser (`critical` → `warning` →
+   `ticket`), corriger le seuil ou la durée `for`, ou corriger la cause (si une alerte sonne
+   chaque nuit à cause d'une sauvegarde, c'est la sauvegarde qu'il faut regarder).
+4. **Vérifier l'inverse** : les incidents de la période ont-ils tous été détectés par une
+   alerte, ou certains ont-ils été signalés par des utilisateurs ? Chaque incident non détecté
+   appelle une alerte sur le symptôme correspondant.
+5. **Suivre deux indicateurs** : le nombre d'appels d'astreinte par semaine (en distinguant la
+   nuit) et la part d'alertes qui ont conduit à une action.
+
+<KeyConcept title="Le bon nombre d'alertes critiques est petit">
+  Pour un service, quelques alertes sur symptômes (budget d'erreur, latence, sonde externe)
+  couvrent l'essentiel des pannes qui touchent les utilisateurs, y compris celles que personne
+  n'avait imaginées. Les dizaines d'alertes sur les causes trouvent leur place en `warning` et
+  `ticket`, ou sur les tableaux de bord de diagnostic.
+</KeyConcept>
+
+## Alerter à partir des journaux
+
+Certains symptômes n'existent que dans les journaux : une application qui n'expose pas de
+métriques, un message d'erreur particulier. Deux approches :
+
+- **convertir les journaux en métriques**, puis alerter avec Prometheus. C'est souvent le plus
+  robuste : les agents de collecte du chapitre 15 savent compter des événements, et à défaut un
+  petit script suffit ;
+- **alerter directement depuis la plateforme de journaux** : règles d'alerte de Kibana,
+  d'OpenSearch (module *Alerting*), de Grafana sur des requêtes Loki, ou ElastAlert 2.
+
+Le script suivant compte les erreurs des N dernières minutes d'un journal JSON et publie le
+résultat pour le collecteur *textfile* du node exporter
+([chapitre 13](/04-supervision-journalisation/13-superviser/01-superviser-et-observer/)).
+
+<details>
+  <summary>Le script compter_erreurs.py</summary>
+
+  ```python
+  #!/usr/bin/env python3
+  """compter_erreurs.py — compte les erreurs des N dernières minutes d'un journal JSON
+  et publie le résultat pour le collecteur textfile du node exporter (chapitre 13).
+  Usage : compter_erreurs.py journal.json [minutes] [fichier.prom]"""
+  import json
+  import os
+  import sys
+  import tempfile
+  from datetime import datetime, timedelta, timezone
+
+  journal = sys.argv[1]
+  minutes = int(sys.argv[2]) if len(sys.argv) > 2 else 5
+  sortie = sys.argv[3] if len(sys.argv) > 3 else None
+  maintenant = datetime.now(timezone.utc)
+  if "MAINTENANT" in os.environ:                       # pour les essais seulement
+      maintenant = datetime.fromisoformat(os.environ["MAINTENANT"])
+  depuis = maintenant - timedelta(minutes=minutes)
+
+  erreurs = lues = illisibles = 0
+  with open(journal, encoding="utf-8", errors="replace") as f:
+      for ligne in f:
+          lues += 1
+          try:
+              ev = json.loads(ligne)
+              # horodatage avec fuseau obligatoire : on compare des instants, pas des heures locales
+              t = datetime.fromisoformat(ev["@timestamp"].replace("Z", "+00:00"))
+              if t.tzinfo is None:
+                  raise ValueError("horodatage sans fuseau")
+          except (ValueError, KeyError, TypeError, AttributeError):
+              illisibles += 1                          # compter, ne jamais ignorer en silence
+              continue
+          if t >= depuis and ev.get("log.level") in ("error", "critical", "fatal"):
+              erreurs += 1
+
+  texte = ("# HELP journal_erreurs_fenetre Erreurs dans la fenêtre glissante.\n"
+           "# TYPE journal_erreurs_fenetre gauge\n"
+           f"journal_erreurs_fenetre{{fenetre=\"{minutes}m\"}} {erreurs}\n"
+           "# HELP journal_lignes_lues Lignes lues lors du dernier passage.\n"
+           "# TYPE journal_lignes_lues gauge\n"
+           f"journal_lignes_lues {lues}\n"
+           "# HELP journal_lignes_illisibles Lignes non JSON ou sans horodatage valide.\n"
+           "# TYPE journal_lignes_illisibles gauge\n"
+           f"journal_lignes_illisibles {illisibles}\n")
+  if sortie:                                           # écriture atomique : fichier temporaire puis renommage
+      fd, tmp = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(sortie)), prefix=".tmp")
+      with os.fdopen(fd, "w") as f:
+          f.write(texte)
+      os.chmod(tmp, 0o644)
+      os.replace(tmp, sortie)
+  else:
+      print(texte, end="")
+  ```
+</details>
+
+Essai sur le fichier `app.json` de la [page 1](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/) (9 lignes, dont la
+trace de pile), puis sur un fichier d'une ligne dont l'horodatage n'a pas de fuseau :
+
+```console
+$ MAINTENANT=2026-02-16T13:10:00+00:00 python3 compter_erreurs.py app.json 5 | grep -v '^#'
+journal_erreurs_fenetre{fenetre="5m"} 3
+journal_lignes_lues 9
+journal_lignes_illisibles 1
+$ cat sansfuseau.json
+{"@timestamp":"2026-02-16T13:08:00","log.level":"error","message":"x"}
+$ MAINTENANT=2026-02-16T13:10:00+00:00 python3 compter_erreurs.py sansfuseau.json 5 | grep -v '^#'
+journal_erreurs_fenetre{fenetre="5m"} 0
+journal_lignes_lues 1
+journal_lignes_illisibles 1
+```
+
+Trois choix de conception corrigent des défauts fréquents des scripts de ce genre :
+
+- les lignes **illisibles sont comptées et publiées** : si l'application change de format, le
+  script ne répond pas « aucune erreur » en silence ; une alerte sur
+  `journal_lignes_illisibles / journal_lignes_lues > 0.1` le signale ;
+- les horodatages **sans fuseau sont refusés** : comparer une heure locale à une heure UTC
+  décale la fenêtre d'une ou deux heures selon la saison ;
+- le script **n'envoie pas de courriel** : il publie une mesure, et c'est Alertmanager qui
+  regroupe, déduplique et achemine. Un script qui envoie lui-même un courriel toutes les
+  5 minutes pendant tout un incident fabrique de la fatigue d'alerte.
+
+Le script relit tout le fichier à chaque passage, ce qui convient à un fichier de taille
+raisonnable tourné régulièrement. Au-delà, un agent de collecte qui suit le fichier et gère sa
+rotation est préférable.
+
+<ExerciseBlock title="Revue des alertes" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    contexte={`Revue mensuelle, extrait :
+DisqueTmpPlein (critical)   31 appels, tous la nuit vers 2 h, aucune action
+CommandeLente (warning)      4 courriels, 3 suivis d'une action
+Incident du 12 : panier vide pour tous les clients, signalé par le service client
+Incident du 20 : certificat expiré, signalé par un client`}
+    question="Quelles décisions prenez-vous ?"
+    elements={[
+      { text: "Regarder ce qui remplit /tmp vers 2 h (sauvegarde, tâche planifiée) et corriger la cause", correct: true },
+      { text: "Déclasser DisqueTmpPlein : pas de critical pour une alerte qui n'a conduit à aucune action", correct: true },
+      { text: "Ajouter une alerte sur un symptôme du panier (taux d'erreur ou chute du nombre d'ajouts au panier)", correct: true },
+      { text: "Vérifier pourquoi CertificatExpireBientot n'a rien dit : la sonde couvre-t-elle ce certificat ? Le ticket a-t-il été traité ?", correct: true },
+      { text: "Supprimer CommandeLente, qui n'est qu'un warning", correct: false, pourquoi: "Elle a conduit à une action 3 fois sur 4 : c'est une alerte utile." },
+    ]}
+    explanation="Une revue regarde dans les deux sens : les alertes qui sonnent pour rien, et les incidents qu'aucune alerte n'a vus."
+  />
+</ExerciseBlock>

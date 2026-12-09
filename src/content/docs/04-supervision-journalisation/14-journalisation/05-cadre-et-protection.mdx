@@ -1,0 +1,177 @@
+---
+title: Cadre juridique et protection des journaux
+description: RGPD, recommandation de la CNIL, LCEN et décret n° 2021-1362, guide de l'ANSSI, ISO/IEC 27001 et NIS 2 ; intégrité, confidentialité, cloisonnement et disponibilité des journaux.
+sidebar:
+  order: 5
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Journaliser, c'est collecter et conserver des données, souvent personnelles. La question
+« combien de temps garder les journaux ? » n'a donc pas une réponse technique, mais une réponse
+**juridique**, que l'exploitation met en œuvre. Cette page présente les textes de référence en
+France ; pour un cas réel, l'avis du délégué à la protection des données (DPO) ou d'un juriste
+reste nécessaire. La rétention des **sauvegardes** est traitée dans la
+[partie III](/03-sauvegarde-continuite/09-strategies-de-sauvegarde/04-retention/).
+
+## RGPD : les principes applicables aux journaux
+
+Le règlement (UE) 2016/679 (RGPD) s'applique dès qu'un journal contient une donnée personnelle,
+ce qui est le cas de presque tous.
+
+| Principe (article) | Conséquence pour les journaux |
+|---|---|
+| **Limitation des finalités** (art. 5.1.b) | Les journaux sont collectés pour la sécurité et le bon fonctionnement ; s'en servir ensuite pour surveiller la productivité d'un salarié est un détournement de finalité |
+| **Minimisation** (art. 5.1.c) | Ne journaliser que ce qui sert la finalité ([page 3](/04-supervision-journalisation/14-journalisation/03-journalisation-structuree/)) |
+| **Limitation de la conservation** (art. 5.1.e) | Une durée définie et justifiée, puis suppression **automatique** |
+| **Sécurité** (art. 32) | Contrôle d'accès, intégrité, chiffrement du transport ; la journalisation est elle-même une mesure de sécurité attendue |
+| **Registre des traitements** (art. 30) | Les journaux qui contiennent des données personnelles figurent au registre, avec finalité, catégories de données, destinataires, durée |
+| **Information des personnes** (art. 13 et 14) | Les utilisateurs et les salariés sont informés de l'existence de la journalisation et de sa finalité |
+
+En droit du travail, aucune information concernant personnellement un salarié ne peut être
+collectée par un dispositif qui n'a pas été porté préalablement à sa connaissance (article
+L. 1222-4 du code du travail), et le comité social et économique est informé et consulté sur les
+moyens de contrôle de l'activité des salariés (article L. 2312-38). Une journalisation des accès
+qui permet de suivre l'activité des salariés entre dans ce cadre.
+
+## La recommandation de la CNIL
+
+La CNIL a adopté une recommandation relative aux mesures de journalisation par la **délibération
+n° 2021-122 du 14 octobre 2021**. Elle porte sur les journaux qui tracent les opérations
+effectuées sur un traitement de données personnelles (qui a consulté, créé, modifié ou supprimé
+quoi), et constitue la référence en France pour fixer la durée de conservation des journaux :
+
+- **durée de conservation : entre six mois et un an** dans le cas général ;
+- **au-delà d'un an**, seulement si c'est justifié et documenté : par exemple pour les besoins du
+  contrôle interne, où la CNIL indique une durée maximale de trois ans dans les cas les plus
+  courants, ou en raison d'une obligation légale, d'une finalité précise ou d'un contexte de
+  menace important, examinés au cas par cas ;
+- si les **données sources** sont conservées moins de six mois, les journaux ne doivent pas
+  conserver ces données au-delà de leur propre durée ;
+- les journaux doivent faire l'objet de **mesures d'analyse automatique** pour détecter
+  rapidement les usages indus : une journalisation que personne ne lit ne protège rien ;
+- des mesures techniques et organisationnelles doivent **limiter le risque de détournement de
+  finalité**.
+
+Le guide de l'ANSSI reprend ces durées et ajoute qu'une attaque avérée ou suspectée justifie de
+conserver les journaux concernés au-delà de la durée habituelle.
+
+## LCEN et décret n° 2021-1362 : qui doit conserver quoi
+
+<CommonError title="« La loi impose à toute entreprise de garder ses journaux un an »">
+  C'est faux. L'obligation de conservation d'un an vient de la loi n° 2004-575 du 21 juin 2004
+  pour la confiance dans l'économie numérique (LCEN, article 6, V, A, qui renvoie aux conditions
+  de l'article L. 34-1 du code des postes et des communications électroniques) et de son décret
+  d'application, le **décret n° 2021-1362 du 20 octobre 2021**, qui visent deux catégories
+  précises d'acteurs : les **fournisseurs d'accès à Internet** et les **hébergeurs** de contenus
+  mis en ligne par des tiers.
+</CommonError>
+
+| Vous êtes… | Texte applicable | Ce qu'il impose |
+|---|---|---|
+| **Fournisseur d'accès à Internet ou hébergeur** de contenus publiés par d'autres (forum, plateforme, hébergement de sites…) | LCEN art. 6 et décret n° 2021-1362 | Identité civile de l'utilisateur : 5 ans après la fin du contrat. Autres informations du compte et informations de paiement : 1 an après la fin du contrat ou la clôture du compte. Données techniques d'identification de la source de la connexion (dont l'adresse IP) : 1 an. Données de trafic et de localisation : 1 an, **uniquement sur injonction** du Premier ministre |
+| **Toute autre organisation** qui journalise ses propres systèmes (entreprise, collectivité, association) | RGPD et recommandation CNIL n° 2021-122 | Pas de durée minimale imposée par la loi ; une durée **justifiée**, de six mois à un an par défaut, plus longue seulement sur justification documentée |
+| **Secteur réglementé** (banque, assurance, santé, opérateur d'importance vitale, entité NIS 2…) | Textes sectoriels | Exigences propres, à identifier avec le service juridique ou la conformité |
+
+Une même organisation peut relever de plusieurs lignes : une entreprise qui héberge un forum
+public est hébergeur **pour ce forum**, pas pour la journalisation de sa messagerie interne.
+
+<Quiz
+  client:visible
+  question="Une PME industrielle (pas d'hébergement de contenus de tiers) journalise les connexions à son ERP. Quelle durée de conservation retenir par défaut ?"
+  options={[
+    { text: "Un an exactement, imposé par la LCEN.", correct: false },
+    { text: "Une durée justifiée, entre six mois et un an, selon la recommandation de la CNIL ; plus longue seulement sur justification documentée.", correct: true },
+    { text: "Cinq ans, pour être sûr.", correct: false },
+    { text: "Aucune limite : ce sont des données techniques.", correct: false },
+  ]}
+  explanation="La LCEN vise les fournisseurs d'accès et les hébergeurs. Pour les autres, aucun minimum légal ; le RGPD impose une durée limitée et justifiée, et la recommandation n° 2021-122 donne six mois à un an comme cas général."
+/>
+
+## Le guide de l'ANSSI
+
+L'ANSSI a publié des « **Recommandations de sécurité pour l'architecture d'un système de
+journalisation** » (ANSSI-PA-012, version 2.0 du 28 janvier 2022, qui remplace la version 1.0 de
+2015). Le guide contient 31 recommandations numérotées (certaines déclinées en variantes
+renforcées ou alternatives), qui structurent ce chapitre et le suivant ; parmi elles :
+
+| Thème | Recommandations (numérotation du guide) |
+|---|---|
+| Horodatage et synchronisation | R3 horodater, R4 homogénéiser, R5 synchroniser sur des sources cohérentes |
+| Politique de journalisation | R2 activer la journalisation sur un nombre important d'équipements, R6 identifier la granularité ; l'annexe A propose un socle minimal d'événements à collecter |
+| Centralisation | R9 centraliser les journaux, R10 service de collecte résilient, R12 contrôler régulièrement la couverture de la collecte, R13 conserver le format natif avant transfert |
+| Transfert | R14 privilégier le temps réel, R16 protocoles fiables, R17 protocoles sécurisés |
+| Serveurs de collecte | R19 durcir et maintenir à jour, R20 cloisonner dans un SI d'administration, R21 partition dédiée, R22 superviser l'espace disque |
+| Stockage et conservation | R24 politique de rotation, R25 durées de rétention conformes à la réglementation, avec suppression automatisée |
+| Protection | R26 restreindre l'écriture, R26+ restreindre la suppression, R27 restreindre la lecture au strict besoin |
+
+Un guide complémentaire (ANSSI-PB-090, de la même date) applique ces principes aux systèmes
+Windows en environnement Active Directory.
+
+## ISO/IEC 27001 et NIS 2
+
+La norme **ISO/IEC 27001:2022** contient dans son annexe A trois mesures directement liées à ce
+chapitre : **8.15** journalisation, **8.16** activités de surveillance, **8.17** synchronisation
+des horloges. La norme ISO/IEC 27002:2022 en donne les recommandations de mise en œuvre. Une
+organisation certifiée doit pouvoir montrer comment elle les applique : politique de
+journalisation, protection des journaux, revue, synchronisation.
+
+La directive **NIS 2** (directive (UE) 2022/2555) impose aux entités essentielles et importantes
+des mesures de gestion des risques de cybersécurité (article 21), dont la gestion des incidents,
+et des délais de notification des incidents importants (article 23). La journalisation est la
+condition pratique de ces deux obligations : sans journaux, on ne détecte pas l'incident et on ne
+peut pas en décrire l'étendue. Pour certains fournisseurs du numérique (informatique en nuage,
+centres de données, services gérés et services de sécurité gérés, notamment), le règlement
+d'exécution (UE) 2024/2690 du 17 octobre 2024 détaille ces exigences. Son annexe (point 3.2,
+« Surveillance et journalisation ») impose de journaliser les événements pertinents (accès,
+authentifications, actions des comptes d'administration, accès aux sauvegardes…), de réexaminer
+les journaux avec des seuils d'alarme, de les conserver et de les protéger contre la
+modification, de synchroniser les horloges et de rendre la journalisation redondante. La
+transposition française de NIS 2 est en cours au 8 décembre 2026.
+
+<TeacherNote title="Points à vérifier avant le cours">
+  Les intitulés des mesures 8.15 à 8.17 de l'ISO/IEC 27001:2022 sont repris de sources
+  secondaires, pas du texte de la norme. L'état de la transposition de NIS 2 évolue : vérifiez-le
+  à la date du cours.
+</TeacherNote>
+
+## Protéger les journaux
+
+Les journaux sont une cible : un attaquant qui a pris pied sur un serveur cherche à effacer ses
+traces, et une fuite des journaux expose des données personnelles. Les protéger, c'est garantir
+quatre propriétés.
+
+| Propriété | Mesures |
+|---|---|
+| **Intégrité** : nul ne modifie ou ne supprime un journal sans que cela se voie | Droits restreints sur chaque machine (fichiers en `0640`, R26) ; **copie immédiate hors de la machine** ([page 2](/04-supervision-journalisation/14-journalisation/02-journald-et-rsyslog/)), car un attaquant devenu administrateur d'un serveur peut tout y modifier, sauf ce qui est déjà parti ; suppression réservée à quelques comptes sur le stockage central (R26+) ; stockage non modifiable pour les journaux de sécurité (verrouillage d'objets en mode conformité, support à écriture unique) |
+| **Confidentialité** : seuls ceux qui en ont besoin les lisent | Lecture au strict besoin, par rôle (R27) ; journalisation des consultations elles-mêmes ; transport chiffré, y compris sur le réseau interne (R17) |
+| **Cloisonnement** : la journalisation ne tombe pas avec ce qu'elle surveille | Collecteurs dans une zone d'administration séparée (R20), avec des comptes distincts de ceux de la production et, si possible, de l'annuaire principal ; flux des machines **vers** le collecteur, jamais l'inverse |
+| **Disponibilité** : les journaux sont là quand on en a besoin | Partition dédiée (R21) et supervision de l'espace disque (R22) ; sauvegarde du stockage central ([partie III](/03-sauvegarde-continuite/)), sans dépasser la durée de conservation ; **contrôle de couverture** (R12) : une machine qui n'envoie plus rien est une anomalie ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/)) |
+
+journald sait aussi **sceller** ses fichiers (`Seal=yes`, clés créées par
+`journalctl --setup-keys`) : une modification ultérieure est détectée par `journalctl --verify`.
+Le scellement détecte l'altération, il ne l'empêche pas ; il ne remplace pas la copie hors de la
+machine.
+
+<KeyConcept title="Le silence n'est pas une bonne nouvelle">
+  Un tableau de bord qui n'affiche aucune erreur peut signifier que tout va bien, ou que la
+  collecte est cassée depuis trois semaines. Vérifiez régulièrement que chaque source attendue
+  envoie bien ses journaux.
+</KeyConcept>
+
+<SelectionMultiple
+  client:visible
+  question="Un attaquant obtient les droits root sur web01. Quelles mesures garantissent encore que ses actions resteront visibles ?"
+  elements={[
+    { text: "Le transfert en continu vers un collecteur central, dans une zone d'administration séparée.", correct: true, pourquoi: "Ce qui est déjà parti échappe à l'attaquant ; le cloisonnement l'empêche de rebondir sur le collecteur." },
+    { text: "Les droits 0640 sur /var/log/appli.", correct: false, pourquoi: "root passe outre les droits locaux." },
+    { text: "Le scellement journald (Seal=yes).", correct: false, pourquoi: "Il détecte une modification a posteriori, mais n'empêche ni l'effacement ni l'arrêt de la journalisation." },
+    { text: "Une alerte quand une machine cesse d'envoyer ses journaux.", correct: true, pourquoi: "Si l'attaquant coupe la journalisation, le silence lui-même devient le signal (contrôle de couverture, R12)." },
+    { text: "Le stockage non modifiable des journaux de sécurité au collecteur.", correct: true, pourquoi: "Même un compte compromis ne peut ni modifier ni supprimer ce qui a été écrit." },
+  ]}
+  explanation="Sur la machine compromise, rien n'est sûr : la protection vient de ce qui en est sorti, de l'isolement du collecteur et de la surveillance de la collecte elle-même."
+/>

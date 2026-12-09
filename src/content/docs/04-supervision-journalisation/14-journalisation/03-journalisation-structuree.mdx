@@ -1,0 +1,275 @@
+---
+title: Journalisation structurée et données à ne pas journaliser
+description: Un objet JSON par ligne, l'identifiant de corrélation, ce qui n'a rien à faire dans un journal, et pourquoi un SHA-256 nu ne pseudonymise pas.
+sidebar:
+  order: 3
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import InspecteurJournal from '@/components/interactive/InspecteurJournal';
+
+Une ligne comme `Commande 42 refusée pour alice@exemple.fr après 8423 ms` se lit bien, mais
+s'exploite mal : pour compter les refus par utilisateur ou calculer une durée moyenne, il faut
+une expression régulière fragile, qui cassera au premier changement de formulation. La
+**journalisation structurée** écrit chaque événement comme un ensemble de champs nommés, le plus
+souvent **un objet JSON par ligne** (NDJSON ou *JSON Lines*).
+
+## Les règles d'un journal exploitable
+
+- **un événement = une ligne**, y compris pour une erreur avec sa pile d'appels (la pile va dans
+  un champ, pas sur vingt lignes) ;
+- **des noms de champs stables et partagés** entre applications. Plutôt que d'inventer
+  `duree_ms` ici et `elapsed` là, on adopte un schéma commun. Le
+  [chapitre 15](/04-supervision-journalisation/15-centraliser-journaux-et-traces/01-pourquoi-et-architecture/) utilise
+  l'*Elastic Common Schema* (ECS) : `@timestamp`, `log.level`, `service.name`, `trace.id`,
+  `event.duration` (en nanosecondes), `http.response.status_code` ;
+- **un horodatage UTC au format RFC 3339**, avec millisecondes
+  ([page 4](/04-supervision-journalisation/14-journalisation/04-heure-et-rotation/)) ;
+- **un message court et constant** (« Délai dépassé sur la base ») ; les valeurs variables vont
+  dans des champs, ce qui permet de regrouper les événements par message ;
+- **un identifiant de corrélation** dans chaque ligne.
+
+<KeyConcept title="L'identifiant de corrélation">
+  Une requête traverse souvent plusieurs composants : répartiteur de charge, application,
+  service de paiement, base de données. L'**identifiant de corrélation** est une valeur unique,
+  créée à l'entrée du système (ou reçue dans un en-tête de la requête), recopiée dans chaque
+  ligne de journal et transmise à chaque appel sortant. Une simple recherche sur cette valeur
+  rassemble tous les événements de la requête, sur toutes les machines. Les traces distribuées
+  généralisent l'idée : l'en-tête `traceparent` de la norme W3C *Trace Context* transporte un
+  identifiant de trace ; avec OpenTelemetry, on l'utilise comme identifiant de corrélation, dans
+  le champ `trace.id`.
+</KeyConcept>
+
+## Un exemple complet en Python
+
+Le programme suivant écrit des journaux JSON avec un horodatage UTC, un identifiant de
+corrélation par requête (variable de contexte, sûre avec les fils d'exécution et `asyncio`), une
+pseudonymisation de l'utilisateur par HMAC et un masquage des champs interdits.
+
+```python
+"""Journalisation JSON : horodatage UTC RFC 3339, identifiant de corrélation,
+pseudonymisation par HMAC et masquage des secrets."""
+import contextvars
+import hashlib
+import hmac
+import json
+import logging
+import os
+import sys
+import uuid
+from datetime import datetime, timezone
+
+# Identifiant de corrélation propre à la requête en cours (sûr avec les fils et asyncio)
+id_correlation = contextvars.ContextVar("id_correlation", default="-")
+
+# Clé secrète lue dans l'environnement, jamais écrite dans le code ni dans les journaux
+CLE_PSEUDO = os.environ["CLE_PSEUDO"].encode()
+
+CHAMPS_INTERDITS = {"mot_de_passe", "password", "token", "authorization", "carte"}
+
+
+def pseudonymiser(valeur: str) -> str:
+    """Même entrée + même clé = même pseudonyme ; sans la clé, impossible à recalculer."""
+    return hmac.new(CLE_PSEUDO, valeur.lower().encode(), hashlib.sha256).hexdigest()[:32]
+
+
+class FormateurJSON(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        instant = datetime.fromtimestamp(record.created, tz=timezone.utc)
+        evenement = {
+            "@timestamp": instant.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+            "log.level": record.levelname.lower(),
+            "service.name": "commandes",
+            "trace.id": id_correlation.get(),
+            "message": record.getMessage(),
+        }
+        for cle, valeur in getattr(record, "contexte", {}).items():
+            evenement[cle] = "[MASQUÉ]" if cle.lower() in CHAMPS_INTERDITS else valeur
+        if record.exc_info:
+            evenement["error.type"] = record.exc_info[0].__name__
+            evenement["error.message"] = str(record.exc_info[1])
+        return json.dumps(evenement, ensure_ascii=False)
+
+
+gestionnaire = logging.StreamHandler(sys.stdout)
+gestionnaire.setFormatter(FormateurJSON())
+journal = logging.getLogger("commandes")
+journal.addHandler(gestionnaire)
+journal.setLevel(logging.INFO)          # sans cela, le niveau effectif est WARNING
+
+
+def traiter_commande(courriel: str, montant: float) -> None:
+    # En production, l'identifiant vient de l'en-tête de la requête entrante s'il existe
+    id_correlation.set(uuid.uuid4().hex)
+    journal.info("Commande reçue", extra={"contexte": {
+        "user.id": pseudonymiser(courriel), "montant": montant}})
+    journal.debug("Détail interne")      # filtré : niveau DEBUG < INFO
+    journal.warning("Tentative avec un secret", extra={"contexte": {
+        "user.id": pseudonymiser(courriel), "password": "hunter2"}})
+    try:
+        1 / 0
+    except ZeroDivisionError:
+        journal.error("Calcul de remise impossible", exc_info=True,
+                      extra={"contexte": {"event.duration": 1_250_000}})
+
+
+if __name__ == "__main__":
+    traiter_commande("alice@exemple.fr", 42.5)
+    traiter_commande("Alice@exemple.fr", 10.0)
+```
+
+Exécution (Python 3.13) :
+
+```
+$ CLE_PSEUDO='cle-de-demonstration-a-ne-pas-reutiliser' python3 journal_json.py
+{"@timestamp": "2026-12-07T11:43:57.219Z", "log.level": "info", "service.name": "commandes", "trace.id": "a54e81417005488b9a6eb9b863fe0cef", "message": "Commande reçue", "user.id": "29fcd43a5583fcebf298fd33c86be91e", "montant": 42.5}
+{"@timestamp": "2026-12-07T11:43:57.219Z", "log.level": "warning", "service.name": "commandes", "trace.id": "a54e81417005488b9a6eb9b863fe0cef", "message": "Tentative avec un secret", "user.id": "29fcd43a5583fcebf298fd33c86be91e", "password": "[MASQUÉ]"}
+{"@timestamp": "2026-12-07T11:43:57.220Z", "log.level": "error", "service.name": "commandes", "trace.id": "a54e81417005488b9a6eb9b863fe0cef", "message": "Calcul de remise impossible", "event.duration": 1250000, "error.type": "ZeroDivisionError", "error.message": "division by zero"}
+{"@timestamp": "2026-12-07T11:43:57.220Z", "log.level": "info", "service.name": "commandes", "trace.id": "fe4beb48b36e4eb4bab7b18188b1df71", "message": "Commande reçue", "user.id": "29fcd43a5583fcebf298fd33c86be91e", "montant": 10.0}
+{"@timestamp": "2026-12-07T11:43:57.220Z", "log.level": "warning", "service.name": "commandes", "trace.id": "fe4beb48b36e4eb4bab7b18188b1df71", "message": "Tentative avec un secret", "user.id": "29fcd43a5583fcebf298fd33c86be91e", "password": "[MASQUÉ]"}
+{"@timestamp": "2026-12-07T11:43:57.220Z", "log.level": "error", "service.name": "commandes", "trace.id": "fe4beb48b36e4eb4bab7b18188b1df71", "message": "Calcul de remise impossible", "event.duration": 1250000, "error.type": "ZeroDivisionError", "error.message": "division by zero"}
+```
+
+Ce que montre cette sortie :
+
+- les trois lignes d'une même requête partagent le même `trace.id` ; la seconde requête en a un
+  autre ;
+- le message `debug` n'apparaît pas, car le niveau est fixé à `INFO` ;
+- le mot de passe est masqué **avant** l'écriture ;
+- `alice@…` et `Alice@…` donnent le **même** pseudonyme, grâce à la mise en minuscules : on suit
+  un utilisateur sans écrire son adresse ;
+- `event.duration` est en nanosecondes (1 250 000 ns = 1,25 ms), comme le veut ECS ;
+- sans la variable `CLE_PSEUDO`, le programme s'arrête au démarrage (`KeyError: 'CLE_PSEUDO'`)
+  au lieu de pseudonymiser avec une clé vide.
+
+<CommonError title="Compter sur le masquage par liste de noms">
+  Le masquage par liste de noms est un filet, pas une garantie. Il ne voit pas un mot de passe
+  glissé dans le texte du message, ni un champ nommé autrement (`pwd`, `secret_client`). La
+  vraie protection est de **ne pas passer** ces valeurs au journal ; le filtre rattrape les
+  oublis courants. Des bibliothèques spécialisées (structlog en Python, par exemple) offrent les
+  mêmes mécanismes de façon plus complète.
+</CommonError>
+
+## Ce qu'il ne faut jamais journaliser
+
+Un journal est copié, transféré, centralisé, sauvegardé, lu par beaucoup de monde et conservé
+longtemps. Tout ce qui y entre se retrouve à tous ces endroits.
+
+| Ne jamais journaliser | Pourquoi | À la place |
+|---|---|---|
+| Mots de passe, même erronés | Un mot de passe erroné est souvent une faute de frappe du vrai, ou le mot de passe d'un autre site | « Échec d'authentification » et l'identifiant du compte |
+| Jetons d'accès, clés d'API, cookies de session, en-tête `Authorization` | Ils permettent de se faire passer pour l'utilisateur ou le service | Les 4 derniers caractères, ou rien |
+| Clés de chiffrement, secrets de configuration | Compromission de tout ce qu'ils protègent | Le nom du secret, jamais sa valeur |
+| Numéros de carte bancaire complets | Le référentiel PCI DSS exige que le numéro soit rendu illisible partout où il est stocké, journaux compris | Les quatre derniers chiffres |
+| Données de santé, opinions, données sensibles au sens de l'article 9 du RGPD | Régime de protection renforcé | Un identifiant interne |
+| Corps complets des requêtes et des réponses | Contiennent tout ce qui précède, sans contrôle | Les champs utiles, sélectionnés |
+| URL contenant un jeton (`?token=…`, lien de réinitialisation) | Le journal d'accès du serveur web les enregistre tels quels | Passer les jetons dans un en-tête ou le corps ; à défaut, filtrer le journal d'accès |
+
+<CommonError title="Le « debug » oublié en production">
+  Le niveau « debug » est la principale source de fuite : c'est là que les développeurs
+  affichent le contenu des objets, des requêtes, des réponses. Un « debug » laissé actif après
+  un diagnostic écrit des données sensibles pendant des semaines. D'où la règle de la
+  [page 1](/04-supervision-journalisation/14-journalisation/01-evenements-et-syslog/) : activation
+  ponctuelle, ciblée, avec une date de fin.
+</CommonError>
+
+Choisissez un exemple ou collez vos propres lignes : l'inspecteur repère les motifs les plus
+courants. Comme le masquage par liste de noms, il ne voit pas tout : un secret sans motif
+reconnaissable lui échappe.
+
+<InspecteurJournal client:visible />
+
+## Pseudonymiser n'est pas anonymiser
+
+Les journaux contiennent presque toujours des **données personnelles** : adresses IP,
+identifiants de comptes, adresses électroniques. Le RGPD distingue deux opérations :
+
+- la **pseudonymisation** (article 4, point 5) remplace l'identifiant de sorte qu'on ne puisse
+  plus attribuer les données à une personne **sans information supplémentaire**, conservée à
+  part et protégée. Les données pseudonymisées **restent des données personnelles** ;
+- l'**anonymisation** rend toute ré-identification impossible, de façon irréversible. Des
+  données réellement anonymes sortent du champ du RGPD. C'est très difficile pour des journaux,
+  où le croisement de l'heure, de l'adresse et du parcours suffit souvent à retrouver une
+  personne.
+
+**Un hachage SHA-256 nu ne protège presque rien.** La fonction est publique et rapide : quiconque
+possède une liste d'adresses (annuaire, fichier client, fuite de données) calcule leurs
+empreintes et les compare.
+
+```python
+"""Pourquoi un SHA-256 nu ne protège pas une adresse : l'attaque par dictionnaire."""
+import hashlib
+import hmac
+
+def sha(x): return hashlib.sha256(x.encode()).hexdigest()
+
+trouve_dans_journal = sha("alice@exemple.fr")        # ce que contient le journal
+candidats = [f"{p}@exemple.fr" for p in ("bob", "alice", "chloe", "david")]
+for c in candidats:                                  # liste d'adresses connues ou devinées
+    if sha(c) == trouve_dans_journal:
+        print("SHA-256 nu  : adresse retrouvée ->", c)
+
+cle = b"cle-secrete-hors-du-serveur-de-journaux"
+pseudo = hmac.new(cle, b"alice@exemple.fr", hashlib.sha256).hexdigest()
+retrouve = [c for c in candidats if sha(c) == pseudo]
+print("HMAC        : adresses retrouvées sans la clé ->", retrouve)
+```
+
+```
+$ python3 dico.py
+SHA-256 nu  : adresse retrouvée -> alice@exemple.fr
+HMAC        : adresses retrouvées sans la clé -> []
+```
+
+Le **HMAC** (ici HMAC-SHA-256) mélange une **clé secrète** au calcul. Sans la clé, impossible de
+recalculer les pseudonymes, donc de tester une liste d'adresses. La protection repose alors
+entièrement sur la clé :
+
+- elle est conservée **hors** des serveurs de journaux et hors du code source (coffre à secrets,
+  variable d'environnement injectée au démarrage) ;
+- elle est la même pour toutes les applications qui doivent produire des pseudonymes
+  comparables ;
+- la changer rend les anciens pseudonymes incomparables aux nouveaux : c'est un moyen de
+  « couper » le suivi au-delà d'une période, à décider ;
+- la tronquer à 128 bits (32 caractères hexadécimaux, comme dans l'exemple) rend les collisions
+  négligeables ; une troncature à 12 caractères (48 bits) n'offre plus cette garantie sur de gros
+  volumes.
+
+<ExerciseBlock title="Le risque de collision" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Un service pseudonymise 10 millions d'utilisateurs avec une empreinte tronquée à 12 caractères hexadécimaux (48 bits). Quelle est, en pour cent, la probabilité qu'au moins deux utilisateurs reçoivent le même pseudonyme ? Arrondissez à l'unité."
+    attendu={16}
+    tolerance={1}
+    unite="%"
+    indice="Paradoxe des anniversaires : p ≈ 1 − exp(−n² / 2^(b+1)), avec n = 10⁷ et b = 48."
+    solution="n² = 10¹⁴ ; 2⁴⁹ ≈ 5,63 × 10¹⁴ ; n² / 2⁴⁹ ≈ 0,178 ; 1 − e^(−0,178) ≈ 0,16, soit environ 16 %. Deux clients risquent d'être confondus dans les statistiques et les enquêtes. Avec 128 bits, la même probabilité est inférieure à 10⁻²⁴ : négligeable."
+  />
+</ExerciseBlock>
+
+<KeyConcept title="Le pseudonyme est toujours une donnée personnelle">
+  Le journal pseudonymisé reste un traitement de données personnelles, avec une finalité, une
+  durée de conservation, des droits d'accès et une mention au registre des traitements
+  ([page 5](/04-supervision-journalisation/14-journalisation/05-cadre-et-protection/)).
+  Pseudonymiser réduit le risque ; cela ne dispense de rien.
+</KeyConcept>
+
+Pour les **adresses IP**, plusieurs options selon le besoin : les conserver telles quelles dans
+les journaux de sécurité (indispensables pour bloquer une attaque ou porter plainte), les tronquer
+dans les journaux de statistiques (le dernier octet en IPv4, par exemple), ou les pseudonymiser
+par HMAC dans les journaux applicatifs. Le choix se documente.
+
+<Quiz
+  client:visible
+  question="Une équipe remplace les adresses électroniques des journaux par leur SHA-256 et affirme que les journaux sont « anonymisés », donc hors RGPD. Qu'en pensez-vous ?"
+  options={[
+    { text: "C'est exact : une empreinte ne permet pas de remonter à l'adresse.", correct: false },
+    { text: "C'est faux deux fois : un SHA-256 nu se retrouve par dictionnaire, et même un HMAC correct ne produit qu'une pseudonymisation, qui reste dans le champ du RGPD.", correct: true },
+    { text: "C'est exact à condition de tronquer l'empreinte à 12 caractères.", correct: false },
+  ]}
+  explanation="Avec une liste d'adresses connues, on calcule leurs empreintes et on compare : l'essai ci-dessus retrouve alice@exemple.fr. Le HMAC empêche ce calcul sans la clé, mais le résultat reste une donnée personnelle pseudonymisée. Tronquer ajoute un risque de collision sans rien protéger."
+/>

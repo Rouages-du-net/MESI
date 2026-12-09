@@ -1,0 +1,221 @@
+---
+title: Déployer sans interruption
+description: Bleu-vert, canari et déploiement progressif pour mettre en production sans coupure, et migrations de schéma compatibles pour que l'ancienne et la nouvelle version cohabitent.
+sidebar:
+  order: 4
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+La redondance sert aussi en dehors des pannes : avec plusieurs serveurs, on peut en mettre
+à jour une partie pendant que les autres servent les clients. Les mises en production sont
+l'une des premières causes d'incident ; ces techniques en limitent l'impact, et rendent le
+retour arrière rapide.
+
+## Bleu-vert : deux environnements, un aiguillage
+
+Deux environnements complets coexistent. L'un (le **bleu**) sert la production ; on déploie
+la nouvelle version sur l'autre (le **vert**), on la teste, puis on bascule tout le trafic
+d'un coup. En cas de problème, on rebascule sur le bleu, resté intact.
+
+```nginx
+# /etc/nginx/conf.d/app.conf
+upstream bleu {
+    server 10.0.1.11:8080;
+    server 10.0.1.12:8080;
+}
+upstream vert {
+    server 10.0.1.21:8080;
+    server 10.0.1.22:8080;
+}
+
+server {
+    listen 80;
+    server_name app.exemple.fr;
+
+    # Une seule ligne décide de l'environnement actif : set $environnement_actif bleu;
+    include /etc/nginx/environnement_actif.conf;
+
+    location / {
+        proxy_pass http://$environnement_actif;
+        proxy_set_header Host $host;
+    }
+}
+```
+
+```bash
+# Basculer sur le vert, après avoir testé le vert directement (sans passer par nginx)
+echo 'set $environnement_actif vert;' | sudo tee /etc/nginx/environnement_actif.conf
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Le rechargement (`reload`) ne coupe pas les connexions en cours : les anciens processus de
+nginx terminent leurs requêtes pendant que les nouveaux prennent les suivantes. Cette
+configuration a été vérifiée avec `nginx -t` puis par des requêtes réelles : le trafic passe
+des serveurs bleus aux verts au rechargement.
+
+Le bleu-vert demande **le double de capacité** pendant le déploiement, et son retour arrière
+n'est instantané que pour le code : si la nouvelle version a modifié la base de données
+partagée, l'ancienne doit encore savoir la lire (voir plus bas).
+
+## Canari : exposer d'abord une petite part des utilisateurs
+
+Le **canari** envoie la nouvelle version à une petite fraction du trafic, observe ses taux
+d'erreur et ses temps de réponse, puis élargit par étapes : 5 %, 25 %, 50 %, 100 %.
+
+```nginx
+upstream version_actuelle {
+    server 10.0.1.11:8080;
+    server 10.0.1.12:8080;
+}
+upstream version_canari {
+    server 10.0.1.21:8080;
+}
+
+# Répartition stable : un même client (adresse et navigateur) tombe toujours du même côté
+split_clients "${remote_addr}${http_user_agent}" $version {
+    5%  canari;
+    *   actuelle;
+}
+
+map $version $upstream_choisi {
+    canari  version_canari;
+    default version_actuelle;
+}
+
+server {
+    listen 80;
+    location / {
+        proxy_pass http://$upstream_choisi;
+    }
+}
+```
+
+Pour élargir, on modifie le pourcentage puis on recharge nginx. La part réellement reçue
+s'écarte un peu de la cible quand il y a peu de clients distincts : sur 400 clients de test,
+28 ont reçu le canari, soit 7 % pour 5 % demandés.
+
+<KeyConcept title="Un canari sans mesure ne sert à rien">
+  Le canari n'a d'intérêt que si l'on **compare** ses indicateurs (taux d'erreur, latence)
+  à ceux de la version actuelle, pendant assez longtemps et sur assez de requêtes, avec un
+  critère d'arrêt écrit à l'avance : « au-delà de 1 % d'erreurs ou de 20 % de latence en plus,
+  retour arrière ». Sans ce critère, on finit par élargir parce que « ça a l'air d'aller ».
+</KeyConcept>
+
+## Déploiement progressif (rolling)
+
+Le **déploiement progressif** met à jour les serveurs d'une même grappe un par un (ou par
+petits lots) : on retire un serveur du répartiteur de charge, on le met à jour, on vérifie
+son contrôle de santé, on le remet, puis on passe au suivant. Il ne demande pas de capacité
+en double, mais pendant toute la durée du déploiement **deux versions servent en même
+temps**, et le retour arrière consiste à redéployer l'ancienne version, serveur par serveur.
+
+C'est le mode par défaut de Kubernetes pour un *Deployment* : les paramètres `maxSurge`
+(serveurs supplémentaires autorisés pendant la mise à jour) et `maxUnavailable` (serveurs
+qui peuvent manquer) règlent la vitesse et la capacité garantie.
+
+<CommonError title="Retirer un serveur sans vider ses connexions">
+  Arrêter un serveur au milieu de requêtes en cours provoque des erreurs, même brèves. Il
+  faut d'abord le **retirer du répartiteur**, attendre la fin des requêtes en cours
+  (*draining*), puis l'arrêter. Le dimensionnement compte aussi : retirer un serveur sur
+  quatre, c'est fonctionner en N pendant le déploiement, comme après une panne (voir le
+  [calcul N+1](/06-disponibilite-resilience/21-architectures-haute-disponibilite/02-actif-passif-actif-actif/)).
+</CommonError>
+
+| | Bleu-vert | Canari | Progressif |
+|---|---|---|---|
+| Capacité supplémentaire | 100 % pendant le déploiement | Quelques serveurs | Aucune, ou un lot |
+| Utilisateurs exposés à un défaut | Tous, jusqu'au retour arrière | Une petite part | Une part croissante |
+| Retour arrière | Rebasculer l'aiguillage | Remettre le pourcentage à 0 | Redéployer l'ancienne version |
+| Deux versions en même temps | Brièvement | Oui, longtemps | Oui, pendant tout le déploiement |
+
+## Migrations de schéma compatibles
+
+Les trois techniques ont un point commun : pendant un temps, **l'ancienne et la nouvelle
+version du code utilisent la même base de données**. Une migration qui renomme ou supprime
+une colonne casse l'ancienne version, et donc le retour arrière. On procède en deux temps,
+« **étendre, puis contracter** » (*expand / contract*), répartis sur plusieurs mises en
+production.
+
+Exemple : remplacer la colonne `nom` par `nom_complet`.
+
+1. **Étendre** : ajouter `nom_complet`, sans contrainte `NOT NULL`. L'ancienne version
+   l'ignore.
+2. **Écrire des deux côtés** : la nouvelle version écrit dans `nom` et `nom_complet`, et lit
+   `nom_complet` en se rabattant sur `nom` s'il est vide.
+3. **Recopier** l'historique, par lots, pour ne pas verrouiller la table longtemps.
+4. **Basculer** : une version suivante ne lit et n'écrit plus que `nom_complet`.
+5. **Contracter** : une fois le retour arrière vers les anciennes versions exclu, supprimer
+   `nom`, et ajouter la contrainte `NOT NULL` si besoin.
+
+```sql
+-- Étape 1 (PostgreSQL) : ajout d'une colonne sans valeur par défaut, immédiat
+ALTER TABLE clients ADD COLUMN nom_complet text;
+
+-- Étape 3 : recopie par lots de 10 000 lignes, à relancer jusqu'à 0 ligne modifiée
+UPDATE clients SET nom_complet = nom
+WHERE id IN (
+  SELECT id FROM clients WHERE nom_complet IS NULL AND nom IS NOT NULL LIMIT 10000
+);
+
+-- Un index sur une grosse table, sans bloquer les écritures
+CREATE INDEX CONCURRENTLY idx_clients_nom_complet ON clients (nom_complet);
+
+-- Étape 5, plusieurs mises en production plus tard
+ALTER TABLE clients DROP COLUMN nom;
+```
+
+<ExerciseBlock title="À vous" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Un service reçoit 2 000 requêtes par seconde. Une nouvelle version, défectueuse, échoue sur 20 % des requêtes. Déployée en canari à 5 %, elle est retirée au bout de 10 minutes. Combien de requêtes ont échoué ?"
+    attendu={12000}
+    tolerance={0}
+    indice="Requêtes par seconde × 60 × minutes × part exposée × taux d'erreur."
+    solution="2 000 × 60 × 10 × 0,05 × 0,20 = 12 000 requêtes en erreur."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Même version défectueuse, déployée cette fois en bleu-vert (100 % du trafic) et retirée au bout de 2 minutes. Combien de requêtes ont échoué ?"
+    attendu={48000}
+    tolerance={0}
+    solution="2 000 × 60 × 2 × 1 × 0,20 = 48 000 : quatre fois plus que le canari, alors que le retour arrière a été cinq fois plus rapide. Le canari limite le nombre d'utilisateurs touchés, le bleu-vert la durée."
+  />
+  <Quiz
+    client:visible
+    question="La version 2 d'une application renomme une colonne de la base de données dans sa migration. Le déploiement progressif est à moitié fait quand on décide un retour arrière. Que se passe-t-il ?"
+    options={[
+      { text: "Les serveurs encore en version 1 échouent dès la migration, et le retour arrière vers la version 1 échoue aussi : la colonne qu'elle attend n'existe plus.", correct: true },
+      { text: "Rien : le retour arrière restaure aussi la base de données.", correct: false },
+      { text: "Seuls les serveurs en version 2 échouent.", correct: false },
+    ]}
+    explanation="Le retour arrière du code ne défait pas la migration. Il fallait étendre (ajouter la nouvelle colonne), faire cohabiter les deux, puis contracter plus tard."
+  />
+  <SelectionMultiple
+    client:visible
+    question="Quelles migrations peut-on appliquer sans casser la version actuelle du code, qui ignore les changements ?"
+    elements={[
+      { text: "Ajouter une colonne qui accepte NULL.", correct: true },
+      { text: "Ajouter une nouvelle table.", correct: true },
+      { text: "Créer un index avec CREATE INDEX CONCURRENTLY.", correct: true },
+      { text: "Renommer une colonne utilisée.", correct: false, pourquoi: "L'ancien code lit et écrit toujours l'ancien nom." },
+      { text: "Ajouter une colonne NOT NULL sans valeur par défaut.", correct: false, pourquoi: "Les insertions de l'ancien code, qui ne la renseigne pas, échouent ; sur une table non vide, l'ajout lui-même échoue." },
+    ]}
+    explanation="Une migration compatible ajoute sans retirer : l'ancien code ignore ce qui est nouveau. Les suppressions et les renommages attendent que plus aucune version en service ne dépende de l'ancien schéma."
+  />
+</ExerciseBlock>
+
+<TeacherNote title="Lien avec le reste du cours">
+  <p>
+    Le retour arrière d'une mise en production est un cas particulier de reprise : les notions
+    de RPO et de RTO du <a href="/03-sauvegarde-continuite/10-objectifs-de-reprise/01-rpo-rto-et-analyse-d-impact/">chapitre 10</a>
+    s'y appliquent. On peut aussi faire comparer aux étudiants le coût d'un canari (temps
+    d'observation, outillage de mesure) à celui des requêtes en erreur évitées.
+  </p>
+</TeacherNote>

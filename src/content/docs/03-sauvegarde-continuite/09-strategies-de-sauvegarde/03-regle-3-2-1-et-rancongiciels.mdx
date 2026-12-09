@@ -1,0 +1,129 @@
+---
+title: La règle 3-2-1-1-0 et les rançongiciels
+description: Trois copies, deux supports, une hors site, une hors ligne ou immuable, zéro erreur ; et pourquoi les attaquants visent d'abord les sauvegardes.
+sidebar:
+  order: 3
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import Verificateur32110 from '@/components/interactive/Verificateur32110';
+
+## La règle 3-2-1
+
+La règle la plus citée tient en trois chiffres :
+
+- **3** copies des données (la production et deux sauvegardes) ;
+- sur **2** supports ou technologies différents, pour qu'un même défaut ne les touche pas
+  toutes ;
+- dont **1** hors site.
+
+Face aux rançongiciels, on l'étend souvent en **3-2-1-1-0** :
+
+- **1** copie **hors ligne ou immuable**, que l'attaquant ne peut ni modifier ni supprimer,
+  même avec les droits d'administration ;
+- **0** erreur lors de la vérification des sauvegardes (chapitre 11).
+
+La règle 3-2-1 a été formulée par le photographe Peter Krogh (*The DAM Book*) pour les
+archives photographiques ; la variante 3-2-1-1-0 vient des éditeurs de logiciels de
+sauvegarde. Ce ne sont pas des normes, mais des repères. Le guide de l'ANSSI *Sauvegarde des
+systèmes d'information : les fondamentaux* (ANSSI-BP-100, mis à jour en novembre 2025) juge
+**indispensable** une sauvegarde **hors ligne**, ou au moins hors site en ligne sous certaines
+conditions (recommandation R12).
+
+<Diagramme
+  titre="Une sauvegarde locale pour restaurer vite, une copie hors site, une copie immuable ou hors ligne"
+  code={`flowchart LR
+    P[(Production)] --> S1[Sauvegarde locale<br/>restauration rapide]
+    S1 --> S2[Copie hors site<br/>autre bâtiment ou autre région]
+    S1 --> S3[Copie immuable ou hors ligne<br/>verrouillage, bande éjectée]`}
+/>
+
+### Trois notions à ne pas confondre
+
+| Notion | Définition | Protège de |
+|---|---|---|
+| **Hors site** | Dans un autre lieu | Incendie, inondation, vol, perte du centre de données |
+| **Hors ligne** | Déconnectée, inaccessible par le réseau (bande éjectée, disque débranché et rangé) | Tout ce qui passe par le réseau, rançongiciel compris |
+| **Immuable** | En ligne, mais impossible à modifier ou à supprimer avant une date | Suppression et chiffrement, si personne ne peut lever le verrou |
+
+Une copie peut être hors site sans être hors ligne (un stockage objet dans une autre région),
+ou hors ligne sans être hors site (une bande rangée dans le bureau du serveur).
+
+## Vérifier une stratégie
+
+Décrivez les copies : le vérificateur indique quels chiffres de la règle sont respectés.
+Commencez par la situation du cabinet de l'exercice du chapitre (un disque USB branché en
+permanence au serveur), puis essayez de la corriger.
+
+<Verificateur32110 client:visible />
+
+<CommonError title="Un verrou que l'administrateur peut lever">
+  Le stockage objet propose souvent deux modes de verrouillage. En mode « gouvernance », un
+  compte disposant d'un droit particulier peut raccourcir ou lever le verrou ; en mode
+  « conformité », personne ne le peut avant l'échéance, pas même le compte racine. Si le compte
+  qui administre le stockage est celui de la production, ou s'il peut changer le mode, la copie
+  n'est pas protégée contre un attaquant qui a pris ce compte.
+</CommonError>
+
+## Se protéger des rançongiciels
+
+Les attaquants le savent : une victime qui peut restaurer ne paie pas. Ils cherchent donc
+**d'abord** les sauvegardes, souvent avec les comptes d'administration qu'ils ont volés.
+
+| Mesure | Pourquoi |
+|---|---|
+| **Immutabilité** : stockage objet avec verrouillage en mode conformité, appliance de sauvegarde immuable, bandes éjectées | Une copie que personne ne peut supprimer avant la fin de sa rétention |
+| **Comptes séparés** : l'administration des sauvegardes n'utilise pas les comptes de l'annuaire ; authentification multifacteur | Un attaquant qui contrôle l'annuaire ne contrôle pas les sauvegardes |
+| **Flux à sens unique** : le serveur de sauvegarde vient chercher les données ; la production n'a pas le droit de supprimer les sauvegardes | Un serveur compromis ne peut pas effacer son propre historique |
+| **Chiffrement des sauvegardes** | Une sauvegarde volée ne doit pas devenir une fuite de données |
+| **Surveillance** : alerte sur les suppressions de sauvegardes, les changements de rétention, une hausse brutale du volume modifié | Ces actions précèdent souvent le chiffrement de quelques heures ou de quelques jours |
+| **Historique assez long** | Un attaquant peut rester présent des semaines avant d'agir : il faut un état **sain**, antérieur à l'intrusion |
+
+<Quiz
+  client:visible
+  contexte={`Supervision des sauvegardes, nuit du 14 au 15
+01:30  Sauvegarde quotidienne    OK   volume modifié : 312 Go (moyenne : 2 Go)
+01:52  Politique de rétention    modifiée : 30 jours -> 1 jour (compte admin-svc)
+02:10  Suppression de 29 points de restauration (compte admin-svc)`}
+  question="Que signalent ces trois lignes ?"
+  options={[
+    { text: "Une maintenance de routine : quelqu'un fait de la place sur le stockage.", correct: false },
+    { text: "Un incident de sécurité probable : volume modifié anormal (chiffrement en cours ?), puis destruction de l'historique. Il faut alerter immédiatement et isoler.", correct: true },
+    { text: "Une erreur du logiciel de sauvegarde, à signaler à l'éditeur.", correct: false },
+  ]}
+  explanation="Un volume modifié plus de 150 fois supérieur à la moyenne signale souvent des fichiers chiffrés en masse. Réduire la rétention puis supprimer les points de restauration, en pleine nuit, est le comportement typique d'un attaquant qui prépare le chiffrement final. Ces événements doivent déclencher une alerte, pas seulement figurer dans un rapport. Seule une copie immuable, hors de portée de ce compte, garantit qu'il restera de quoi restaurer."
+/>
+
+<KeyConcept title="Restaurer après un rançongiciel n'est pas restaurer après une panne">
+  Il faut d'abord comprendre l'intrusion et chasser l'attaquant, sinon les systèmes restaurés
+  seront à nouveau compromis ; restaurer dans un environnement isolé et propre ; vérifier que
+  les sauvegardes ne contiennent pas la porte dérobée de l'attaquant. Le chapitre 12 y revient.
+  L'ANSSI publie des guides sur la gestion de crise d'origine cyber, et le CERT-FR peut être
+  sollicité.
+</KeyConcept>
+
+<ExerciseBlock title="À vous" difficulty={2}>
+  <Quiz
+    client:visible
+    question="Une entreprise sauvegarde chaque nuit sur un NAS, puis copie le NAS vers un stockage objet verrouillé 30 jours, dans une autre région, administré par un compte dédié avec authentification multifacteur. Les restaurations sont testées chaque mois. Que manque-t-il au regard de la règle 3-2-1-1-0 ?"
+    options={[
+      { text: "Rien : 3 copies, 2 supports, 1 hors site, 1 immuable, et des tests.", correct: true },
+      { text: "Une bande, car seule une copie hors ligne compte.", correct: false },
+      { text: "Une troisième sauvegarde, car la production ne compte pas.", correct: false },
+    ]}
+    explanation="La production compte parmi les trois copies. Le stockage objet verrouillé en mode conformité, administré séparément, remplit le rôle de la copie immuable. Le « 0 » suppose que les tests mensuels n'ont pas relevé d'erreur. La règle est un minimum : les autres mesures du tableau (surveillance, historique assez long) restent nécessaires."
+  />
+</ExerciseBlock>
+
+<TeacherNote title="Points d'attention">
+  <ul>
+    <li>Faire distinguer hors site, hors ligne et immuable : la confusion est fréquente.</li>
+    <li>Le compte qui administre une copie compte autant que le lieu où elle se trouve.</li>
+    <li>Un disque USB branché en permanence est « en ligne » : le rançongiciel le voit comme un disque local.</li>
+  </ul>
+</TeacherNote>

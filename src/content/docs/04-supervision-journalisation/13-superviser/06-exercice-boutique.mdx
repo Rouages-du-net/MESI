@@ -1,0 +1,219 @@
+---
+title: "Exercice : superviser la boutique en ligne"
+description: Classer des mesures, écrire les requêtes PromQL du taux d'erreur, du 95e centile et de la prévision de remplissage, refuser une étiquette coûteuse et proposer une supervision en boîte noire.
+sidebar:
+  order: 6
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+**Situation** : la boutique en ligne comprend un répartiteur, deux serveurs d'application et
+une base PostgreSQL 17 sur `bdd1.exemple.fr`. Prometheus collecte les métriques de
+l'application (`http_requests_total`, `http_request_duration_seconds` en histogramme, avec
+une étiquette `route`) et le node exporter de chaque serveur. Le tableau de bord affiche un
+seul taux d'erreur, global, et l'équipe se demande pourquoi des clients se plaignent alors
+que « tout est vert ».
+
+Relevés sur les cinq dernières minutes :
+
+| Route | Requêtes/s | Dont erreurs 5xx | Tranches de durée (requêtes/s cumulées) |
+|---|---:|---:|---|
+| `/produits` | 50 | 0 | ≤ 0,25 s : 49 ; ≤ 1 s : 50 ; total : 50 |
+| `/commande` | 10 | 0,5 | ≤ 0,25 s : 5 ; ≤ 1 s : 7,5 ; total : 10 |
+
+Le système de fichiers `/var/lib/postgresql` de `bdd1` a perdu 2,4 Go d'espace libre au cours
+de la dernière heure, régulièrement ; il en reste 47,6 Go.
+
+## 1. Classer les mesures
+
+<ExerciseBlock title="USE ou RED, boîte noire ou blanche" difficulty={1}>
+  Classez : (a) temps de réponse de la page d'accueil mesuré depuis un autre hébergeur ;
+  (b) requêtes par seconde sur `/commande` ; (c) longueur de la file d'entrées-sorties du
+  disque de la base ; (d) part des validations de commande en erreur ; (e) connexions actives
+  du pool par rapport au maximum ; (f) date d'expiration du certificat du site.
+  <Quiz
+    client:visible
+    question="Quelle mesure relève de la boîte noire ET de la méthode RED ?"
+    options={[
+      { text: "(a) le temps de réponse mesuré depuis un autre hébergeur", correct: true },
+      { text: "(b) les requêtes par seconde sur /commande", correct: false },
+      { text: "(e) les connexions actives du pool", correct: false },
+    ]}
+    explanation="(a) est une durée (RED, signal doré « latence ») mesurée de l'extérieur. (b) est du RED en boîte blanche, (e) de l'USE en boîte blanche."
+  />
+</ExerciseBlock>
+
+## 2. Le taux d'erreur
+
+<ExerciseBlock title="Global, puis par route" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Quel est le taux d'erreur global, en % (deux décimales) ?"
+    attendu={0.83}
+    tolerance={0.005}
+    unite="%"
+    indice="Erreurs de toutes les routes ÷ requêtes de toutes les routes."
+    solution="0,5 ÷ 60 = 0,00833, soit 0,83 %."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Quel est le taux d'erreur de /commande, en % ?"
+    attendu={5}
+    tolerance={0.01}
+    unite="%"
+    solution="0,5 ÷ 10 = 0,05, soit 5 % : une validation de commande sur vingt échoue."
+  />
+</ExerciseBlock>
+
+## 3. Le 95ᵉ centile par route
+
+<ExerciseBlock title="Lire histogram_quantile" difficulty={2}>
+  Saisissez les tranches de chaque route dans l'explorateur de la page
+  [PromQL](/04-supervision-journalisation/13-superviser/04-promql/) (scénarios « Exercice »).
+  <ReponseNumerique
+    client:visible
+    question="Que vaut le p95 de /produits, en secondes (deux décimales) ?"
+    attendu={0.24}
+    tolerance={0.005}
+    unite="s"
+    indice="Rang visé : 0,95 × 50 = 47,5, dans la première tranche (0 à 0,25 s, 49 requêtes)."
+    solution="0,25 × 47,5 ÷ 49 = 0,242 s."
+  />
+  <Quiz
+    client:visible
+    question="histogram_quantile renvoie 1 pour /commande. Qu'en penser ?"
+    options={[
+      { text: "Le p95 de /commande vaut 1 seconde.", correct: false },
+      { text: "Le p95 est au-delà de 1 s, on ne sait pas de combien : 25 % des requêtes dépassent la dernière tranche finie.", correct: true },
+      { text: "La requête est fausse.", correct: false },
+    ]}
+    explanation="Rang visé : 9,5 ; seules 7,5 requêtes sont sous 1 s. Le rang tombe dans +Inf et la fonction renvoie la borne de la dernière tranche finie. Il faut ajouter des tranches (2,5 s, 5 s, 10 s)."
+  />
+</ExerciseBlock>
+
+## 4. Le disque de la base
+
+<ExerciseBlock title="Prévision de remplissage" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="À ce rythme, combien de Go manquera-t-il dans 24 heures ? (Répondez par un nombre positif.)"
+    attendu={10}
+    tolerance={0.05}
+    unite="Go"
+    solution="47,6 − 2,4 × 24 = 47,6 − 57,6 = −10 Go : il manquera 10 Go. predict_linear renvoie −1e+10 (octets)."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Dans combien d'heures le disque sera-t-il plein (une décimale) ?"
+    attendu={19.8}
+    tolerance={0.1}
+    unite="h"
+    solution="47,6 ÷ 2,4 = 19,8 h : une vingtaine d'heures."
+  />
+</ExerciseBlock>
+
+## 5. L'étiquette `client_id`
+
+<ExerciseBlock title="Un développeur propose une étiquette" difficulty={2}>
+  Il veut ajouter `client_id` à `http_request_duration_seconds` « pour retrouver les clients
+  concernés ». 20 000 clients actifs, 5 méthodes, 40 routes, 6 instances, 12 tranches
+  (`+Inf` comprise).
+  <ReponseNumerique
+    client:visible
+    question="Combien de séries compterait l'histogramme avec cette étiquette ?"
+    attendu={336000000}
+    tolerance={0}
+    unite="séries"
+    indice="5 × 40 × 6 × (12 + 2), puis × 20 000."
+    solution="16 800 séries sans l'étiquette, 336 000 000 avec."
+  />
+</ExerciseBlock>
+
+## 6. La boîte noire
+
+<ExerciseBlock title="Proposition" difficulty={3}>
+  Proposez une supervision en boîte noire de la boutique : où l'héberger, quoi tester, à
+  quelle fréquence, avec quelles précautions.
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé complet</summary>
+
+  **1. Classement.**
+
+  | Mesure | Méthode | Point de vue |
+  |---|---|---|
+  | (a) Temps de réponse depuis un autre hébergeur | RED (durée), signal doré latence | Boîte noire |
+  | (b) Requêtes/s sur `/commande` | RED (débit) | Boîte blanche |
+  | (c) File d'entrées-sorties du disque | USE (saturation) | Boîte blanche |
+  | (d) Part des validations en erreur | RED (erreurs), c'est un SLI | Boîte blanche |
+  | (e) Connexions actives du pool | USE (utilisation) | Boîte blanche |
+  | (f) Expiration du certificat | Ni l'une ni l'autre : prévention d'une panne certaine | Boîte noire (blackbox exporter) |
+
+  **2. Taux d'erreur.**
+
+  ```promql
+  # Global → 0.008333333333333333
+  sum(rate(http_requests_total{job="boutique",code=~"5.."}[5m]))
+    / sum(rate(http_requests_total{job="boutique"}[5m]))
+
+  # Par route → {route="/commande"} 0.05
+  sum by (route) (rate(http_requests_total{job="boutique",code=~"5.."}[5m]))
+    / sum by (route) (rate(http_requests_total{job="boutique"}[5m]))
+  ```
+
+  0,83 % au global paraît acceptable, mais une validation de commande sur vingt échoue. Le
+  trafic de `/produits`, cinq fois plus important et sans erreur, **dilue** les erreurs de la
+  route la plus importante pour le chiffre d'affaires : il faut un SLI par parcours
+  utilisateur important. `/produits` n'apparaît pas dans le second résultat : sans série
+  d'erreurs, le numérateur n'existe pas pour elle et la division ne renvoie rien.
+
+  **3. Centile par route.**
+
+  ```promql
+  histogram_quantile(0.95,
+    sum by (le, route) (rate(http_request_duration_seconds_bucket{job="boutique"}[5m])))
+  # → {route="/commande"} 1
+  #   {route="/produits"} 0.2423469387755102
+  ```
+
+  Le résultat 1 de `/commande` est trompeur : le p95 est au-delà de la dernière tranche finie.
+  Avec une tranche supplémentaire à 2,5 s où tomberaient 9,6 requêtes sur 10, il vaudrait
+  environ 2,43 s. Il faut ajouter des tranches dans l'instrumentation.
+
+  **4. Prévision.**
+
+  ```promql
+  predict_linear(node_filesystem_avail_bytes{mountpoint="/var/lib/postgresql"}[1h], 24 * 3600) < 0
+  ```
+
+  Il manquera environ 10 Go dans 24 h ; le disque sera plein dans une vingtaine d'heures.
+  C'est une alerte **préventive** : un ticket ou un avertissement en heures ouvrées, pas un
+  réveil nocturne, sauf si l'échéance est de quelques heures. Il faut aussi chercher pourquoi
+  le volume croît (journaux de la base, archivage des WAL bloqué, table qui gonfle).
+
+  **5. `client_id`.** Non : 336 millions de séries, que Prometheus ne supportera pas et qu'une
+  offre SaaS facturée à la série rendrait ruineuses. L'identifiant (pseudonymisé si possible)
+  va dans les **journaux** structurés
+  ([chapitre 14](/04-supervision-journalisation/14-journalisation/01-evenements-et-syslog/)), et l'identifiant de trace
+  relie une requête lente à son journal
+  ([chapitre 15](/04-supervision-journalisation/15-centraliser-journaux-et-traces/01-pourquoi-et-architecture/)).
+
+  **6. Boîte noire.** Un blackbox exporter **hébergé hors du site** de la boutique, qui teste
+  `https://www.exemple.fr/` avec vérification du contenu, l'API de santé, la résolution DNS
+  du domaine, et publie la date d'expiration du certificat ; un parcours synthétique toutes
+  les minutes, avec un compte de test, qui s'arrête avant le paiement. Les alertes
+  correspondantes, et la surveillance de la sonde elle-même, sont l'objet du
+  [chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/).
+</details>
+
+<TeacherNote title="Prolongement">
+  <p>
+    Faire dessiner aux binômes le tableau de bord « La boutique sert-elle bien ses clients ? » :
+    quels panneaux, dans quel ordre, avec quels seuils. Le débat porte en général sur la place
+    du taux d'erreur global, que la question 2 a disqualifié comme indicateur unique.
+  </p>
+</TeacherNote>

@@ -1,0 +1,126 @@
+---
+title: "Exercer les plans, et l'exercice de la mutuelle"
+description: Quatre formats d'exercice, ce qu'on y mesure, puis un cas complet de mutuelle d'assurance soumise à DORA.
+sidebar:
+  order: 4
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+## Quatre formats
+
+| Format | Principe | Durée |
+|---|---|---|
+| **Relecture** | Parcourir le plan en réunion avec les acteurs : tout le monde connaît-il son rôle ? | 1 à 2 h |
+| **Exercice sur table** | Un animateur déroule un scénario et injecte des événements ; les participants décident, sans toucher aux systèmes | Une demi-journée |
+| **Exercice technique** | Bascule ou restauration réelle d'un périmètre, en dehors des heures de production | Une journée |
+| **Exercice grandeur nature** | Cellule de crise, métiers, informatique, communication, sur un scénario complet | Une journée ou plus |
+
+**Ce qu'on mesure** : délai de mobilisation de la cellule, qualité des décisions, durée de
+chaque étape technique comparée au RTO, **RPO mesuré** comparé à l'objectif, communication. Un
+exercice se conclut par un retour d'expérience (chapitre 20 du livre) et des actions avec
+responsable et échéance.
+
+<KeyConcept title="Un bon exercice révèle des défauts">
+  Les exercices les plus utiles sont ceux qui **trouvent** des problèmes : un exercice où tout
+  se passe bien a souvent été trop bien préparé. Les journées d'exercice du
+  [chapitre 23](/06-disponibilite-resilience/23-tests-de-resilience/03-journee-d-exercice/)
+  appliquent la même idée aux pannes techniques.
+</KeyConcept>
+
+<Quiz
+  client:visible
+  contexte={`Exercice sur table, scénario « perte du centre de données », samedi 23 h
+Inject 1 (T+0)  : l'astreinte signale la perte de tous les serveurs.
+Inject 2 (T+20) : le DSI ne répond pas au téléphone.
+Inject 3 (T+45) : un journaliste local appelle le standard.`}
+  question="Que teste l'inject 2 ?"
+  options={[
+    { text: "La qualité du réseau téléphonique.", correct: false },
+    { text: "La désignation et la connaissance des suppléants : la décision de basculer peut-elle être prise sans le DSI ?", correct: true },
+    { text: "La réactivité du DSI, qui devra s'en expliquer.", correct: false },
+  ]}
+  explanation="Les plans supposent souvent que la personne qui décide est joignable. Un samedi à 23 h, ce n'est pas garanti. L'inject vérifie que le suppléant est nommé, qu'il le sait, qu'il a les moyens de décider, et que l'astreinte connaît son numéro."
+/>
+
+## Exercice : une mutuelle d'assurance
+
+**Situation** : une mutuelle d'assurance de 300 salariés, trois sites (Paris, Lyon, Marseille),
+un centre de données unique à Paris. Applications essentielles : gestion des contrats (base de
+300 Go), gestion des sinistres (comme dans l'extrait de PRA de la page précédente),
+comptabilité, téléphonie du centre de relation clients. Sauvegardes quotidiennes sur une baie
+dans le même centre de données, copiées sur bandes envoyées chaque semaine chez un prestataire.
+Aucun plan formalisé.
+
+<ExerciseBlock title="1. Le cadre réglementaire" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    question="Qu'impose DORA à cette mutuelle sur ce sujet ?"
+    elements={[
+      { text: "Une politique de continuité des activités TIC et des plans de réponse et de rétablissement, testés", correct: true },
+      { text: "Une politique de sauvegarde, avec restauration sur des systèmes séparés du système source", correct: true },
+      { text: "Des tests périodiques des sauvegardes et des procédures de restauration", correct: true },
+      { text: "La notification des incidents majeurs liés aux TIC à l'ACPR", correct: true },
+      { text: "Un second centre de données à plus de 500 km", correct: false, pourquoi: "DORA fixe des objectifs, pas une distance. Le choix du site de secours découle de l'analyse des risques." },
+      { text: "Une certification ISO 22301", correct: false, pourquoi: "DORA n'impose aucune certification ; ISO 22301 est un référentiel utile, volontaire." },
+    ]}
+    explanation="DORA s'applique aux entreprises d'assurance depuis janvier 2025. S'y ajoutent le RGPD (données de santé possibles, donc sensibles) et les exigences de Solvabilité II sur la continuité."
+  />
+</ExerciseBlock>
+
+<ExerciseBlock title="2. Les trois faiblesses les plus graves" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    question="Lesquelles retenez-vous ?"
+    elements={[
+      { text: "Centre de données unique, sauvegardes en ligne dans le même lieu : un incendie ou un rançongiciel détruit tout", correct: true, pourquoi: "C'est le cas des clients d'OVHcloud en 2021 (chapitre 11)." },
+      { text: "Copie hors site hebdomadaire : jusqu'à une semaine de perte en cas de sinistre de site", correct: true },
+      { text: "Aucun plan, aucun exercice : personne ne sait qui décide ni dans quel ordre restaurer", correct: true },
+      { text: "Les bandes sont une technologie dépassée", correct: false, pourquoi: "Les bandes éjectées et stockées ailleurs sont une excellente copie hors ligne. Le problème est leur fréquence, pas leur technologie." },
+    ]}
+    explanation="Les deux premières faiblesses touchent les données, la troisième l'organisation : sans plan, même de bonnes sauvegardes seraient restaurées dans le désordre."
+  />
+</ExerciseBlock>
+
+<ExerciseBlock title="3. Les grandes lignes du PCA et du PRA" difficulty={3}>
+  <p>
+    Proposez des objectifs pour la gestion des sinistres et pour la comptabilité, puis les
+    grandes lignes des plans. Comparez ensuite avec le corrigé.
+  </p>
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé proposé</summary>
+
+  **Analyse d'impact** avec les métiers. Objectifs proposés : gestion des sinistres RTO 8 h,
+  RPO 1 h ; comptabilité RTO 3 jours (2 en période de clôture), RPO 24 h.
+
+  **PRA** :
+  - second site à plus de 100 km, ou région de secours chez un fournisseur de nuage ;
+  - réplique de la base des sinistres ; journaux archivés en continu et sauvegardes vers un
+    stockage immuable hors site ;
+  - bandes conservées comme copie hors ligne ;
+  - scénario cyber distinct.
+
+  **PCA** :
+  - cellule de crise et suppléants ;
+  - Lyon et Marseille comme sites de repli pour le centre de relation clients ;
+  - mode dégradé de déclaration des sinistres par formulaire ;
+  - téléphonie de secours indépendante du SI ;
+  - messages et formulaires de notification préparés (ACPR, CNIL).
+
+  **Exercices** : sur table la première année, puis bascule technique annuelle de la gestion des
+  sinistres ; restaurations trimestrielles (chapitre 11).
+</details>
+
+<TeacherNote title="Animation : exercice sur table (1 h 15)">
+  <ul>
+    <li>15 min : les groupes lisent la situation et désignent un « DSI », un « directeur des indemnisations », un « responsable communication ».</li>
+    <li>40 min : l'enseignant injecte les événements (perte du centre de données un lundi à 9 h ; T+30 : la presse appelle ; T+60 : les bandes de la semaine sont introuvables chez le prestataire ; T+90 : des adhérents signalent des courriels d'hameçonnage reprenant leurs dossiers).</li>
+    <li>20 min : retour d'expérience, en dégageant trois actions par groupe.</li>
+  </ul>
+</TeacherNote>

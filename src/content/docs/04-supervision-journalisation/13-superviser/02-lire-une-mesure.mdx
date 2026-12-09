@@ -1,0 +1,164 @@
+---
+title: Lire correctement une mesure
+description: Pourquoi la moyenne ment, ce que disent les centiles, comment un histogramme en donne une valeur approchée, et pourquoi la cardinalité fait le coût d'une supervision.
+sidebar:
+  order: 2
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import ExplorateurCentiles from '@/components/interactive/ExplorateurCentiles';
+import CalculateurCardinalite from '@/components/interactive/CalculateurCardinalite';
+
+## La moyenne ment
+
+La moyenne est la statistique la plus naturelle et la plus trompeuse en supervision. Prenons
+1 000 requêtes : 95 % sont traitées en 120 ms environ, 5 % restent bloquées sur un verrou
+pendant 3 secondes environ.
+
+| Statistique | Valeur |
+|---|---:|
+| Moyenne | 264 ms |
+| p50 (médiane) | 121 ms |
+| p90 | 152 ms |
+| p95 | 186 ms |
+| p99 | 3 323 ms |
+
+La moyenne (264 ms) ne correspond à **aucune** requête réelle : elle laisse croire que tout le
+monde attend un peu plus que d'habitude, alors que la plupart des utilisateurs sont bien
+servis et qu'une minorité attend plus de 3 secondes.
+
+<KeyConcept title="Centile">
+  Le **centile p** est la valeur sous laquelle se trouvent p % des mesures. Le **p50**
+  (médiane) décrit l'expérience typique, le **p99** celle des 1 % les plus mal servis. Ici,
+  exactement 5 % des requêtes sont lentes : le p95 tombe juste à la frontière et ne voit rien.
+  **Un seul centile ne suffit pas.**
+</KeyConcept>
+
+Faites varier la part de requêtes bloquées et leur durée. Avec 2 % de requêtes bloquées, la
+moyenne passe de 120 à 178 ms, le p95 reste à 157 ms, et seul le p99 (2 975 ms) révèle le
+problème.
+
+<ExplorateurCentiles client:visible />
+
+<TeacherNote title="D'où viennent ces chiffres">
+  <p>
+    Le livre tire les durées au hasard (script Python, graine 42) et obtient 265, 121, 154,
+    195 et 3 417 ms. L'outil utilise des durées réparties de façon déterministe selon les
+    mêmes lois normales (120 ± 20 ms et 3 000 ± 400 ms), d'où des valeurs voisines et
+    stables. La conclusion est la même. Les centiles sont calculés par la méthode du rang le
+    plus proche, comme dans le script du livre.
+  </p>
+</TeacherNote>
+
+## Histogrammes
+
+Calculer un centile exact exige de garder toutes les valeurs, ce qu'aucun outil de
+supervision ne fait à grande échelle. Un **histogramme** range les mesures dans des
+**tranches** (*buckets*) et ne garde que le nombre de mesures par tranche.
+
+Dans Prometheus, les tranches sont **cumulatives** : la tranche `le="0.5"` (*less or equal*)
+compte toutes les requêtes de 0,5 s ou moins, y compris celles déjà comptées dans
+`le="0.1"`. La dernière tranche, `le="+Inf"`, compte tout. On en déduit des centiles
+**approchés**, en interpolant à l'intérieur d'une tranche.
+
+```text
+http_request_duration_seconds_bucket{route="/commande",le="0.1"} 480
+http_request_duration_seconds_bucket{route="/commande",le="0.25"} 910
+http_request_duration_seconds_bucket{route="/commande",le="0.5"} 975
+http_request_duration_seconds_bucket{route="/commande",le="1"} 990
+http_request_duration_seconds_bucket{route="/commande",le="+Inf"} 1000
+```
+
+Sur cet exemple, le p50 vaut environ 0,107 s, le p90 0,247 s, le p95 0,404 s. Le p99, lui,
+vaut… exactement 1 : le rang visé (990) est atteint pile à la borne de la tranche `le="1"`.
+Au-delà, pour le p99,9, la fonction renvoie encore 1, faute de mieux. L'explorateur de la page
+[PromQL](/04-supervision-journalisation/13-superviser/04-promql/) permet de le vérifier.
+
+Deux conséquences pratiques :
+
+- les histogrammes de plusieurs serveurs **s'additionnent** tranche par tranche, ce qui
+  donne un centile global juste ;
+- la précision dépend du **choix des tranches**. Il faut en prévoir **autour des seuils qui
+  comptent**, en particulier le seuil du SLO.
+
+Prometheus propose aussi le type **résumé** (*summary*), qui calcule les centiles dans
+l'application. La documentation de Prometheus le dit : ces centiles **ne s'agrègent pas**
+entre instances. Pour un service à plusieurs instances, l'histogramme est le bon choix.
+
+<CommonError title="Faire la moyenne de centiles">
+  La moyenne des p95 de deux serveurs n'est pas le p95 de l'ensemble. Dans l'exemple du livre,
+  la moyenne des p95 de `web1` (0,338 s) et `web2` (1,734 s) donne 1,036 s, alors que le p95
+  réel du service, calculé sur la somme des histogrammes, est de 1,61 s : `web2` sert deux
+  fois plus de requêtes et pèse deux fois plus. Pour agréger, on additionne les histogrammes.
+</CommonError>
+
+## Cardinalité
+
+Une **série temporelle** est identifiée par un nom de métrique **et** une combinaison de
+valeurs d'étiquettes : `http_requests_total{route="/commande",code="201"}` et
+`http_requests_total{route="/commande",code="503"}` sont deux séries. La **cardinalité** est le
+nombre de séries ; c'est elle, bien plus que le nombre de métriques, qui fait la mémoire, le
+disque et le coût d'un système de supervision.
+
+Elle se calcule en multipliant les nombres de valeurs de chaque étiquette :
+
+| Métrique | Calcul | Séries |
+|---|---|---:|
+| Compteur méthode × route × code × instance | 5 × 40 × 8 × 6 | 9 600 |
+| Histogramme méthode × route × instance, 12 tranches + `_sum` + `_count` | 5 × 40 × 6 × 14 | 16 800 |
+| Le même avec une étiquette client (20 000 clients) | 16 800 × 20 000 | 336 000 000 |
+
+Les 12 tranches comprennent la tranche `+Inf` : ce sont par exemple les 11 bornes par défaut
+de la bibliothèque Go (`prometheus.DefBuckets`, de 5 ms à 10 s), plus `+Inf`. La bibliothèque
+Python en définit 14 par défaut : vérifiez celles de votre bibliothèque.
+
+<CalculateurCardinalite client:visible />
+
+<CommonError title="Les routes, pas les URL">
+  Une étiquette `path="/client/81234/commandes"` crée une série par client. On étiquette le
+  **gabarit** de route (`route="/client/{id}/commandes"`), ce que font la plupart des
+  bibliothèques d'instrumentation. Identifiants d'utilisateur, adresses électroniques,
+  identifiants de session ont leur place dans les **journaux** et les **traces**, pas dans
+  les métriques.
+</CommonError>
+
+## Vérifier sa compréhension
+
+<ExerciseBlock title="Lire les centiles" difficulty={1}>
+  <Quiz
+    client:visible
+    question="Le p95 d'un service est stable à 180 ms, mais des clients se plaignent d'attentes de plusieurs secondes. Que regarder ?"
+    options={[
+      { text: "La moyenne, plus sensible.", correct: false },
+      { text: "Le p99 et le maximum : moins de 5 % des requêtes peuvent être très lentes sans que le p95 bouge.", correct: true },
+      { text: "Rien : le p95 dit que 95 % des clients sont bien servis.", correct: false },
+    ]}
+    explanation="Un centile ne voit que ce qui se passe à son rang. Avec 2 % de requêtes bloquées, le p95 ne bouge presque pas ; le p99 révèle le problème. On suit plusieurs centiles."
+  />
+</ExerciseBlock>
+
+<ExerciseBlock title="Compter les séries" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Un compteur a les étiquettes méthode (5 valeurs), route (40), code (8) et instance (6). Combien de séries au plus ?"
+    attendu={9600}
+    tolerance={0}
+    unite="séries"
+    indice="On multiplie les nombres de valeurs de chaque étiquette."
+    solution="5 × 40 × 8 × 6 = 9 600 séries."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Un histogramme a les étiquettes méthode (5), route (40) et instance (6), avec 12 tranches (+Inf comprise). Combien de séries ?"
+    attendu={16800}
+    tolerance={0}
+    unite="séries"
+    indice="Chaque combinaison d'étiquettes donne une série par tranche, plus _sum et _count."
+    solution="5 × 40 × 6 = 1 200 combinaisons, × (12 + 2) = 16 800 séries."
+  />
+</ExerciseBlock>

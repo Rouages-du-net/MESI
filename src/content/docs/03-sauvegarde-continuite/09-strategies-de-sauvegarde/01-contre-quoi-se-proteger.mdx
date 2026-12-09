@@ -1,0 +1,113 @@
+---
+title: Contre quoi se protéger, et quoi sauvegarder
+description: Les menaces qui détruisent des données, les mécanismes qui ne sont pas des sauvegardes, et le périmètre à couvrir.
+sidebar:
+  order: 1
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Une sauvegarde n'a qu'une raison d'être : **pouvoir restaurer**. Le reste (outils, supports,
+fréquences) découle de deux questions : contre quoi veut-on se protéger, et que doit-on
+pouvoir retrouver, dans quel délai ? Ce chapitre traite de la stratégie ; le chapitre 10
+fixe les objectifs, le chapitre 11 vérifie qu'ils sont tenus.
+
+<TeacherNote title="Organisation du chapitre (environ 3 h)">
+  <ul>
+    <li>Menaces et périmètre : 30 min, avec la sélection multiple en fin de page.</li>
+    <li>Types de sauvegarde et bases de données : 45 min ; la démonstration de restauration à un instant donné peut être rejouée sur un PostgreSQL de test.</li>
+    <li>Règle 3-2-1-1-0 et rançongiciels : 45 min, autour du vérificateur.</li>
+    <li>Rétention et RGPD : 30 min.</li>
+    <li>Exercice du cabinet : 30 min, en groupes.</li>
+  </ul>
+</TeacherNote>
+
+## Six menaces, six protections
+
+| Menace | Exemple | Ce qui protège |
+|---|---|---|
+| **Panne matérielle** | Un disque, un serveur, une baie | Redondance (RAID, réplication), puis sauvegarde |
+| **Erreur humaine** | `DELETE` sans `WHERE`, dossier supprimé, mauvaise commande | Sauvegarde avec **historique** : revenir à hier, à la semaine dernière |
+| **Erreur logicielle** | Une mise à jour corrompt des données pendant des jours avant qu'on s'en aperçoive | Historique **long** |
+| **Rançongiciel** | Un attaquant chiffre les données **et** cherche à détruire les sauvegardes | Copie **hors ligne ou immuable**, comptes d'administration séparés |
+| **Sinistre de site** | Incendie, inondation, perte du centre de données | Copie **hors site**, suffisamment éloignée |
+| **Défaillance d'un fournisseur** | Fermeture de compte, faillite, erreur du fournisseur de cloud | Copie **chez un autre fournisseur** ou en interne |
+
+Chaque menace appelle une propriété différente de la sauvegarde : l'historique pour l'erreur,
+l'éloignement pour le sinistre, l'isolement pour le rançongiciel. Une stratégie qui n'en
+couvre qu'une partie protège moins qu'elle ne le semble.
+
+## Ce qui n'est pas une sauvegarde
+
+| Mécanisme | Pourquoi ce n'est pas une sauvegarde |
+|---|---|
+| **RAID** | Protège contre la panne d'un disque, pas contre une suppression : l'effacement est écrit sur tous les disques |
+| **Réplication** (base de données, stockage) | Recopie fidèlement les erreurs et le chiffrement par un rançongiciel, en quelques secondes |
+| **Instantané sur le même stockage** | Utile pour revenir en arrière vite, mais disparaît avec le stockage, et souvent avec le compte d'administration compromis |
+| **Synchronisation de fichiers** (partage en ligne) | Une suppression ou un chiffrement est synchronisé partout ; l'historique des versions est limité |
+
+<KeyConcept title="Indépendante, historisée, vérifiée">
+  Ces mécanismes réduisent la durée d'une interruption. Seule une copie **indépendante** (un
+  autre support, un autre lieu, d'autres comptes), **historisée** (plusieurs points dans le
+  passé) et **vérifiée** (restaurée avec succès) protège les données.
+</KeyConcept>
+
+<Quiz
+  client:visible
+  question="Un serveur de fichiers a deux disques en RAID 1 et un instantané du volume chaque nuit, conservé sur la même baie. Un rançongiciel chiffre les fichiers avec le compte d'administration du domaine, qui gère aussi la baie. Que reste-t-il ?"
+  options={[
+    { text: "Le second disque du RAID, qui a gardé une copie saine.", correct: false },
+    { text: "L'instantané de la nuit précédente, sauf si l'attaquant l'a supprimé, ce qu'il peut faire avec le compte d'administration de la baie.", correct: true },
+    { text: "Tout : le RAID et les instantanés forment une sauvegarde complète.", correct: false },
+  ]}
+  explanation="Le RAID a écrit le chiffrement sur les deux disques. L'instantané a une chance de survivre, mais il est sur le même équipement et administré par le compte que l'attaquant contrôle : les rançongiciels actuels suppriment les instantanés avant de chiffrer. Il manque une copie sur un autre support, hors de portée de ce compte."
+/>
+
+## Les données en SaaS aussi
+
+Messagerie et bureautique en ligne, gestion de la relation client, outils de tickets : le
+fournisseur garantit la **disponibilité** de son service, mais la plupart des contrats
+laissent au client la responsabilité de ses **données** (suppression par un utilisateur,
+compte compromis, départ d'un salarié dont la boîte est effacée). La corbeille et
+l'historique de versions ont des durées limitées. Vérifiez ce que prévoit chaque contrat
+avant de conclure qu'une sauvegarde est inutile.
+
+## Que sauvegarder ?
+
+- **Les données** : bases de données, fichiers, boîtes aux lettres, dépôts de code.
+- **De quoi reconstruire** : configurations des serveurs et des équipements réseau,
+  infrastructure décrite en code, tâches planifiées, certificats.
+- **De quoi restaurer** : la procédure de restauration (chapitre 11), les **clés de
+  chiffrement** et mots de passe des sauvegardes, conservés **hors** du système sauvegardé.
+
+Ce qui se reconstruit automatiquement (un système installé par un outil de configuration, une
+image de conteneur publiée) n'a pas toujours besoin d'être sauvegardé, **à condition que la
+reconstruction soit testée**.
+
+<CommonError title="La clé de chiffrement sur le serveur sauvegardé">
+  Une sauvegarde chiffrée est une bonne pratique. Mais si le mot de passe du dépôt n'existe que
+  dans un fichier du serveur, la destruction du serveur rend la sauvegarde illisible. Conservez
+  la clé dans un coffre de mots de passe **hors** du système, et sur papier dans un coffre
+  physique ; testez la restauration depuis une machine neuve qui n'a que cette copie.
+</CommonError>
+
+<ExerciseBlock title="À vous" difficulty={1}>
+  <SelectionMultiple
+    client:visible
+    question="Une PME restaure ses données sur un serveur neuf après un incendie. Que doit-elle avoir conservé hors du site pour y parvenir ?"
+    elements={[
+      { text: "La copie de la base de données et des fichiers", correct: true, pourquoi: "Ce sont les données elles-mêmes." },
+      { text: "Le mot de passe du dépôt de sauvegarde", correct: true, pourquoi: "Sans lui, une sauvegarde chiffrée est illisible." },
+      { text: "La procédure de restauration, à jour", correct: true, pourquoi: "Personne ne la reconstitue de mémoire, la nuit d'un sinistre." },
+      { text: "Les fichiers temporaires et le cache du navigateur des postes", correct: false, pourquoi: "Ils se recréent seuls ; les sauvegarder alourdit sans protéger." },
+      { text: "La configuration du pare-feu et des équipements réseau", correct: true, pourquoi: "Reconstruire un réseau de mémoire prend des jours et introduit des erreurs." },
+      { text: "L'image d'installation du système d'exploitation", correct: false, pourquoi: "Elle se télécharge chez l'éditeur ; c'est la configuration appliquée par-dessus qui compte." },
+    ]}
+    explanation="On sauvegarde les données, de quoi reconstruire et de quoi restaurer. Ce qui se recrée automatiquement, ou s'obtient auprès d'un éditeur, peut rester hors du périmètre."
+  />
+</ExerciseBlock>

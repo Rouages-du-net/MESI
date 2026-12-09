@@ -1,0 +1,288 @@
+---
+title: Traces distribuées et OpenTelemetry
+description: Traces et portées, l'en-tête W3C traceparent, OpenTelemetry et son collecteur, la liaison entre journaux et traces, l'échantillonnage en tête et en queue.
+sidebar:
+  order: 5
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import DecodeurTraceparent from '@/components/interactive/DecodeurTraceparent';
+import EchantillonnageTraces from '@/components/interactive/EchantillonnageTraces';
+
+Les journaux d'une requête qui traverse cinq services disent ce que chacun a fait ; ils ne disent
+pas facilement **où le temps a été perdu** ni **quel appel a déclenché quoi**. C'est le rôle des
+**traces distribuées**.
+
+## Traces et portées
+
+Une **trace** représente le parcours complet d'une requête. Elle est formée de **portées**
+(*spans*) : une portée par opération (réception de la requête HTTP, appel à un autre service,
+requête SQL), avec son début, sa durée, son statut, ses attributs, et l'identifiant de sa portée
+**parente**. L'ensemble forme un arbre que les outils affichent en cascade : on voit
+immédiatement quelle opération occupe la plus grande partie du temps.
+
+Pour que les portées de plusieurs services appartiennent à la même trace, le contexte
+(identifiant de trace, identifiant de la portée appelante, décision d'échantillonnage) doit
+**voyager avec la requête**. La recommandation W3C *Trace Context* normalise l'en-tête HTTP
+`traceparent` :
+
+```text
+traceparent: 00-76aa74c9be15f962218d3b57c81a930a-181aa075751cc7df-03
+             │  │                                │                └ options (8 bits)
+             │  │                                └ identifiant de la portée appelante (16 hexa)
+             │  └ identifiant de la trace (32 hexa)
+             └ version
+```
+
+Dans l'octet d'options, le bit `01` indique que la trace est **échantillonnée** (enregistrée) ;
+le bit `02`, introduit par le niveau 2 de la spécification (encore à l'état de projet), indique
+que l'identifiant de trace a été tiré au hasard. La valeur `03` combine les deux.
+
+<DecodeurTraceparent client:visible />
+
+<Diagramme
+  titre="Le contexte de trace voyage d'un service à l'autre"
+  code={`sequenceDiagram
+    participant U as Navigateur
+    participant B as Service boutique
+    participant C as Service commandes
+    participant DB as Base de données
+    U->>B: POST /panier/valider
+    Note over B: crée la trace 76aa…930a<br/>portée « valider le panier »
+    B->>C: POST /api/commandes<br/>traceparent: 00-76aa…930a-181a…c7df-03
+    Note over C: même trace, nouvelle portée<br/>parent = 181a…c7df
+    C->>DB: INSERT commandes
+    DB-->>C: OK
+    C-->>B: 201
+    B-->>U: 200`}
+/>
+
+## OpenTelemetry
+
+**OpenTelemetry** (OTel), projet de la CNCF, fournit un standard ouvert et des outils pour
+produire et transporter les trois signaux (traces, métriques, journaux) :
+
+| Élément | Rôle |
+|---|---|
+| **API et SDK** par langage | Instrumenter le code : créer des portées, propager le contexte, enregistrer métriques et journaux. Des **instrumentations automatiques** couvrent les cadriciels et bibliothèques courants (serveurs web, clients HTTP, pilotes de bases) |
+| **OTLP** | Protocole de transport des trois signaux, sur gRPC (port 4317) ou HTTP (port 4318) |
+| **Collecteur** | Service intermédiaire qui reçoit, traite (regroupement, filtrage, échantillonnage, ajout d'attributs) et exporte vers un ou plusieurs outils de stockage |
+| **Conventions sémantiques** | Noms d'attributs communs (`service.name`, `http.response.status_code`…) |
+
+Les applications envoient au collecteur, qui envoie aux outils : changer d'outil de stockage ne
+demande que de modifier la configuration du collecteur.
+
+<Diagramme
+  titre="Les applications parlent OTLP au collecteur, qui distribue les signaux"
+  code={`flowchart LR
+    A1[Application<br/>SDK OTel] -->|OTLP| COL[Collecteur OTel<br/>memory_limiter, batch,<br/>échantillonnage]
+    A2[Application<br/>SDK OTel] -->|OTLP| COL
+    COL -->|traces| T[(Jaeger ou Tempo)]
+    COL -->|journaux| L[(Loki, Elasticsearch)]
+    COL -->|métriques| P[(Prometheus)]
+    T --> G[Grafana, Kibana,<br/>interface Jaeger]
+    L --> G
+    P --> G`}
+/>
+
+Configuration minimale d'un collecteur qui reçoit en OTLP, envoie les traces à Jaeger (ou Tempo,
+qui accepte aussi OTLP) et les journaux à Loki, qui accepte OTLP nativement :
+
+```yaml
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  memory_limiter:              # premier processeur : protège le collecteur d'une saturation mémoire
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 20
+  batch: {}                    # regroupe les envois
+
+exporters:
+  otlp/traces:                 # Jaeger ou Tempo, qui acceptent tous deux OTLP
+    endpoint: jaeger:4317
+    tls:
+      insecure: true           # laboratoire uniquement : en production, TLS
+  otlphttp/journaux:           # Loki 3 accepte OTLP sur /otlp
+    endpoint: http://loki:3100/otlp
+  debug:
+    verbosity: basic
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp/traces]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlphttp/journaux]
+```
+
+Validé avec `otelcol-contrib validate` (version 0.166), puis exécuté avec Jaeger.
+
+### Une trace de bout en bout
+
+Le programme Python suivant simule deux services dans un même processus : la boutique crée une
+portée et injecte le contexte dans les en-têtes ; le service de commandes l'extrait et crée ses
+portées dans la même trace.
+
+<details>
+<summary>Le programme traces_demo.py</summary>
+
+```python
+"""Deux services simulés : la boutique appelle le service de commandes.
+Le contexte de trace voyage dans l'en-tête W3C traceparent."""
+import time
+
+from opentelemetry import propagate, trace
+from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
+from opentelemetry.sdk.trace.sampling import ParentBased, TraceIdRatioBased
+
+
+def traceur(nom_service: str):
+    fournisseur = TracerProvider(
+        resource=Resource.create({"service.name": nom_service}),
+        sampler=ParentBased(TraceIdRatioBased(1.0)),   # 100 % en laboratoire
+    )
+    fournisseur.add_span_processor(BatchSpanProcessor(
+        OTLPSpanExporter(endpoint="http://localhost:4318/v1/traces")))
+    return fournisseur.get_tracer(nom_service), fournisseur
+
+
+boutique, fb = traceur("boutique")
+commandes, fc = traceur("commandes")
+
+
+def service_commandes(entetes: dict) -> None:
+    contexte = propagate.extract(entetes)            # lit traceparent
+    with commandes.start_as_current_span("POST /api/commandes", context=contexte,
+                                         kind=trace.SpanKind.SERVER) as portee:
+        portee.set_attribute("http.response.status_code", 201)
+        with commandes.start_as_current_span("INSERT commandes"):
+            time.sleep(0.05)                          # requête SQL simulée
+        ids = portee.get_span_context()
+        print(f'journal commandes : {{"trace.id": "{ids.trace_id:032x}", '
+              f'"span.id": "{ids.span_id:016x}", "message": "Commande enregistrée"}}')
+
+
+with boutique.start_as_current_span("valider le panier", kind=trace.SpanKind.CLIENT):
+    entetes = {}
+    propagate.inject(entetes)                         # écrit traceparent
+    print("en-tête envoyé     :", entetes)
+    service_commandes(entetes)
+
+fb.shutdown()
+fc.shutdown()
+```
+
+</details>
+
+```text
+$ python3 traces_demo.py        # SDK OpenTelemetry Python 1.46
+en-tête envoyé     : {'traceparent': '00-76aa74c9be15f962218d3b57c81a930a-181aa075751cc7df-03'}
+journal commandes : {"trace.id": "76aa74c9be15f962218d3b57c81a930a", "span.id": "abc2fa9764e0197b", "message": "Commande enregistrée"}
+```
+
+La trace récupérée ensuite dans Jaeger contient les trois portées, reliées par leurs parents :
+
+| service | opération | durée | parent | portée |
+|---|---|---|---|---|
+| boutique | valider le panier | 50 ms | – | 181aa075751cc7df |
+| commandes | POST /api/commandes | 50 ms | 181aa075751cc7df | abc2fa9764e0197b |
+| commandes | INSERT commandes | 50 ms | abc2fa9764e0197b | 9a9c92785c4d6add |
+
+Le chemin des journaux a été vérifié de la même façon : un enregistrement OTLP envoyé au
+collecteur arrive dans Loki 3.7 avec les métadonnées `service_name`, `severity_text` et
+`trace_id`.
+
+<KeyConcept title="Le même identifiant dans le journal et dans la trace">
+  La ligne de journal porte le **même** `trace.id` que la trace : depuis une erreur trouvée dans
+  les journaux, on ouvre la trace correspondante, et inversement. C'est cette liaison entre
+  signaux qui rend l'investigation rapide. Grafana la fait entre Loki et Tempo, Kibana entre
+  journaux et traces stockés dans Elasticsearch.
+</KeyConcept>
+
+<Quiz
+  client:visible
+  question="Dans le tableau ci-dessus, les trois portées durent chacune 50 ms. Le service de commandes est-il pour autant responsable de 100 ms ?"
+  options={[
+    { text: "Oui : 50 ms pour POST /api/commandes plus 50 ms pour INSERT", correct: false },
+    { text: "Non : les portées sont imbriquées, la portée parente inclut le temps de ses enfants", correct: true },
+    { text: "Non : la durée d'une portée ne compte que le temps réseau", correct: false },
+  ]}
+  explanation="INSERT commandes est l'enfant de POST /api/commandes, lui-même enfant de « valider le panier ». Une portée parente couvre ses enfants : les 50 ms sont presque entièrement la requête SQL simulée (time.sleep(0.05)). C'est ce que montre la vue en cascade : le temps propre d'une portée est sa durée moins celle de ses enfants."
+/>
+
+**Jaeger ou Tempo ?** Jaeger, projet de la CNCF, stocke les traces dans une base (Elasticsearch,
+OpenSearch, Cassandra…) et offre sa propre interface de recherche. Grafana Tempo stocke les traces
+sur un stockage objet avec un index minimal, à la manière de Loki, et s'interroge depuis Grafana.
+Le choix suit souvent celui fait pour les journaux.
+
+## Échantillonnage
+
+Enregistrer toutes les traces d'un service à fort trafic coûte cher et apporte peu : des milliers
+de requêtes réussies se ressemblent. On **échantillonne** :
+
+- **en tête** (*head sampling*) : la décision est prise au début de la trace, par exemple garder
+  10 % des traces (`TraceIdRatioBased(0.1)`). La décision voyage dans `traceparent`, et
+  l'échantillonneur `ParentBased` la respecte dans les services appelés : une trace est complète
+  ou absente, jamais à moitié. C'est simple et peu coûteux, mais aveugle : la trace d'une erreur
+  rare a 90 % de chances d'être jetée ;
+- **en queue** (*tail sampling*) : le collecteur attend la fin de la trace pour décider, et peut
+  garder **toutes** les traces en erreur ou lentes et seulement une fraction des autres
+  (processeur `tail_sampling` du collecteur, distribution « contrib »). C'est plus pertinent, mais
+  le collecteur doit garder en mémoire toutes les portées en attente de décision, et toutes les
+  portées d'une trace doivent arriver au même collecteur.
+
+<EchantillonnageTraces client:visible />
+
+Avec les valeurs par défaut (200 requêtes par seconde, 0,1 % d'erreurs, 10 %), l'échantillonnage
+en tête garde 1 728 000 traces par jour, dont 1 728 erreurs sur 17 280 ; en queue, on garde
+1 743 552 traces, dont **toutes** les erreurs, pour moins de 1 % de traces en plus.
+
+<CommonError title="Calculer un taux d'erreur à partir des traces échantillonnées">
+  Si l'on ne garde qu'une partie des traces, on ne peut plus compter les requêtes ni calculer les
+  taux d'erreur à partir des traces. Les indicateurs (taux d'erreur, latence,
+  [chapitre 13](/04-supervision-journalisation/13-superviser/01-superviser-et-observer/)) se calculent sur les
+  **métriques**, qui comptent tout ; les traces servent à comprendre des cas.
+</CommonError>
+
+<ExerciseBlock title="À vous" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Un incident rare a produit 3 requêtes en erreur dans la journée. Avec un échantillonnage en tête à 10 %, quelle est la probabilité (en %) de disposer d'au moins une de leurs traces ?"
+    attendu={27.1}
+    tolerance={0.1}
+    unite="%"
+    indice="Chaque trace est jetée avec une probabilité de 0,9, indépendamment des autres. Calculez d'abord la probabilité de les perdre toutes."
+    solution="Les perdre toutes : 0,9³ = 0,729. En garder au moins une : 1 − 0,729 = 0,271, soit 27,1 %. Près de trois fois sur quatre, on n'aura aucune trace de l'incident : c'est l'argument de l'échantillonnage en queue, qui garde toutes les traces en erreur."
+  />
+</ExerciseBlock>
+
+<TeacherNote title="Démonstration (30 min)">
+  <p>
+    Lancer Jaeger (image tout-en-un, interface sur le port 16686 publié sur 127.0.0.1) et le
+    collecteur ci-dessus, puis le programme Python. Faire retrouver la trace dans l'interface à
+    partir du <code>trace.id</code> imprimé par la ligne de journal, puis passer
+    l'échantillonneur à <code>TraceIdRatioBased(0.1)</code> et relancer dix fois : les élèves
+    constatent qu'environ une exécution sur dix laisse une trace, et que l'en-tête se termine
+    alors par <code>-01</code> ou <code>-03</code>, sinon par <code>-00</code> ou <code>-02</code>.
+  </p>
+</TeacherNote>

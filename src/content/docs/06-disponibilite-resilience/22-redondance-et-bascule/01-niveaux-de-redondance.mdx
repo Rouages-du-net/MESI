@@ -1,0 +1,154 @@
+---
+title: Niveaux de redondance, alimentation et réseau
+description: N, N+1, N+2, 2N, 2N+1 ; doubler l'alimentation et le réseau sans recréer un point commun ; les défaillances de mode commun.
+sidebar:
+  order: 1
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+Le [chapitre 21](/06-disponibilite-resilience/21-architectures-haute-disponibilite/01-points-de-defaillance/)
+a recensé les points de défaillance unique et présenté les architectures actif-passif et
+actif-actif. Ce chapitre descend d'un cran : comment doubler concrètement l'alimentation, le
+réseau et les disques ([page 2](/06-disponibilite-resilience/22-redondance-et-bascule/02-raid-et-reconstruction/)),
+comment basculer sans créer deux maîtres ([page 3](/06-disponibilite-resilience/22-redondance-et-bascule/03-bascule-et-split-brain/)),
+et comment déployer une nouvelle version sans interrompre le service
+([page 4](/06-disponibilite-resilience/22-redondance-et-bascule/04-deployer-sans-interruption/)).
+
+<TeacherNote title="Organisation du chapitre (environ 3 h 30)">
+  <ul>
+    <li>Niveaux de redondance, alimentation, réseau : 40 min.</li>
+    <li>RAID et reconstruction : 45 min, avec le calculateur ; démonstration de <code>mdadm</code> sur des fichiers images si une machine Linux est disponible.</li>
+    <li>Bascule, quorum et split-brain : 1 h, autour des deux simulateurs.</li>
+    <li>Déploiements sans interruption : 45 min.</li>
+    <li>Exercice : 20 min.</li>
+  </ul>
+</TeacherNote>
+
+## N, N+1, N+2, 2N, 2N+1
+
+**N** désigne ce qu'il faut pour assurer le service : 3 serveurs, 2 onduleurs, 1 lien réseau.
+Les niveaux de redondance s'expriment par rapport à lui.
+
+| Niveau | Composition (N = 3) | Ce qu'il supporte | Surcoût |
+|---|---|---|---|
+| **N** | 3 | Rien : la moindre panne réduit le service | 0 |
+| **N+1** | 4 | Une panne, ou une maintenance | +33 % |
+| **N+2** | 5 | Deux pannes, ou une panne pendant une maintenance | +67 % |
+| **2N** | 6, en **deux ensembles indépendants** de 3 | La perte d'un ensemble entier (une voie électrique, une salle) | +100 % |
+| **2N+1** | 7 | La perte d'un ensemble, plus une panne dans l'autre | +133 % |
+
+Le calcul de capacité correspondant (combien de nœuds pour une charge donnée) se fait avec le
+[calculateur du chapitre 21](/06-disponibilite-resilience/21-architectures-haute-disponibilite/02-actif-passif-actif-actif/).
+
+<KeyConcept title="2N n'est pas « N+N »">
+  Le 2N ne vaut que si les deux ensembles sont **indépendants** : alimentés par des voies
+  électriques différentes, raccordés à des équipements réseau différents, idéalement dans des
+  salles différentes. Six serveurs branchés sur le même onduleur forment un N+3 qui tombe d'un
+  bloc avec l'onduleur.
+</KeyConcept>
+
+<Quiz
+  client:visible
+  question="Le service exige la capacité de 3 serveurs. On en installe 4, qui se répartissent la charge (N+1). Quel est le taux d'utilisation de chacun en temps normal, puis après la panne de l'un d'eux ?"
+  options={[
+    { text: "33 % puis 50 %.", correct: false },
+    { text: "75 % puis 100 %.", correct: true },
+    { text: "100 % puis 133 % : il faut un cinquième serveur.", correct: false },
+  ]}
+  explanation="La charge vaut 3 serveurs pleins. Répartie sur 4, chacun est à 3 ÷ 4 = 75 %. Après une panne, les 3 restants sont à 100 % : le service tient, sans marge. Une seconde panne, ou une maintenance au même moment, le dégrade. C'est pourquoi les services critiques visent N+2, ou un N calculé à 70-80 % d'utilisation."
+/>
+
+## L'alimentation
+
+| Élément | Rôle | Piège |
+|---|---|---|
+| **Doubles alimentations** dans chaque serveur et chaque équipement réseau | Une alimentation peut lâcher sans arrêter la machine | Chacune doit pouvoir porter **seule** toute la consommation |
+| **Deux voies électriques** (A et B) : barrettes de distribution, tableaux, onduleurs distincts | Une voie peut tomber ou être mise en maintenance | Les deux cordons branchés sur la même barrette annulent tout |
+| **Onduleurs** (alimentation sans interruption) | Tiennent le temps que le groupe démarre, ou que les serveurs s'arrêtent proprement | Batteries vieillissantes : autonomie réelle bien inférieure à la plaque, à tester |
+| **Groupe électrogène** | Tient des heures, tant qu'il y a du carburant | Jamais démarré en charge, il ne démarre pas le jour venu ; contrat de livraison de carburant |
+
+<CommonError title="Chaque voie chargée au-delà de la moitié">
+  En 2N, chaque voie porte normalement la moitié de la consommation, et **toute** la
+  consommation quand l'autre tombe. Si chaque voie est chargée à 60 % de sa capacité, la perte
+  de l'une pousse l'autre à 120 % : son disjoncteur saute, et la redondance provoque la panne
+  totale qu'elle devait éviter. La charge de chaque voie se surveille (chapitre 13 du livre)
+  et ne dépasse pas 50 % de sa capacité, avec une marge.
+</CommonError>
+
+## Le réseau
+
+- **Agrégation de liens** (*bonding* sous Linux, protocole LACP) : deux cartes réseau
+  vues comme une seule interface. Si les deux liens arrivent sur le même commutateur, ce
+  commutateur reste un point unique : on les répartit sur **deux commutateurs** qui se
+  présentent comme un seul (empilement, MLAG selon les constructeurs).
+- **Deux opérateurs** d'accès à Internet, avec un routage qui bascule de l'un à l'autre
+  (BGP pour un réseau qui a ses propres adresses).
+- **Des chemins physiques distincts** : deux fibres dans la même gaine, ou qui entrent dans
+  le bâtiment par le même local, sont coupées par le même coup de pelleteuse.
+
+<Diagramme
+  titre="Un serveur raccordé à deux commutateurs et à deux voies électriques"
+  code={`flowchart TB
+    subgraph S[Serveur]
+      A1[Alimentation 1]
+      A2[Alimentation 2]
+      C1[Carte réseau 1]
+      C2[Carte réseau 2]
+    end
+    A1 --> VA[Voie électrique A<br/>onduleur A]
+    A2 --> VB[Voie électrique B<br/>onduleur B]
+    C1 --> SW1[Commutateur 1]
+    C2 --> SW2[Commutateur 2]
+    SW1 --- SW2
+    SW1 --> R1[Routeur, opérateur 1]
+    SW2 --> R2[Routeur, opérateur 2]`}
+/>
+
+## Les défaillances de mode commun
+
+Une redondance protège d'une panne **indépendante**. Elle ne protège pas de ce que les deux
+exemplaires partagent :
+
+| Ce qui est partagé | Exemple |
+|---|---|
+| Le logiciel et sa configuration | Une mise à jour défectueuse, ou une erreur de configuration, déployée sur les deux nœuds en même temps |
+| Le lot de fabrication | Des disques achetés ensemble, de même âge, qui lâchent à quelques jours d'intervalle |
+| Une dépendance cachée | Deux serveurs « redondants » qui interrogent le même serveur DNS ou le même annuaire |
+| L'environnement | La climatisation de la salle, une inondation, un incendie |
+| Les personnes et les comptes | Un administrateur, ou un attaquant, qui agit sur les deux nœuds avec le même compte |
+
+C'est pour cette raison que la redondance ne remplace ni la sauvegarde
+([chapitre 9](/03-sauvegarde-continuite/09-strategies-de-sauvegarde/01-contre-quoi-se-proteger/)),
+ni le déploiement progressif (page 4).
+
+<ExerciseBlock title="À vous" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Une baie contient 10 serveurs de 600 W, chacun avec deux alimentations, l'une sur la voie A, l'autre sur la voie B. Quelle puissance, en kW, la voie A doit-elle pouvoir fournir si la voie B tombe ?"
+    attendu={6}
+    tolerance={0.01}
+    unite="kW"
+    indice="Quand une voie tombe, l'autre alimente seule tous les serveurs."
+    solution="10 × 600 W = 6 kW. En temps normal, chaque voie fournit environ 3 kW ; elle doit pouvoir en fournir 6, avec une marge."
+  />
+  <SelectionMultiple
+    client:visible
+    question="Deux serveurs web en actif-actif derrière un répartiteur de charge. Lesquels de ces événements peuvent les arrêter tous les deux ?"
+    elements={[
+      { text: "La panne d'un disque de l'un des serveurs", correct: false, pourquoi: "L'autre serveur continue ; c'est le cas pour lequel la redondance est faite." },
+      { text: "Le déploiement simultané d'une version défectueuse", correct: true, pourquoi: "Défaillance de mode commun : le même logiciel sur les deux." },
+      { text: "Le certificat TLS, le même sur les deux, qui expire", correct: true, pourquoi: "Une dépendance partagée, à surveiller (chapitre 21)." },
+      { text: "La panne du répartiteur de charge, s'il est seul", correct: true, pourquoi: "Un point de défaillance unique devant la redondance." },
+      { text: "Le redémarrage de l'un des serveurs pour une mise à jour", correct: false, pourquoi: "C'est précisément ce que permet l'actif-actif." },
+    ]}
+    explanation="La redondance protège des pannes indépendantes. Pour les pannes communes, il faut d'autres parades : déploiement progressif, surveillance des échéances, redondance du répartiteur."
+  />
+</ExerciseBlock>

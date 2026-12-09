@@ -1,0 +1,529 @@
+---
+title: Exploiter les journaux en ligne de commande
+description: journalctl, grep, awk, sort, uniq et jq, puis sept pièges qui donnent un résultat faux sans message d'erreur, essayés sur de petits journaux d'exemple.
+sidebar:
+  order: 1
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Les trois chapitres précédents ont installé les capteurs : des métriques
+([chapitre 13](/04-supervision-journalisation/13-superviser/01-superviser-et-observer/)), des journaux propres et bien
+horodatés ([chapitre 14](/04-supervision-journalisation/14-journalisation/01-evenements-et-syslog/)), une plateforme qui
+les centralise ([chapitre 15](/04-supervision-journalisation/15-centraliser-journaux-et-traces/01-pourquoi-et-architecture/)).
+Ce chapitre traite de ce qu'on en fait : **chercher** dans les journaux pendant un incident,
+**alerter** les bonnes personnes au bon moment, **détecter** ce qui sort de l'ordinaire.
+
+Ces trois activités sont faciles à mal faire. Une commande qui compte les mauvaises lignes, une
+alerte qui sonne pour rien toutes les nuits, un détecteur d'anomalies qui en trouve par
+construction : chacun donne une fausse impression de maîtrise. Le chapitre insiste donc sur les
+**pièges**.
+
+<TeacherNote title="Organisation du chapitre (environ 5 h)">
+  <ul>
+    <li>Ligne de commande et pièges : 1 h, idéalement sur machine, avec les fichiers d'exemple de cette page.</li>
+    <li>Méthode d'investigation : 30 min.</li>
+    <li>Écrire et tester des règles d'alerte : 1 h, avec le simulateur de budget d'erreur et promtool.</li>
+    <li>Alertmanager, fatigue d'alerte, alertes tirées des journaux : 45 min.</li>
+    <li>Superviser la supervision : 20 min.</li>
+    <li>Détection statistique et apprentissage automatique : 30 min.</li>
+    <li>Exercice final de la validation de commande : 1 h.</li>
+  </ul>
+  Toutes les sorties de commande de cette page ont été obtenues en exécutant les commandes sur les
+  fichiers montrés (GNU coreutils, mawk 1.3.4, jq 1.7, systemd 255). Les étudiants peuvent les
+  recopier et retrouver les mêmes résultats.
+</TeacherNote>
+
+Même avec une plateforme centralisée, on se retrouve souvent seul face à un serveur et à ses
+fichiers : la plateforme est en panne, le serveur n'y envoie pas ses journaux, ou il faut une
+réponse en trente secondes. Les outils standard d'Unix suffisent alors, à condition de savoir ce
+qu'ils font vraiment.
+
+## journalctl
+
+Sur une distribution qui utilise systemd, le journal de journald est la première source.
+`journalctl` filtre **par champ** plutôt que par texte, ce qui évite la plupart des erreurs
+d'analyse :
+
+```bash
+# Erreurs (priorités 0 à 3) de tout le système depuis 15 minutes
+journalctl -p err --since "15 min ago" --no-pager
+
+# Un service précis, depuis une heure donnée, en heure UTC
+journalctl -u boutique.service --since "2026-02-16 13:05:00" --utc --no-pager
+
+# Message seul (sans en-tête), pour compter ou passer à d'autres outils
+journalctl -u boutique.service -p err --since "5 min ago" -o cat | wc -l
+
+# Format JSON : un objet par ligne, tous les champs
+journalctl -u boutique.service -p err --since "5 min ago" -o json | jq -r '.MESSAGE'
+
+# Démarrage précédent (après un redémarrage inattendu), noyau uniquement
+journalctl -b -1 -k --no-pager
+```
+
+Essai sur un journal fabriqué de 14 entrées, lu avec `--file` : 3 erreurs de 11 h, 5 messages
+d'information, 4 erreurs récentes de l'application, un avertissement de nginx et une erreur
+critique de PostgreSQL.
+
+```console
+$ journalctl --file essai.journal --utc -q --no-pager -p err --since "2026-02-16 13:05:00"
+Feb 16 13:07:00 web1 boutique: délai dépassé vers le service de paiement
+Feb 16 13:07:20 web1 boutique: délai dépassé vers le service de paiement
+Feb 16 13:07:40 web1 boutique: délai dépassé vers le service de paiement
+Feb 16 13:08:00 web1 boutique: délai dépassé vers le service de paiement
+Feb 16 13:09:00 web1 postgres: could not write to file: No space left on device
+$ journalctl --file essai.journal --utc -q --no-pager -u boutique.service -p err \
+    --since "2026-02-16 13:05:00" -o json | jq -r '[.PRIORITY, .MESSAGE] | @tsv' | sort | uniq -c
+      4 3	délai dépassé vers le service de paiement
+```
+
+`-p err` retient les priorités 0 (*emerg*) à 3 (*err*) : l'erreur critique de PostgreSQL
+(priorité 2) apparaît, l'avertissement de nginx (priorité 4) non. Les erreurs de 11 h sont
+exclues par `--since`.
+
+<details>
+  <summary>Fabriquer ce journal d'essai</summary>
+
+  `systemd-journal-remote` convertit un fichier au format d'export de journald (champs
+  `NOM=valeur`, une ligne vide entre deux entrées) en fichier de journal :
+
+  ```text
+  __REALTIME_TIMESTAMP=1771239600000000
+  __MONOTONIC_TIMESTAMP=600000000
+  _BOOT_ID=0123456789abcdef0123456789abcdef
+  _HOSTNAME=web1
+  PRIORITY=3
+  SYSLOG_IDENTIFIER=boutique
+  _SYSTEMD_UNIT=boutique.service
+  MESSAGE=connexion refusée par la base
+  ```
+
+  ```console
+  $ /lib/systemd/systemd-journal-remote -o essai.journal essai.export
+  Finishing after writing 14 entries
+  ```
+
+  Le fichier d'export doit se terminer par une ligne vide, sinon la dernière entrée est perdue
+  (« Premature EOF »).
+</details>
+
+Sur certaines distributions, journald ne conserve le journal qu'en mémoire tant que le
+répertoire `/var/log/journal` n'existe pas : `journalctl -b -1` ne renvoie alors rien. Le
+[chapitre 14](/04-supervision-journalisation/14-journalisation/01-evenements-et-syslog/) explique comment rendre le
+stockage persistant.
+
+## grep, awk, sort, uniq
+
+Pour les fichiers texte (journaux d'accès d'un serveur web, applications qui n'écrivent pas
+dans journald), la combinaison classique est : **filtrer** (`grep`, `awk`), **extraire** un
+champ (`awk`, `cut`, `grep -o`), **compter** (`sort | uniq -c | sort -rn`).
+
+Le journal d'accès d'essai suit le format `combined` de nginx, auquel on a ajouté la durée de
+traitement en secondes (piège 5). Champs pour `awk`, séparés par des espaces : `$1` adresse du
+client, `$4` date et heure (avec le crochet ouvrant), `$6` méthode (avec le guillemet), `$7`
+URL, `$9` code de réponse, `$NF` dernier champ.
+
+<details>
+  <summary>Le fichier access.log (12 lignes)</summary>
+
+  ```text
+  203.0.113.45 - - [16/Feb/2026:03:12:05 +0100] "GET /admin/ HTTP/1.1" 404 153 "-" "curl/8.5.0" 0.002
+  192.0.2.10 - - [16/Feb/2026:14:01:58 +0100] "GET /produits HTTP/1.1" 200 1842 "-" "Mozilla/5.0 (X11; Linux x86_64)" 0.075
+  192.0.2.11 - - [16/Feb/2026:14:02:03 +0100] "POST /commande HTTP/1.1" 201 512 "-" "Mozilla/5.0 (X11; Linux x86_64)" 0.410
+  192.0.2.12 - - [16/Feb/2026:14:02:04 +0100] "GET /produits HTTP/1.1" 200 1842 "-" "Mozilla/5.0 (X11; Linux x86_64)" 0.081
+  192.0.2.10 - - [16/Feb/2026:14:02:09 +0100] "POST /commande HTTP/1.1" 503 97 "-" "Mozilla/5.0 (X11; Linux x86_64)" 5.002
+  192.0.2.13 - - [16/Feb/2026:14:02:15 +0100] "POST /commande HTTP/1.1" 201 512 "-" "Mozilla/5.0 (X11; Linux x86_64)" 0.380
+  203.0.113.45 - - [16/Feb/2026:14:02:31 +0100] "GET /produits?q=1%27%20UNION%20SELECT%20login,mdp%20FROM%20comptes-- HTTP/1.1" 200 0 "-" "sqlmap/1.8" 0.012
+  192.0.2.12 - - [16/Feb/2026:14:02:40 +0100] "POST /commande HTTP/1.1" 503 97 "-" "Mozilla/5.0 (X11; Linux x86_64)" 5.001
+  203.0.113.45 - - [16/Feb/2026:14:02:52 +0100] "GET /produits?q=1%27+union+select+null-- HTTP/1.1" 200 0 "-" "sqlmap/1.8" 0.011
+  192.0.2.11 - - [16/Feb/2026:14:03:00 +0100] "POST /commande HTTP/1.1" 201 512 "-" "Mozilla/5.0 (X11; Linux x86_64)" 0.455
+  192.0.2.14 - - [16/Feb/2026:14:03:12 +0100] "GET /produits HTTP/1.1" 200 1842 "-" "Mozilla/5.0 (X11; Linux x86_64)" 0.090
+  192.0.2.10 - - [16/Feb/2026:15:03:40 +0100] "POST /commande HTTP/1.1" 201 512 "-" "Mozilla/5.0 (X11; Linux x86_64)" 0.395
+  ```
+</details>
+
+```console
+$ awk '{print $9}' access.log | sort | uniq -c | sort -rn
+      5 200
+      4 201
+      2 503
+      1 404
+$ awk '$9 >= 500 {print $1}' access.log | sort | uniq -c | sort -rn | head -n 10
+      1 192.0.2.12
+      1 192.0.2.10
+$ awk '{print $4}' access.log | cut -d: -f1-3 | uniq -c
+      1 [16/Feb/2026:03:12
+      1 [16/Feb/2026:14:01
+      7 [16/Feb/2026:14:02
+      2 [16/Feb/2026:14:03
+      1 [16/Feb/2026:15:03
+```
+
+<KeyConcept title="uniq ne regroupe que des lignes consécutives">
+  La dernière commande fonctionne parce que le journal est chronologique. Si l'on concatène
+  plusieurs fichiers (plusieurs serveurs, fichiers tournés), il faut trier d'abord
+  (`sort | uniq -c`), et l'ordre alphabétique des dates au format `16/Feb/2026` n'est pas l'ordre
+  chronologique : c'est une raison de plus pour préférer des horodatages RFC 3339 en UTC.
+</KeyConcept>
+
+## jq pour les journaux JSON
+
+Quand l'application écrit des journaux structurés, `jq` remplace `awk` : on sélectionne par
+**nom de champ**, sans se soucier de la position. Le journal d'essai suit les noms de champs ECS
+adoptés au chapitre 15 : `@timestamp`, `log.level`, `url.path`, `http.response.status_code`,
+`event.duration` (en **nanosecondes**, selon ECS).
+
+<details>
+  <summary>Le fichier app.json (9 lignes, dont une trace de pile)</summary>
+
+  ```text
+  {"@timestamp":"2026-02-16T13:06:58.120Z","log.level":"info","service.name":"boutique-api","url.path":"/produits","http.response.status_code":200,"event.duration":78959686,"message":"requête traitée"}
+  {"@timestamp":"2026-02-16T13:07:02.481Z","log.level":"error","service.name":"boutique-api","url.path":"/commande","http.response.status_code":504,"event.duration":3001000000,"message":"délai dépassé vers le service de paiement"}
+  {"@timestamp":"2026-02-16T13:07:40.002Z","log.level":"info","service.name":"boutique-api","url.path":"/commande","http.response.status_code":201,"event.duration":412000000,"message":"commande validée"}
+  Traceback (most recent call last):
+  {"@timestamp":"2026-02-16T13:08:11.930Z","log.level":"error","service.name":"boutique-api","url.path":"/commande","http.response.status_code":504,"event.duration":3002000000,"message":"délai dépassé vers le service de paiement"}
+  {"@timestamp":"2026-02-16T13:08:20.315Z","log.level":"info","service.name":"boutique-api","url.path":"/produits","http.response.status_code":200,"event.duration":91000000,"message":"requête traitée"}
+  {"@timestamp":"2026-02-16T13:08:47.664Z","log.level":"error","service.name":"boutique-api","url.path":"/commande","http.response.status_code":504,"event.duration":3001000000,"message":"délai dépassé vers le service de paiement"}
+  {"@timestamp":"2026-02-16T13:09:05.208Z","log.level":"info","service.name":"boutique-api","url.path":"/commande","http.response.status_code":201,"event.duration":388000000,"message":"commande validée"}
+  {"@timestamp":"2026-02-16T13:09:33.871Z","log.level":"info","service.name":"boutique-api","url.path":"/produits","http.response.status_code":200,"event.duration":84000000,"message":"requête traitée"}
+  ```
+</details>
+
+Les noms contiennent des points : on les écrit entre guillemets (`."log.level"`). Sans
+guillemets, `jq` comprend « le champ `level` de l'objet `log` » et renvoie `null` pour chaque
+ligne, sans erreur. La ligne de trace de pile, qui n'est pas du JSON, suffit à arrêter la
+lecture :
+
+```console
+$ jq -c 'select(."log.level"=="error")' app.json
+{"@timestamp":"2026-02-16T13:07:02.481Z","log.level":"error",…}
+jq: parse error: Invalid numeric literal at line 4, column 10
+```
+
+Une seule erreur sur trois est affichée : `jq` s'arrête à la ligne 4 et ne lit jamais la suite.
+Placée derrière un tube, l'erreur passe facilement inaperçue (`… | tail -1` renvoie un code de
+sortie 0). On lit donc chaque ligne comme du texte (`-R`) et on tente la conversion
+(`fromjson?`, le `?` ignorant les échecs), puis on compte à part les lignes illisibles :
+
+```console
+$ jq -R 'fromjson? | ."log.level"' app.json | sort | uniq -c
+      3 "error"
+      5 "info"
+$ jq -R 'select((fromjson? // null) == null)' app.json
+"Traceback (most recent call last):"
+$ jq -rR 'fromjson? | select(."log.level"=="error") | ."@timestamp"[0:16]' app.json | uniq -c
+      1 2026-02-16T13:07
+      2 2026-02-16T13:08
+```
+
+`jq` sait aussi calculer. Le 95e centile de la durée par route, en millisecondes (`-s` : tout
+le fichier en un seul tableau) :
+
+```console
+$ jq -sR '[split("\n")[] | fromjson?] | group_by(."url.path")[]
+    | (map(."event.duration" / 1e6) | sort) as $d
+    | {route: .[0]."url.path", n: ($d|length), p95_ms: ($d[(($d|length) * 0.95 | ceil) - 1] | round)}' -c app.json
+{"route":"/commande","n":5,"p95_ms":3002}
+{"route":"/produits","n":3,"p95_ms":91}
+```
+
+Sur cinq valeurs, le 95e centile est simplement la plus grande : un centile n'a de sens que sur
+un nombre suffisant de requêtes.
+
+## Sept pièges
+
+Les commandes suivantes circulent dans des tutoriels et des scripts d'exploitation. Toutes
+donnent un résultat faux sans message d'erreur.
+
+### Piège 1 : les N dernières lignes au lieu des N dernières minutes
+
+```bash
+# FAUX : les 30 dernières lignes d'erreur, quel que soit leur âge
+grep "ERROR" app.log | tail -30 | wc -l
+```
+
+Sur un fichier `app.log` qui contient 40 erreurs vieilles d'un an et 7 erreurs récentes, cette
+commande renvoie **30**, et renverra 30 à chaque exécution : une alerte fondée dessus sonne en
+permanence ou jamais, selon le seuil. Il faut une **fenêtre de temps**. Avec journald, c'est
+`--since "5 min ago"`. Avec un fichier dont chaque ligne commence par un horodatage UTC au format
+RFC 3339 :
+
+```bash
+#!/usr/bin/env bash
+# erreurs_recentes.sh — nombre de lignes ERROR des N dernières minutes
+# Usage : erreurs_recentes.sh fichier.log [minutes]
+# Hypothèse : chaque ligne commence par un horodatage UTC « AAAA-MM-JJTHH:MM:SSZ »
+set -euo pipefail
+fichier="${1:?usage : $0 fichier.log [minutes]}"
+minutes="${2:-5}"
+maintenant="${MAINTENANT:-$(date +%s)}"          # MAINTENANT : pour les essais seulement
+depuis=$(date -u -d "@$(( maintenant - minutes * 60 ))" +%Y-%m-%dT%H:%M:%SZ)
+
+# Même format, même fuseau : l'ordre alphabétique est l'ordre chronologique
+awk -v depuis="$depuis" '$1 >= depuis && $2 == "ERROR" { n++ } END { print n + 0 }' "$fichier"
+```
+
+```console
+$ MAINTENANT=$(date -d 2026-02-16T13:10:00Z +%s) ./erreurs_recentes.sh app.log 5
+7
+$ MAINTENANT=$(date -d 2026-02-16T13:10:00Z +%s) ./erreurs_recentes.sh app.log 2
+4
+```
+
+La comparaison de chaînes ne fonctionne que si **toutes** les lignes ont le même format et le
+même fuseau.
+
+### Piège 2 : `/:03:/` pour « l'activité à 3 heures du matin »
+
+```console
+$ awk '$4 ~ /:03:/' access.log | wc -l
+4
+$ awk '$4 ~ /:03:/ {print $4}' access.log
+[16/Feb/2026:03:12:05
+[16/Feb/2026:14:03:00
+[16/Feb/2026:14:03:12
+[16/Feb/2026:15:03:40
+```
+
+Le motif reconnaît `:03:` **n'importe où** : l'heure 03, mais aussi la minute 03 de chaque
+heure. Sur 4 lignes, une seule a été émise à 3 h. Il faut ancrer le motif sur la position de
+l'heure :
+
+```console
+$ awk '$4 ~ /^\[[^:]+:03:/ {print $1, $4, $7}' access.log
+203.0.113.45 [16/Feb/2026:03:12:05 /admin/
+```
+
+L'heure est celle du **fuseau du journal** (ici `+0100`), et une requête à 3 h n'est pas une
+preuve d'intrusion (robots d'indexation, autres fuseaux, tâches planifiées) : c'est un indice à
+croiser avec d'autres.
+
+### Piège 3 : `cut -d: -f1,2` pour compter par minute
+
+```console
+$ awk '{print $4}' access.log | cut -d: -f1,2 | uniq -c
+      1 [16/Feb/2026:03
+     10 [16/Feb/2026:14
+      1 [16/Feb/2026:15
+```
+
+Dans `[16/Feb/2026:14:02:17`, le premier champ séparé par `:` est la date, le deuxième l'heure,
+le troisième la minute. `-f1,2` agrège donc **par heure** : le pic de 14:02 (7 requêtes en une
+minute) disparaît. Pour un comptage par minute, il faut `-f1-3`.
+
+### Piège 4 : le champ positionnel des échecs SSH
+
+<details>
+  <summary>Le fichier auth.log (6 lignes, deux formats de date)</summary>
+
+  ```text
+  Feb 16 14:01:02 web1 sshd[2211]: Failed password for root from 198.51.100.7 port 40100 ssh2
+  Feb 16 14:01:09 web1 sshd[2215]: Failed password for invalid user admin from 203.0.113.45 port 51022 ssh2
+  2026-02-16T14:01:15.418230+01:00 web1 sshd[2219]: Failed password for invalid user oracle from 203.0.113.45 port 51030 ssh2
+  2026-02-16T14:01:21.002511+01:00 web1 sshd[2224]: Failed password for root from 198.51.100.7 port 40112 ssh2
+  2026-02-16T14:01:30.770114+01:00 web1 sshd[2230]: Failed password for invalid user test from 2001:db8::bad port 60122 ssh2
+  2026-02-16T14:01:44.113902+01:00 web1 sshd[2236]: Accepted publickey for exploit from 192.0.2.50 port 50514 ssh2
+  ```
+</details>
+
+```console
+$ grep "Failed password" auth.log | awk '{print $11}'
+198.51.100.7
+admin
+203.0.113.45
+40112
+2001:db8::bad
+```
+
+Le onzième champ dépend de deux choses : le format de date (`Feb 16 14:01:02` occupe trois
+champs, l'horodatage RFC 3339 qu'écrit rsyslog par défaut depuis Debian 12 un seul) et la
+présence des mots « invalid user ». Pour un compte existant avec l'ancien format, c'est
+l'adresse ; pour un compte inexistant, le nom d'utilisateur ; pour un compte existant avec le
+format RFC 3339, le **port**. Les deux décalages se compensent pour un compte inexistant avec le
+nouveau format : la bonne réponse y est obtenue par hasard. On extrait donc par motif, ce qui
+fonctionne aussi pour IPv6 :
+
+```console
+$ grep "Failed password" auth.log | grep -oP ' from \K[0-9A-Fa-f:.]+(?= port )' | sort | uniq -c | sort -rn
+      2 203.0.113.45
+      2 198.51.100.7
+      1 2001:db8::bad
+$ sed -nE 's/.*Failed password for (invalid user )?([^ ]+) from ([0-9A-Fa-f:.]+) port .*/\3 \2/p' auth.log
+198.51.100.7 root
+203.0.113.45 admin
+203.0.113.45 oracle
+198.51.100.7 root
+2001:db8::bad test
+```
+
+`grep -P` exige GNU grep ; la version `sed -E` est plus portable. Le fichier `/var/log/auth.log`
+n'existe que si rsyslog est installé, ce qui n'est plus le cas par défaut sur Debian depuis la
+version 12 ; sinon, `journalctl -u ssh` (Debian, Ubuntu) ou `-u sshd` (famille Red Hat). Pour
+**réagir** aux attaques par force brute, on utilise un outil maintenu (fail2ban, CrowdSec)
+plutôt qu'un script maison.
+
+### Piège 5 : une moyenne sur un champ qui n'existe pas
+
+```console
+$ awk '{s+=$NF; n++} END {print "Moyenne :", s/n}' access-combined.log
+Moyenne : 0
+```
+
+Dans le format `combined` par défaut de nginx, le dernier champ est la fin de l'agent
+utilisateur (`x86_64)"`), qu'`awk` convertit en 0, sans aucun avertissement. Il faut d'abord
+**ajouter** la durée au format de journal :
+
+```nginx
+# /etc/nginx/nginx.conf (bloc http)
+log_format avec_duree '$remote_addr - $remote_user [$time_local] "$request" '
+                      '$status $body_bytes_sent "$http_referer" '
+                      '"$http_user_agent" $request_time';
+access_log /var/log/nginx/access.log avec_duree;
+```
+
+`$request_time` est en **secondes**, avec une résolution à la milliseconde. Plutôt qu'une
+moyenne (chapitre 13), on calcule des centiles par route :
+
+```awk
+# centiles.awk — lit une valeur par ligne, déjà triée (sort -n)
+# méthode du rang le plus proche : rang = plafond(p × n)
+function rang(p,   r) { r = int(p * NR); if (r < p * NR) r++; return (r < 1 ? 1 : r) }
+{ v[NR] = $1 }
+END {
+    if (NR == 0) { print "aucune valeur"; exit 1 }
+    printf "n=%d  p50=%.3f  p95=%.3f  p99=%.3f  max=%.3f\n",
+           NR, v[rang(0.50)], v[rang(0.95)], v[rang(0.99)], v[NR]
+}
+```
+
+```console
+$ awk '{s+=$NF; n++} END {printf "Moyenne : %.3f s sur %d requêtes\n", s/n, n}' access.log
+Moyenne : 0.993 s sur 12 requêtes
+$ awk '$7 == "/commande" {print $NF}' access.log | sort -n | awk -f centiles.awk
+n=6  p50=0.410  p95=5.002  p99=5.002  max=5.002
+```
+
+La moyenne globale (près d'une seconde) ne décrit aucune requête réelle : les pages
+`/produits` répondent en moins de 0,1 s, les validations réussies en 0,4 s, et deux validations
+échouent au bout de 5 s.
+
+### Piège 6 : chercher des attaques en clair dans des URL encodées
+
+```console
+$ grep -ciE "union select|drop table|' or '1'='1" access.log
+0
+```
+
+Le journal contient pourtant deux tentatives d'injection SQL. Mais un journal d'accès enregistre
+l'URL **telle qu'elle a été envoyée**, donc encodée : `%20` ou `+` pour l'espace, `%27` pour
+l'apostrophe. Il faut décoder avant de chercher :
+
+```python
+#!/usr/bin/env python3
+"""Décode la requête (7e champ) de chaque ligne de journal d'accès, puis cherche des motifs."""
+import re
+import sys
+from urllib.parse import unquote_plus
+
+MOTIF = re.compile(r"union\s+select|drop\s+table|'\s*or\s*'1'\s*=\s*'1", re.I)
+for ligne in sys.stdin:
+    champs = ligne.split()
+    if len(champs) > 6:
+        url = unquote_plus(champs[6])          # %27 → ' ; %20 et + → espace
+        if MOTIF.search(url):
+            print(champs[0], url)
+```
+
+```console
+$ python3 decoder_url.py < access.log
+203.0.113.45 /produits?q=1' UNION SELECT login,mdp FROM comptes--
+203.0.113.45 /produits?q=1' union select null--
+```
+
+C'est une **illustration**, pas une protection : un attaquant dispose de dizaines de variantes
+(double encodage, commentaires SQL, casse). La détection et le blocage des attaques applicatives
+relèvent d'un pare-feu applicatif (ModSecurity ou Coraza avec le jeu de règles OWASP CRS) et de
+la chaîne de détection de sécurité (chapitre 15).
+
+### Piège 7 : netstat et IPv6
+
+`netstat` est obsolète (paquet `net-tools`, souvent absent) ; on utilise `ss`. Et couper
+l'adresse au premier `:` casse les adresses IPv6. Sur une sortie de `ss -Htn state established`
+(files de réception et d'émission, adresse locale, adresse distante) :
+
+```console
+$ cat ss-exemple.txt
+0      0      192.0.2.5:443     203.0.113.45:51234
+0      0      192.0.2.5:443     203.0.113.45:51236
+0      0      192.0.2.5:443     198.51.100.23:40110
+0      0      [2001:db8::5]:443 [2001:db8::17]:50001
+0      0      [2001:db8::5]:443 [2001:db8::17]:50002
+0      0      [::ffff:192.0.2.5]:443 [::ffff:203.0.113.45]:51300
+$ awk '{print $4}' ss-exemple.txt | cut -d: -f1 | sort | uniq -c
+      1 198.51.100.23
+      2 203.0.113.45
+      1 [
+      2 [2001
+$ awk '{a=$4; sub(/:[0-9]+$/, "", a); gsub(/^\[|\]$/, "", a); sub(/^::ffff:/, "", a); print a}' ss-exemple.txt \
+    | sort | uniq -c | sort -rn
+      3 203.0.113.45
+      2 2001:db8::17
+      1 198.51.100.23
+```
+
+On retire le **dernier** `:port`, les crochets, et le préfixe des adresses IPv4 vues à travers
+une socket IPv6 (`::ffff:`). Une adresse qui concentre les connexions est un indice (client
+défaillant, abus), pas un déni de service **distribué** : celui-ci se traite en amont, chez
+l'opérateur ou le fournisseur de réseau de diffusion. Si l'on bloque malgré tout une adresse,
+c'est avec nftables, ou avec `iptables -I` (insertion en tête) : `iptables -A` ajoute la règle
+**à la fin**, après d'éventuelles règles d'acceptation qui la rendent inopérante.
+
+<CommonError title="Croire un résultat parce que la commande n'a rien signalé">
+  Dans les sept pièges, la commande se termine normalement et affiche un nombre plausible. Avant
+  de fonder une décision (ou une alerte) sur une commande, on la vérifie sur un petit fichier
+  dont on connaît la bonne réponse, comme ceux de cette page.
+</CommonError>
+
+## Les limites de la ligne de commande
+
+Ces outils sont irremplaçables pour une réponse rapide sur un serveur. Ils deviennent inadaptés
+quand il faut croiser plusieurs serveurs, remonter plusieurs semaines, ou quand des collègues
+doivent refaire la même analyse : c'est le rôle de la plateforme centralisée
+([chapitre 15](/04-supervision-journalisation/15-centraliser-journaux-et-traces/01-pourquoi-et-architecture/)), et les
+recherches récurrentes se transforment en **métriques** et en **alertes** (page 3).
+
+Lire un journal, c'est aussi traiter des données personnelles : adresses IP, identifiants,
+parfois adresses électroniques. Copier des extraits dans un ticket, une messagerie ou un outil en
+ligne est un traitement à part entière ; on n'extrait que le nécessaire et on pseudonymise ce qui
+sort du périmètre d'exploitation (chapitre 14).
+
+<ExerciseBlock title="Vérifier ses acquis" difficulty={2}>
+  <Quiz
+    client:visible
+    contexte={`$ awk '{print $4}' web1.log web2.log | cut -d: -f1-3 | uniq -c | sort -rn | head -3`}
+    question="Cette commande doit donner les trois minutes les plus chargées sur deux serveurs. Que vaut le résultat ?"
+    options={[
+      { text: "Il est juste : cut -f1-3 découpe bien par minute.", correct: false },
+      { text: "Il est faux : les deux fichiers sont lus l'un après l'autre, et uniq -c compte séparément la même minute des deux serveurs.", correct: true },
+      { text: "Il est faux : sort -rn trie par ordre alphabétique.", correct: false },
+    ]}
+    explanation="uniq -c ne regroupe que des lignes consécutives. Il faut trier avant de compter : cut -d: -f1-3 | sort | uniq -c | sort -rn. Le tri alphabétique suffit ici, puisqu'on regroupe des valeurs identiques sans chercher l'ordre chronologique."
+  />
+  <SelectionMultiple
+    client:visible
+    question="Lesquelles de ces commandes peuvent donner un résultat faux sans aucun message d'erreur ?"
+    elements={[
+      { text: "jq 'select(.log.level==\"error\")' app.json", correct: true, pourquoi: "Sans guillemets, jq cherche le champ level de l'objet log : null partout, aucune ligne sélectionnée." },
+      { text: "awk '{s+=$NF} END {print s/NR}' access.log sur un format combined", correct: true, pourquoi: "Le dernier champ est la fin de l'agent utilisateur, converti en 0." },
+      { text: "grep ERROR app.log | tail -300 | wc -l", correct: true, pourquoi: "Aucune fenêtre de temps : le nombre ne dit rien de la situation actuelle." },
+      { text: "journalctl -u boutique.service -p err --since \"5 min ago\" -o cat | wc -l", correct: false, pourquoi: "Filtre par champ (unité, priorité) et par heure : c'est la forme robuste." },
+    ]}
+    explanation="Le point commun des erreurs : la commande se termine normalement. Seul un essai sur un fichier dont on connaît la réponse les révèle."
+  />
+</ExerciseBlock>

@@ -1,0 +1,169 @@
+---
+title: PromQL essentiel
+description: rate() et les remises à zéro, sum by et le taux d'erreur, histogram_quantile() et sum by (le), et quelques fonctions utiles pour l'exploitation.
+sidebar:
+  order: 4
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import SimulateurCompteurs from '@/components/interactive/SimulateurCompteurs';
+import ExplorateurHistogramme from '@/components/interactive/ExplorateurHistogramme';
+
+PromQL est le langage de requête de Prometheus. Il sert aux graphiques de Grafana, aux règles
+d'alerte ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/)) et aux
+analyses ponctuelles. Quelques fonctions couvrent l'essentiel des besoins.
+
+Les exemples portent sur deux serveurs : `web1` sert 10 requêtes/s réussies et 0,1 en erreur ;
+`web2` sert 20 requêtes/s réussies et 0,9 en erreur, et **redémarre** au milieu de la
+période, ce qui remet ses compteurs à zéro.
+
+## `rate()` : du compteur au débit
+
+Un compteur brut (`15342`) ne dit rien : c'est sa **vitesse d'augmentation** qui intéresse.
+`rate(compteur[5m])` calcule le nombre moyen d'événements **par seconde** sur les 5 dernières
+minutes et gère les remises à zéro dues aux redémarrages. `increase(compteur[1h])` donne le
+nombre d'événements sur la fenêtre.
+
+```promql
+sum by (code) (rate(http_requests_total{job="boutique"}[5m]))
+```
+
+```text
+{code="200"}  30
+{code="500"}  1
+```
+
+Le redémarrage de `web2` n'a pas faussé le résultat (10 + 20 = 30 requêtes/s) : `rate()` a
+détecté la baisse du compteur et l'a interprétée comme une remise à zéro.
+
+<KeyConcept title="Toujours rate(), puis sum()">
+  La somme de compteurs de plusieurs serveurs **n'est plus un compteur** : le redémarrage d'un
+  seul serveur la fait baisser, et `rate()` prend cette baisse pour une remise à zéro de
+  l'ensemble. On calcule le débit **par série**, puis on additionne.
+</KeyConcept>
+
+Dans le simulateur, `web2` redémarre à 150 s. Calculé par serveur, le débit total vaut
+27,78 requêtes/s : seul l'intervalle du redémarrage est perdu. Calculé sur la somme, il vaut
+35,93 requêtes/s, alors que le vrai débit est de 30.
+
+<SimulateurCompteurs client:visible />
+
+Deux autres règles d'usage :
+
+- la fenêtre doit contenir **plusieurs** relevés : au moins quatre fois l'intervalle de
+  collecte (pour 30 s, `[2m]` au minimum, `[5m]` en pratique) ;
+- `irate()` n'utilise que les deux derniers relevés : utile pour voir un pic sur un
+  graphique, à éviter dans les alertes.
+
+<TeacherNote title="Ce que fait vraiment Prometheus">
+  <p>
+    Le simulateur applique le principe de <code>rate()</code> sans l'extrapolation aux bords
+    de la fenêtre que fait Prometheus. Un essai avec <code>promtool test rules</code> sur des
+    séries semblables donne 28 requêtes/s pour <code>sum(rate(...))</code> et 40,33 pour
+    <code>rate(sum(...)[5m:30s])</code> : les valeurs diffèrent un peu, le sens de l'écart est
+    le même.
+  </p>
+</TeacherNote>
+
+## `sum by` et le taux d'erreur
+
+`sum by (étiquettes)` additionne les séries en ne gardant que les étiquettes citées ;
+`sum without (étiquettes)` fait l'inverse. `avg`, `max`, `min`, `count`, `topk` suivent la
+même syntaxe. Le **taux d'erreur** est un rapport de deux sommes :
+
+```promql
+sum(rate(http_requests_total{job="boutique",code=~"5.."}[5m]))
+  /
+sum(rate(http_requests_total{job="boutique"}[5m]))
+```
+
+```text
+{}  0.03225806451612903
+```
+
+Soit 1 erreur par seconde sur 31 requêtes par seconde : 3,2 %. Le sélecteur `code=~"5.."` est
+une expression régulière (codes 500 à 599). Ce rapport est un SLI « part des requêtes en
+erreur ».
+
+## `histogram_quantile()` et `sum by (le)`
+
+Pour le 95ᵉ centile de la durée **de l'ensemble du service**, on additionne les histogrammes
+des serveurs tranche par tranche, en gardant l'étiquette `le` qui identifie la tranche :
+
+```promql
+histogram_quantile(0.95,
+  sum by (le) (rate(http_request_duration_seconds_bucket{job="boutique"}[5m])))
+```
+
+Dans l'exemple du livre, le résultat est 1,61 s. Les erreurs courantes :
+
+| Requête | Résultat | Problème |
+|---|---|---|
+| `histogram_quantile(0.95, rate(…_bucket[5m]))` | `web1` : 0,338 ; `web2` : 1,734 | Un centile **par serveur** : utile pour comparer les serveurs, pas pour juger le service |
+| `avg(histogram_quantile(0.95, rate(…_bucket[5m])))` | 1,036 | Moyenne de centiles : sans signification statistique, ici très optimiste |
+| `histogram_quantile(0.95, sum(rate(…_bucket[5m])))` | **aucun résultat** | `sum` sans `by (le)` a supprimé l'étiquette `le` : résultat vide, sans message d'erreur |
+
+Pour garder une dimension, on l'ajoute à côté de `le` : `sum by (le, route) (…)` donne un p95
+par route.
+
+L'explorateur applique l'algorithme de `histogram_quantile()` : rang visé = q × total,
+interpolation linéaire dans la tranche qui contient ce rang (la première tranche part de 0),
+et borne de la dernière tranche finie si le rang tombe dans `+Inf`. Comparez les deux routes
+de l'exercice, puis ajoutez à `/commande` une tranche `2,5` avec un effectif cumulé de 9,6 :
+le p95 devient lisible (environ 2,43 s).
+
+<ExplorateurHistogramme client:visible />
+
+<CommonError title="Croire un centile qui vaut exactement une borne">
+  Un p95 égal à la borne de la dernière tranche finie (1, 2,5, 10…) signifie souvent « au-delà,
+  on ne sait pas de combien ». Il faut des tranches au-delà du seuil du SLO.
+</CommonError>
+
+## Quelques fonctions de plus
+
+| Besoin | Requête | Remarque |
+|---|---|---|
+| Cibles injoignables | `up == 0` | La comparaison **filtre** : seules les séries qui vérifient la condition restent |
+| Prévoir un remplissage | `predict_linear(node_filesystem_avail_bytes[6h], 24*3600) < 0` | Régression linéaire sur 6 h, projetée à 24 h : « sera plein demain » |
+| Valeur maximale sur une période | `max_over_time(commandes_en_attente[1h])` | Pour les jauges |
+| Métrique absente | `absent(test_restauration_horodatage)` | Renvoie 1 si **aucune** série n'existe : un exportateur ou un script a disparu |
+| Âge d'une donnée | `time() - sauvegarde_derniere_execution_secondes` | En secondes |
+| Métriques les plus coûteuses | `topk(10, count by (__name__) ({__name__=~".+"}))` | Nombre de séries par métrique, pour traquer la cardinalité |
+
+## Vérifier sa compréhension
+
+<ExerciseBlock title="Écrire les bonnes requêtes" difficulty={2}>
+  <Quiz
+    client:visible
+    question="Quelle requête donne le débit total de la boutique, en requêtes par seconde ?"
+    options={[
+      { text: "rate(sum(http_requests_total{job=\"boutique\"})[5m:])", correct: false },
+      { text: "sum(rate(http_requests_total{job=\"boutique\"}[5m]))", correct: true },
+      { text: "sum(http_requests_total{job=\"boutique\"})", correct: false },
+    ]}
+    explanation="Débit par série, puis somme. La somme des compteurs n'est plus un compteur, et un compteur brut ne se lit jamais tel quel."
+  />
+  <Quiz
+    client:visible
+    question="histogram_quantile(0.95, sum(rate(d_bucket[5m]))) ne renvoie rien. Pourquoi ?"
+    options={[
+      { text: "Il n'y a pas eu de requêtes.", correct: false },
+      { text: "sum sans by (le) a supprimé l'étiquette le : la fonction ne sait plus quelle tranche est laquelle.", correct: true },
+      { text: "La fenêtre de 5 minutes est trop courte.", correct: false },
+    ]}
+    explanation="Il faut sum by (le) (…), ou sum by (le, route) (…) pour garder une dimension."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Le service reçoit 31 requêtes/s, dont 1 en erreur. Quel taux d'erreur, en % (une décimale) ?"
+    attendu={3.2}
+    tolerance={0.05}
+    unite="%"
+    solution="1 ÷ 31 = 0,0323, soit 3,2 %."
+  />
+</ExerciseBlock>

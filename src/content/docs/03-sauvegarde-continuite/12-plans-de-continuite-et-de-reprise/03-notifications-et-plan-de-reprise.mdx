@@ -1,0 +1,130 @@
+---
+title: Notifications obligatoires et plan de reprise
+description: Qui prévenir et dans quel délai après un sinistre, puis un extrait de plan de reprise informatique, heure par heure.
+sidebar:
+  order: 3
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+## Les notifications obligatoires
+
+| Destinataire | Quand | Texte | Délai |
+|---|---|---|---|
+| **CNIL** | Violation de données personnelles, sauf si elle est peu susceptible d'engendrer un risque pour les personnes | RGPD, art. 33 | 72 heures après en avoir pris connaissance |
+| **Personnes concernées** | Violation présentant un risque **élevé** | RGPD, art. 34 | Dans les meilleurs délais |
+| **ANSSI (CSIRT)** | Incident important, pour les entités soumises à NIS 2 | Directive NIS 2, art. 23, et loi de transposition | Alerte précoce sous 24 heures, notification sous 72 heures, rapport final sous un mois |
+| **Autorité financière** (ACPR, AMF en France) | Incident majeur lié aux TIC, pour les entités soumises à DORA | DORA, art. 19, et règlement délégué (UE) 2025/301 | Notification initiale sous 4 heures après la classification de l'incident comme majeur (au plus tard 24 heures après sa détection), rapport intermédiaire sous 72 heures, rapport final sous un mois |
+| **Police ou gendarmerie** | Pour être indemnisé d'une cyberattaque par une assurance (assurés professionnels) | Code des assurances, art. L. 12-10-1 | Plainte sous 72 heures |
+| **Clients, partenaires** | Selon les contrats | Contrats | Selon les contrats |
+
+En France, la loi de transposition de NIS 2 était encore en discussion au Parlement en
+décembre 2026 : les délais ci-dessus sont ceux de la directive. Vérifiez le texte en vigueur.
+
+Le plan doit indiquer, pour chacune, **qui** décide de notifier, **qui** rédige et **où** se
+trouvent les formulaires : à la 70e heure d'une crise, personne n'a le temps de les chercher.
+
+<ExerciseBlock title="Qui prévenir ?" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    question="Une mutuelle d'assurance (soumise à DORA) subit un rançongiciel qui chiffre ses serveurs ; l'attaquant a copié des dossiers d'adhérents avant de chiffrer. Qui doit-elle prévenir ?"
+    elements={[
+      { text: "L'ACPR, si l'incident est classé majeur au sens de DORA", correct: true, pourquoi: "Les entreprises d'assurance sont soumises à DORA ; un chiffrement des serveurs a toutes les chances d'être classé majeur." },
+      { text: "La CNIL, dans les 72 heures", correct: true, pourquoi: "Des données personnelles ont été copiées : c'est une violation, avec un risque pour les personnes." },
+      { text: "Les adhérents concernés", correct: true, pourquoi: "Des dossiers d'assurance peuvent contenir des données de santé : le risque est probablement élevé." },
+      { text: "La police ou la gendarmerie, par une plainte sous 72 heures", correct: true, pourquoi: "C'est la condition pour être indemnisé par son assurance cyber, et c'est utile à l'enquête." },
+      { text: "Personne tant que l'investigation n'est pas terminée", correct: false, pourquoi: "Les délais courent pendant l'investigation : on notifie ce que l'on sait, puis on complète." },
+    ]}
+    explanation="Un même incident déclenche plusieurs notifications, chacune avec son délai et son point de départ. Le plan prépare les modèles et désigne qui les envoie."
+  />
+</ExerciseBlock>
+
+<CommonError title="Attendre d'avoir tout compris pour notifier">
+  Les textes prévoient des notifications **par étapes** : une notification initiale avec ce que
+  l'on sait, puis des compléments. Attendre la fin de l'investigation fait presque toujours
+  dépasser les délais, ce qui est en soi un manquement.
+</CommonError>
+
+## Extrait d'un plan de reprise informatique
+
+**Système** : application de gestion des sinistres. **Objectifs** (analyse d'impact de la page
+1) : RTO 8 h, RPO 1 h.
+
+**Dispositif** :
+
+| Élément | Site principal | Site de secours (200 km) |
+|---|---|---|
+| Base PostgreSQL (500 Go) | Serveur principal ; journaux archivés en continu | Réplique asynchrone (retard surveillé, alerte au-delà de 5 min) ; sauvegarde de base chaque nuit et journaux archivés sur stockage **immuable** 35 jours |
+| Fichiers (pièces des dossiers, 2 To) | Serveur de fichiers | Sauvegarde dédoublonnée **chaque heure** vers un dépôt sur le site de secours, copie quotidienne immuable |
+| Serveurs d'application | 3 machines virtuelles | Décrits en code, recréés à la demande ; images prêtes |
+| Accès | Répartiteur de charge, nom `sinistres.exemple.fr` (TTL abaissé à 300 s) | Répartiteur prêt ; bascule par changement d'enregistrement DNS |
+
+**RPO réels** : base, quelques minutes (retard de la réplique) ; fichiers, 1 heure plus la durée
+de la sauvegarde. Pour une corruption ou un rançongiciel : restauration à un instant donné
+depuis la copie immuable (chapitre 9).
+
+### Scénario A : perte du site principal (incendie, panne prolongée)
+
+| Heure | Étape | Contrôle |
+|---|---|---|
+| H+0 | Détection, alerte de l'astreinte | |
+| H+0:30 | Cellule de crise : décision de basculer (DSI ; suppléant nommé) | Décision horodatée dans la main courante |
+| H+1:00 | Vérifier que le site principal n'écrit plus (isolement), puis promouvoir la réplique (`SELECT pg_promote();`) | Retard de la réplique au moment de la perte noté : c'est le RPO réel |
+| H+1:30 | Recréer les serveurs d'application sur le site de secours | Services démarrés, journaux sans erreur |
+| H+2:00 | Restaurer les fichiers depuis le dépôt local du site de secours (2 To à environ 250 Mo/s : un peu plus de 2 h) | Comptage et contrôle d'échantillons |
+| H+4:30 | Tests techniques, puis tests par deux gestionnaires | Parcours : rechercher un dossier, déclarer un sinistre, joindre une pièce |
+| H+5:30 | Bascule DNS ; communication interne et clients | Résolution vérifiée depuis plusieurs réseaux |
+| H+6:00 | Surveillance renforcée ; point de situation | Marge de 2 h sur le RTO |
+
+<KeyConcept title="Isoler avant de promouvoir">
+  Si l'ancien serveur principal redémarre et accepte encore des écritures pendant que la
+  réplique est promue, on obtient un *split-brain*. La procédure commence par s'assurer que
+  l'ancien principal est arrêté ou coupé du réseau.
+</KeyConcept>
+
+### Scénario B : rançongiciel
+
+RTO visé : **72 heures**, validé par la direction. Isolement, investigation avec le prestataire
+de réponse à incident, reconstruction de l'annuaire, restauration de la base à un instant
+antérieur à l'intrusion depuis la copie immuable, contrôles de sécurité avant reconnexion.
+Procédure détaillée en annexe.
+
+**Retour à la normale** : reconstruire le site principal, y recréer une réplique depuis le site
+de secours, attendre la synchronisation, puis basculer dans une fenêtre planifiée, comme un
+changement normal (chapitre 7 du livre).
+
+<ExerciseBlock title="À vous" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Combien d'heures faut-il pour restaurer les 2 To de fichiers à 250 Mo/s ? Une décimale."
+    attendu={2.2}
+    tolerance={0.05}
+    unite="h"
+    indice="2 To = 2 000 000 Mo."
+    solution="2 000 000 ÷ 250 = 8 000 s, soit 2,2 h (2 h 13 min) : « un peu plus de 2 h », de H+2:00 à H+4:15 environ. Le plan prévoit les tests à H+4:30."
+  />
+  <Quiz
+    client:visible
+    question="Pourquoi le TTL de l'enregistrement DNS a-t-il été abaissé à 300 secondes à l'avance ?"
+    options={[
+      { text: "Pour accélérer la résolution des noms en temps normal.", correct: false },
+      { text: "Pour que, lors de la bascule, les résolveurs abandonnent l'ancienne adresse en 5 minutes au plus, au lieu de la garder en cache pendant des heures.", correct: true },
+      { text: "Pour se protéger d'une attaque sur le DNS.", correct: false },
+    ]}
+    explanation="Un résolveur garde une réponse pendant la durée du TTL. Avec un TTL d'une journée, certains utilisateurs continueraient d'aller vers le site sinistré jusqu'au lendemain. Le TTL se baisse avant le sinistre, puisqu'on ne peut pas raccourcir après coup ce que les caches ont déjà enregistré."
+  />
+</ExerciseBlock>
+
+<TeacherNote title="Points d'attention">
+  <p>
+    Faire repérer dans le scénario A ce qui relève de l'humain (décision, tests par les
+    gestionnaires, communication) : un tiers du temps environ. Les exercices de la page
+    suivante servent à mesurer ces durées.
+  </p>
+</TeacherNote>

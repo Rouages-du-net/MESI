@@ -16,10 +16,31 @@ const sidebar = [
   { label: 'Accueil', link: '/' },
   { label: 'Plan du cours', link: '/plan/' },
   {
+    label: 'III. Sauvegarde et continuité',
+    items: [
+      { slug: '03-sauvegarde-continuite' },
+      chapitre('03-sauvegarde-continuite/09-strategies-de-sauvegarde', '9. Stratégies de sauvegarde'),
+      chapitre('03-sauvegarde-continuite/10-objectifs-de-reprise', '10. Objectifs de reprise : RPO et RTO'),
+      chapitre('03-sauvegarde-continuite/11-tests-de-restauration', '11. Tests de restauration'),
+      chapitre('03-sauvegarde-continuite/12-plans-de-continuite-et-de-reprise', '12. Plans de continuité et de reprise'),
+    ],
+  },
+  {
+    label: 'IV. Supervision et journalisation',
+    items: [
+      { slug: '04-supervision-journalisation' },
+      chapitre('04-supervision-journalisation/13-superviser', '13. Superviser : principes et métriques'),
+      chapitre('04-supervision-journalisation/14-journalisation', '14. Journalisation : principes et cadre'),
+      chapitre('04-supervision-journalisation/15-centraliser-journaux-et-traces', '15. Centraliser les journaux et les traces'),
+      chapitre('04-supervision-journalisation/16-analyser-alerter-detecter', '16. Analyser, alerter, détecter'),
+    ],
+  },
+  {
     label: 'VI. Disponibilité et résilience',
     items: [
       { slug: '06-disponibilite-resilience' },
       chapitre('06-disponibilite-resilience/21-architectures-haute-disponibilite', '21. Architectures haute disponibilité'),
+      chapitre('06-disponibilite-resilience/22-redondance-et-bascule', '22. Redondance et bascule'),
       chapitre('06-disponibilite-resilience/23-tests-de-resilience', '23. Tests de résilience'),
       chapitre('06-disponibilite-resilience/24-mesurer-la-disponibilite', '24. Mesurer la disponibilité'),
     ],

@@ -1,0 +1,99 @@
+---
+title: "Exercice : la stratégie d'un cabinet de 20 personnes"
+description: Analyser une sauvegarde sur disque USB, proposer une stratégie 3-2-1-1-0 et une rétention compatible avec les obligations comptables.
+sidebar:
+  order: 5
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+**Situation** : un cabinet d'expertise comptable de 20 salariés. Un serveur de fichiers
+(800 Go, environ 2 Go modifiés par jour), un logiciel de production comptable sur une base de
+données (40 Go), une messagerie en ligne. Aujourd'hui, une copie hebdomadaire sur un disque
+USB laissé branché au serveur.
+
+## 1. Les menaces non couvertes
+
+<ExerciseBlock title="Diagnostic" difficulty={1}>
+  <SelectionMultiple
+    client:visible
+    question="Contre quoi la situation actuelle ne protège-t-elle pas ?"
+    elements={[
+      { text: "Un rançongiciel", correct: true, pourquoi: "Le disque branché est vu comme un disque local : il est chiffré en même temps que le serveur." },
+      { text: "Un incendie ou un vol dans les bureaux", correct: true, pourquoi: "Le disque est à côté du serveur : il disparaît avec lui." },
+      { text: "Une erreur de saisie découverte le lendemain", correct: true, pourquoi: "La copie est hebdomadaire : jusqu'à une semaine de travail perdue." },
+      { text: "Une base de données incohérente", correct: true, pourquoi: "Une copie de fichiers de la base pendant qu'elle écrit est probablement inutilisable." },
+      { text: "La perte de messages dans la messagerie en ligne", correct: true, pourquoi: "Rien n'est sauvegardé : le cabinet dépend de la corbeille du fournisseur." },
+      { text: "La panne du disque USB lui-même", correct: false, pourquoi: "C'est la seule menace sans conséquence immédiate : la production reste intacte, et l'on rachète un disque. Encore faut-il s'apercevoir de la panne." },
+    ]}
+    explanation="Le dispositif actuel protège à peine contre la panne d'un disque du serveur, et seulement si la copie de la semaine est lisible : ce n'est pas vérifié."
+  />
+</ExerciseBlock>
+
+## 2. Une stratégie 3-2-1-1-0
+
+Rédigez votre proposition avant d'ouvrir le corrigé, puis testez-la dans le
+[vérificateur de la règle](/03-sauvegarde-continuite/09-strategies-de-sauvegarde/03-regle-3-2-1-et-rancongiciels/).
+
+<details>
+  <summary>Corrigé proposé</summary>
+
+  - sauvegarde **quotidienne**, chiffrée et dédoublonnée, sur un NAS dédié (copie 2), avec un
+    **export cohérent** de la base de données avant la sauvegarde ;
+  - copie **hors site** chaque nuit vers un stockage objet avec **verrouillage** en mode
+    conformité pendant 30 jours (copie 3, hors site et immuable) ;
+  - sauvegarde de la **messagerie en ligne** par un outil dédié ;
+  - comptes d'administration du NAS et du stockage objet séparés de l'annuaire, avec
+    authentification multifacteur ;
+  - **contrôle automatique** après chaque sauvegarde et **restauration de test** mensuelle
+    (chapitre 11).
+</details>
+
+<ExerciseBlock title="Dimensionner" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="La première copie complète vers le stockage objet passe par la fibre du cabinet, dont l'envoi est limité à 100 Mbit/s. Avec 80 % de débit utile, combien d'heures faut-il pour envoyer 840 Go (fichiers et base) ? Arrondissez à l'heure."
+    attendu={23}
+    tolerance={0.6}
+    unite="h"
+    indice="100 Mbit/s = 12,5 Mo/s ; 80 % utiles = 10 Mo/s ; 840 Go = 840 000 Mo."
+    solution="840 000 Mo ÷ 10 Mo/s = 84 000 s, soit 23,3 h. La première copie prend un jour entier ; les suivantes n'envoient que les changements (environ 2 Go, 3 à 4 minutes). Certains fournisseurs proposent l'envoi d'un disque pour la première copie."
+  />
+  <Quiz
+    client:visible
+    question="Le NAS de sauvegarde est installé dans le même local que le serveur. Est-ce un problème ?"
+    options={[
+      { text: "Oui : il faut l'installer dans un autre bâtiment, sinon la règle n'est pas respectée.", correct: false },
+      { text: "Non : sa fonction est la restauration rapide ; la protection contre le sinistre de site est assurée par la copie hors site.", correct: true },
+    ]}
+    explanation="Chaque copie a un rôle. La copie locale permet de restaurer vite, sans dépendre de la fibre (restaurer 840 Go à 10 Mo/s prendrait aussi un jour). La copie hors site immuable couvre l'incendie et le rançongiciel. L'éloigner dans une autre pièce, si c'est possible, ne coûte rien et protège d'un dégât des eaux localisé."
+  />
+</ExerciseBlock>
+
+## 3. La rétention
+
+<ExerciseBlock title="Rétention et obligations comptables" difficulty={2}>
+  <Quiz
+    client:visible
+    question="Les documents comptables doivent être conservés dix ans. Quelle rétention pour les sauvegardes ?"
+    options={[
+      { text: "Dix ans de sauvegardes mensuelles, pour couvrir l'obligation.", correct: false },
+      { text: "Une rétention de type GFS sur un an environ ; la conservation sur dix ans relève d'un archivage dédié.", correct: true },
+      { text: "Sept jours suffisent, puisque le logiciel comptable garde l'historique.", correct: false },
+    ]}
+    explanation="Des sauvegardes de dix ans gardent aussi toutes les données personnelles de dix ans (RGPD), et rien ne garantit qu'on saura les relire. La conservation légale relève de l'archivage : fonctions d'archivage du logiciel comptable, coffre-fort numérique, ou export annuel conservé et vérifié. Les sauvegardes, elles, suivent une politique du type 7 quotidiennes, 4 hebdomadaires et 13 mensuelles."
+  />
+</ExerciseBlock>
+
+<TeacherNote title="Animation">
+  <p>
+    En groupes de trois ou quatre : 10 minutes de diagnostic, 15 minutes pour la stratégie,
+    puis chaque groupe présente sa proposition, que la classe passe au vérificateur. Faire
+    chiffrer le coût mensuel (NAS amorti sur cinq ans, stockage objet au Go) : la sauvegarde
+    correcte d'un cabinet coûte moins qu'une journée de travail perdue.
+  </p>
+</TeacherNote>

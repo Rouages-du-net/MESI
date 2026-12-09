@@ -1,0 +1,272 @@
+---
+title: journald, journalctl et rsyslog
+description: Le journal de systemd, son interrogation, les fichiers texte de rsyslog et le transfert fiable et chiffré vers un collecteur.
+sidebar:
+  order: 2
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Sur les distributions qui utilisent systemd (Debian, Ubuntu, la famille Red Hat, SUSE…), le
+premier collecteur de journaux de la machine est **journald** (`systemd-journald`). Il reçoit les
+messages du noyau, la sortie standard et la sortie d'erreur de chaque service, les messages
+envoyés à l'interface syslog locale (`/dev/log`) et ceux des programmes qui utilisent son
+interface native. Il les enregistre dans un format binaire indexé, avec des métadonnées que le
+programme ne peut pas falsifier : unité systemd, identifiant du processus, utilisateur, machine.
+
+<Diagramme
+  titre="journald reçoit tout, rsyslog écrit les fichiers texte et transfère au collecteur central"
+  code={`flowchart LR
+    K[Noyau] --> J[journald]
+    S[Services systemd<br/>stdout / stderr] --> J
+    L[Programmes<br/>syslog local /dev/log] --> J
+    J --> JF[(Journal binaire<br/>/var/log/journal)]
+    J -->|transfert local| R[rsyslog]
+    R --> F[(Fichiers texte<br/>/var/log/syslog<br/>/var/log/auth.log)]
+    R -->|TCP + TLS| C[Collecteur central<br/>chapitre 15]`}
+/>
+
+## Conserver le journal au redémarrage
+
+Le stockage dépend de l'option `Storage=` de `journald.conf(5)` : avec la valeur par défaut
+`auto`, le journal est conservé sur disque si le répertoire `/var/log/journal` existe, et
+seulement en mémoire (perdu au redémarrage) sinon. On le fixe explicitement dans un fichier
+complémentaire, sans modifier celui de la distribution :
+
+```ini
+# /etc/systemd/journald.conf.d/50-exploitation.conf
+[Journal]
+# Conserver le journal sur disque, même si /var/log/journal n'existait pas
+Storage=persistent
+# Place maximale occupée par le journal sur disque
+SystemMaxUse=2G
+# Durée maximale de conservation locale (la conservation longue se fait au collecteur central)
+MaxRetentionSec=1month
+```
+
+La modification prend effet après `systemctl restart systemd-journald`. Les deux limites sont
+des garde-fous **locaux** : la durée de conservation réglementaire
+([page 5](/04-supervision-journalisation/14-journalisation/05-cadre-et-protection/)) s'applique
+au stockage central, pas à chaque serveur.
+
+## Interroger le journal avec journalctl
+
+Sorties obtenues sur une machine de test (`vm`) après l'envoi de quelques messages avec
+`systemd-cat` :
+
+```bash
+$ journalctl -t commandes -p warning --no-pager
+Dec 07 11:45:56 vm commandes[5062]: Commande 42 refusée : stock insuffisant
+Dec 07 11:46:03 vm commandes[5337]: Temps de réponse de la base élevé : 2,4 s
+```
+
+L'option `-p warning` affiche la sévérité demandée **et toutes les plus graves** (codes 0 à 4) :
+le message de niveau `err` apparaît donc aussi. Pour une plage précise : `-p err..warning`.
+
+Par défaut, l'heure affichée est l'heure locale, sans année ni fuseau. Pour comparer avec
+d'autres machines, on demande le format ISO et l'heure universelle :
+
+```bash
+$ journalctl -t commandes -o short-iso --utc --no-pager
+2026-12-07T11:45:56+00:00 vm commandes[5062]: Commande 42 refusée : stock insuffisant
+2026-12-07T11:45:57+00:00 vm commandes[5063]: Commande 43 acceptée
+2026-12-07T11:46:03+00:00 vm commandes[5337]: Temps de réponse de la base élevé : 2,4 s
+```
+
+Le format `json` (ou `json-pretty`) montre tous les champs, dont la priorité numérique et
+l'horodatage en microsecondes depuis 1970 (extrait ; `1796643956996559` µs correspond bien au
+7 décembre 2026 à 11:45:56,996 UTC) :
+
+```bash
+$ journalctl --since "10 min ago" -p err -o json-pretty --no-pager
+	"PRIORITY" : "3",
+	"MESSAGE" : "Commande 42 refusée : stock insuffisant",
+	"_HOSTNAME" : "vm",
+	"__REALTIME_TIMESTAMP" : "1796643956996559",
+	"SYSLOG_IDENTIFIER" : "commandes"
+```
+
+| Besoin | Commande |
+|---|---|
+| Journaux d'un service | `journalctl -u nginx.service` |
+| Depuis le dernier démarrage | `journalctl -b` (démarrage précédent : `-b -1`) |
+| Messages du noyau | `journalctl -k` |
+| Une période | `journalctl --since "2026-12-07 10:00" --until "2026-12-07 10:30"` |
+| Suivre en continu | `journalctl -f -u nginx.service` |
+| Par priorité | `journalctl -p err` |
+| Par champ | `journalctl _UID=1001`, `journalctl SYSLOG_IDENTIFIER=sshd` |
+| Sortie pour un script | `journalctl -o json --no-pager` |
+| Place occupée | `journalctl --disk-usage` |
+| Libérer de la place | `journalctl --vacuum-size=500M` ou `--vacuum-time=2weeks` |
+
+<CommonError title="Compter les erreurs sur les 200 dernières lignes">
+  On filtre **par période** avec `--since`, pas par nombre de lignes : sans quoi on compte des
+  erreurs vieilles de plusieurs jours. L'analyse en ligne de commande (compter, extraire, traiter
+  le JSON avec `jq`) est au
+  [chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/).
+</CommonError>
+
+<Quiz
+  client:visible
+  question="Vous lancez journalctl -p warning. Quelles sévérités s'affichent ?"
+  options={[
+    { text: "Seulement warning (code 4).", correct: false },
+    { text: "warning et toutes les plus graves : emerg, alert, crit, err, warning (codes 0 à 4).", correct: true },
+    { text: "warning et toutes les moins graves : notice, info, debug.", correct: false },
+  ]}
+  explanation="Une sévérité seule désigne ce niveau et les plus graves, dans journalctl comme dans un sélecteur rsyslog. Pour un seul niveau ou une plage : -p warning..warning, -p err..warning."
+/>
+
+## rsyslog : fichiers texte et transfert
+
+**rsyslog** est le démon syslog le plus répandu sous Linux (syslog-ng en est une alternative
+courante). Il reçoit les messages de journald, les trie selon des règles, les écrit dans des
+fichiers texte et, surtout, les **transfère** vers un collecteur central.
+
+| Contenu | Debian, Ubuntu | Famille Red Hat (RHEL, Rocky, Alma, Fedora) |
+|---|---|---|
+| Messages généraux | `/var/log/syslog` | `/var/log/messages` |
+| Authentification, sudo, SSH | `/var/log/auth.log` | `/var/log/secure` |
+| Noyau | `/var/log/kern.log` | dans `/var/log/messages` |
+| Tâches planifiées | dans `/var/log/syslog` | `/var/log/cron` |
+
+<CommonError title="Lire /var/log/auth.log sur une Debian 12 neuve">
+  **Debian 12 n'installe plus rsyslog par défaut** (notes de publication de Debian 12,
+  chapitre 5) : sur une installation neuve, `/var/log/syslog` et `/var/log/auth.log` n'existent
+  pas, et `journalctl` est le moyen normal de lire les journaux. Un script qui lit
+  `/var/log/auth.log` échoue donc silencieusement sur ces machines. Vérifiez ce qui est installé
+  plutôt que de supposer.
+</CommonError>
+
+La **liaison entre journald et rsyslog varie** : selon la distribution, rsyslog lit directement
+le journal (module `imjournal`, famille Red Hat) ou reçoit une copie des messages par une socket
+locale (module `imuxsock`, avec l'option `ForwardToSyslog=` de journald). Pour savoir ce qu'il en
+est : `grep -r "imjournal\|imuxsock" /etc/rsyslog.conf /etc/rsyslog.d/` et
+`systemd-analyze cat-config systemd/journald.conf`.
+
+### Les règles de tri
+
+Une règle associe un **sélecteur** (`facility.sévérité`) à une **action**. Extrait du fichier par
+défaut d'Ubuntu 24.04 :
+
+```
+auth,authpriv.*                 /var/log/auth.log
+*.*;auth,authpriv.none          -/var/log/syslog
+kern.*                          -/var/log/kern.log
+```
+
+`auth,authpriv.*` désigne toutes les sévérités de ces deux origines ; `auth,authpriv.none` les
+exclut. Une sévérité seule (`local0.warning`) sélectionne ce niveau **et les plus graves**. Le
+tiret devant le chemin demande de ne pas forcer l'écriture sur disque à chaque message.
+
+### Transférer de façon fiable et chiffrée
+
+C'est l'usage le plus important de rsyslog : un journal resté sur la machine compromise peut
+être effacé par l'attaquant. La configuration suivante envoie **tous** les messages à
+`journaux.exemple.fr`, en TCP chiffré par TLS, avec authentification mutuelle par certificats et
+une file d'attente sur disque. Elle nécessite le paquet `rsyslog-gnutls`.
+
+```
+# /etc/rsyslog.d/90-transfert.conf — sur chaque serveur émetteur
+global(
+  DefaultNetstreamDriverCAFile="/etc/rsyslog-tls/ca.pem"
+  DefaultNetstreamDriverCertFile="/etc/rsyslog-tls/client.pem"
+  DefaultNetstreamDriverKeyFile="/etc/rsyslog-tls/client.key"
+)
+
+action(
+  type="omfwd" target="journaux.exemple.fr" port="6514" protocol="tcp"
+  StreamDriver="gtls" StreamDriverMode="1"
+  StreamDriverAuthMode="x509/name"
+  StreamDriverPermittedPeers="journaux.exemple.fr"
+  template="RSYSLOG_SyslogProtocol23Format"
+  queue.type="LinkedList" queue.filename="transfert"
+  queue.maxDiskSpace="1g" queue.saveOnShutdown="on"
+  action.resumeRetryCount="-1"
+)
+```
+
+| Paramètre | Rôle |
+|---|---|
+| `StreamDriver="gtls"`, `StreamDriverMode="1"` | Chiffrement TLS obligatoire |
+| `StreamDriverAuthMode="x509/name"` et `PermittedPeers` | Vérifie que le certificat du collecteur porte bien ce nom : sans cela, on chiffre, mais on peut parler à un imposteur |
+| `template="RSYSLOG_SyslogProtocol23Format"` | Envoie au format RFC 5424 (année, fuseau, fraction de seconde) |
+| `queue.type="LinkedList"` + `queue.filename` | File en mémoire qui déborde sur disque si le collecteur ne répond plus |
+| `queue.maxDiskSpace="1g"` | Borne la place prise par cette file |
+| `queue.saveOnShutdown="on"` | Conserve la file si rsyslog s'arrête |
+| `action.resumeRetryCount="-1"` | Réessaie indéfiniment au lieu d'abandonner les messages |
+
+Côté collecteur, on reçoit en TLS, on n'accepte que les certificats du domaine, et on range les
+messages **reçus du réseau** dans un fichier par machine et par jour, séparément des journaux
+locaux du collecteur :
+
+```
+# /etc/rsyslog.d/10-reception.conf — sur le collecteur journaux.exemple.fr
+global(
+  DefaultNetstreamDriver="gtls"
+  DefaultNetstreamDriverCAFile="/etc/rsyslog-tls/ca.pem"
+  DefaultNetstreamDriverCertFile="/etc/rsyslog-tls/serveur.pem"
+  DefaultNetstreamDriverKeyFile="/etc/rsyslog-tls/serveur.key"
+)
+module(load="imtcp"
+       StreamDriver.Name="gtls"
+       StreamDriver.Mode="1"
+       StreamDriver.AuthMode="x509/name"
+       PermittedPeer=["*.exemple.fr"])
+input(type="imtcp" port="6514" ruleset="distant")
+
+template(name="ParHote" type="string"
+         string="/var/log/central/%HOSTNAME%/%$YEAR%-%$MONTH%-%$DAY%.log")
+ruleset(name="distant") {
+  action(type="omfile" dynaFile="ParHote" template="RSYSLOG_FileFormat"
+         dirCreateMode="0750" fileCreateMode="0640")
+}
+```
+
+**Ce qui a été testé** (rsyslog 8.2312, Ubuntu 24.04, validation par `rsyslogd -N1 -f fichier`,
+puis exécution avec une autorité de certification de test créée par `certtool`). Les messages
+envoyés par `logger` arrivent chiffrés dans `/var/log/central/web01/2026-12-07.log`. Collecteur
+arrêté, un message émis pendant la panne est conservé dans la file, puis livré une trentaine de
+secondes après le redémarrage, sans perte :
+
+```
+2026-12-07T11:45:00.393758+00:00 web01 appli Connexion à la base impossible
+2026-12-07T11:45:09.401003+00:00 web01 appli Message envoyé pendant la panne du collecteur
+2026-12-07T11:45:12.766075+00:00 web01 appli Message après redémarrage
+```
+
+Avec un nom de pair incorrect (`StreamDriverPermittedPeers="autre.exemple.fr"`), la connexion est
+refusée et rien n'est transmis :
+
+```
+rsyslogd: error: peer name not authorized -  not permitted to talk to it. Names: DNSname: journaux.exemple.fr; DNSname: localhost; CN: journaux.exemple.fr;
+```
+
+<KeyConcept title="La file sur disque n'est pas infinie">
+  Si le collecteur reste indisponible plus longtemps que ce que `queue.maxDiskSpace` permet de
+  stocker, des messages seront perdus. Le collecteur doit donc être supervisé
+  ([chapitre 13](/04-supervision-journalisation/13-superviser/01-superviser-et-observer/)) et l'absence de messages d'une
+  machine doit déclencher une alerte
+  ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/)).
+</KeyConcept>
+
+**RELP.** TCP seul ne garantit pas qu'un message parti a été écrit à l'arrivée : si la connexion
+se coupe, les derniers messages en transit peuvent être perdus. Le protocole RELP de rsyslog
+(modules `omrelp` et `imrelp`, qui acceptent aussi TLS) ajoute un accusé de réception
+applicatif. Il ne fonctionne qu'entre logiciels qui le connaissent.
+
+<SelectionMultiple
+  client:visible
+  question="Un collègue propose de retirer StreamDriverAuthMode et StreamDriverPermittedPeers, « puisque le flux est chiffré de toute façon ». Que se passe-t-il ?"
+  elements={[
+    { text: "Le flux reste chiffré.", correct: true, pourquoi: "StreamDriverMode=\"1\" impose toujours TLS." },
+    { text: "L'émetteur ne vérifie plus à qui il parle : un imposteur qui se place sur le chemin peut recevoir les journaux.", correct: true, pourquoi: "Chiffrer sans authentifier le pair, c'est parler en secret à un inconnu." },
+    { text: "Les messages ne sont plus envoyés au format RFC 5424.", correct: false, pourquoi: "Le format dépend du paramètre template, inchangé." },
+    { text: "La file d'attente sur disque est désactivée.", correct: false, pourquoi: "Les paramètres queue.* sont indépendants de l'authentification." },
+  ]}
+  explanation="L'essai avec un mauvais nom de pair montre que la vérification fonctionne : la connexion est refusée. Sans elle, rien ne l'aurait signalé."
+/>

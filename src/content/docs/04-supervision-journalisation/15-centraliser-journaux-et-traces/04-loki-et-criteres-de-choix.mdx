@@ -1,0 +1,214 @@
+---
+title: Loki, autres solutions et critères de choix
+description: Indexer des étiquettes plutôt que tous les champs, la cardinalité, la collecte par Grafana Alloy, LogQL, puis les solutions du marché et les critères qui départagent.
+sidebar:
+  order: 4
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import CardinaliteLoki from '@/components/interactive/CardinaliteLoki';
+
+**Loki**, développé par Grafana Labs, prend le contre-pied d'Elasticsearch : au lieu d'indexer
+chaque champ de chaque ligne, il n'indexe que quelques **étiquettes** (*labels*) par flux (le
+service, l'environnement, la machine) et stocke les lignes compressées, par blocs, de préférence
+sur un stockage objet. Une requête sélectionne d'abord les flux par leurs étiquettes, puis
+parcourt leur contenu.
+
+| | Elasticsearch / OpenSearch | Loki |
+|---|---|---|
+| Ce qui est indexé | Tous les champs | Les étiquettes seulement |
+| Coût de stockage | Élevé (index volumineux) | Faible (lignes compressées, stockage objet) |
+| Recherche d'un texte rare sur de longues périodes | Rapide | Lente : il faut parcourir les lignes des flux sélectionnés |
+| Agrégations sur des champs | Natives | Calculées à la lecture, à partir des lignes |
+| Point fort | Recherche plein texte, sécurité, détection | Coût, simplicité, intégration avec Prometheus et Grafana |
+
+## La cardinalité des étiquettes
+
+Chaque combinaison distincte d'étiquettes crée un flux. Une étiquette dont les valeurs sont
+nombreuses (identifiant de trace, d'utilisateur, adresse IP, chemin d'URL avec identifiants)
+multiplie les flux et dégrade fortement Loki. Comme pour les métriques Prometheus
+([chapitre 13](/04-supervision-journalisation/13-superviser/01-superviser-et-observer/)), les étiquettes doivent avoir peu de
+valeurs possibles ; le reste reste dans la ligne et se filtre à la lecture.
+
+Le nombre maximal de flux est le produit des nombres de valeurs de chaque étiquette. Cochez les
+étiquettes candidates :
+
+<CardinaliteLoki client:visible />
+
+Les seuils affichés sont des ordres de grandeur pour fixer les idées, pas des limites de Loki :
+ce qui compte est la croissance multiplicative. Ajouter `host` (40 valeurs) à `service_name`,
+`env` et `level` fait passer de 120 à 4 800 flux, ce qui reste raisonnable ; ajouter `user_id`
+(50 000 valeurs) en ferait 6 millions.
+
+<KeyConcept title="Étiquette ou contenu de la ligne ?">
+  Une donnée devient une étiquette si elle a peu de valeurs et sert à **choisir** les flux
+  (service, environnement, niveau). Tout ce qui sert à **retrouver** un événement précis
+  (identifiant de trace, d'utilisateur, adresse IP) reste dans la ligne et se filtre à la lecture.
+</KeyConcept>
+
+## Collecter avec Grafana Alloy
+
+L'agent historique de Loki, **Promtail**, a atteint sa fin de vie le 2 mars 2026 : il ne reçoit
+plus de mises à jour. Son remplaçant est **Grafana Alloy**, une distribution du collecteur
+OpenTelemetry qui collecte journaux, métriques et traces ; un outil de conversion transforme une
+configuration Promtail en configuration Alloy. La configuration suivante lit le journal JSON de
+l'application, prend l'horodatage dans la ligne et ne promeut en étiquette que le niveau :
+
+```text
+// Repérer les fichiers à suivre
+local.file_match "commandes" {
+  path_targets = [{
+    "__path__"     = "/var/log/commandes/*.json",
+    "service_name" = "commandes",
+    "env"          = "production",
+  }]
+}
+
+// Lire les fichiers et transmettre les lignes au traitement
+loki.source.file "commandes" {
+  targets    = local.file_match.commandes.targets
+  forward_to = [loki.process.commandes.receiver]
+}
+
+// Extraire l'horodatage et le niveau ; seul le niveau devient une étiquette
+loki.process "commandes" {
+  stage.json {
+    expressions = { horodatage = "\"@timestamp\"", niveau = "\"log.level\"" }
+  }
+  stage.timestamp {
+    source = "horodatage"
+    format = "RFC3339"
+  }
+  stage.labels {
+    values = { level = "niveau" }
+  }
+  forward_to = [loki.write.central.receiver]
+}
+
+loki.write "central" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
+```
+
+Les noms de champs contenant un point (`log.level`) doivent être entourés de guillemets échappés
+dans l'expression JSON.
+
+<CommonError title="Régler la durée de conservation sans activer le compacteur">
+  Côté Loki, la conservation se règle par `limits_config.retention_period` (par exemple `4320h`
+  pour 180 jours) **et** `compactor.retention_enabled: true`. Sans le second réglage, la durée est
+  ignorée et rien n'est supprimé.
+</CommonError>
+
+Testé avec Loki 3.7 et Alloy 1.22 (Loki publié sur `127.0.0.1` uniquement, car il n'a pas
+d'authentification dans cette configuration mono-locataire) : les 1 800 lignes arrivent avec les
+étiquettes `env`, `filename`, `level` et `service_name`.
+
+## Interroger avec LogQL
+
+**LogQL** s'inspire de PromQL. Une requête commence toujours par un **sélecteur d'étiquettes**
+entre accolades, suivi de filtres et d'analyseurs.
+
+```text
+# Les lignes d'erreur du service
+{service_name="commandes", level="error"}
+
+# Filtrer sur le texte (|= contient, != ne contient pas, |~ expression régulière)
+{service_name="commandes"} |= "Délai dépassé"
+
+# Nombre de lignes par niveau sur des fenêtres de 5 minutes (requête « métrique »)
+sum by (level) (count_over_time({service_name="commandes"}[5m]))
+
+# Analyser le JSON à la lecture et filtrer sur un champ (les points deviennent des _)
+sum by (url_path) (count_over_time({service_name="commandes"} | json | http_response_status_code >= 500 [5m]))
+
+# 95e centile de la durée, en millisecondes, par chemin
+quantile_over_time(0.95, {service_name="commandes"} | json | unwrap event_duration [5m]) by (url_path) / 1e6
+```
+
+Résultat réel de la troisième requête, avec un pas de 5 minutes entre 10 h 05 et 10 h 25 (chaque
+valeur porte sur les 5 minutes qui **précèdent** l'instant indiqué) :
+
+| level | instant | nombre |
+|---|---|---|
+| info | 2026-12-07T10:05:00Z | 150 |
+| info | 2026-12-07T10:10:00Z | 150 |
+| info | 2026-12-07T10:15:00Z | 66 |
+| error | 2026-12-07T10:15:00Z | 84 |
+| error | 2026-12-07T10:20:00Z | 55 |
+| info | 2026-12-07T10:20:00Z | 95 |
+| info | 2026-12-07T10:25:00Z | 150 |
+
+La dernière requête donne, pour `/api/commandes`, un 95e centile d'environ 240 ms avant
+l'incident et d'environ 8 800 ms pendant, contre 210 à 240 ms pour les autres chemins. Le
+traitement `| json` analyse chaque ligne à chaque requête : c'est le prix de l'indexation minimale.
+
+<Quiz
+  client:visible
+  question="ES|QL (page précédente) range 84 erreurs dans la tranche « 10:10 », LogQL les affiche à l'instant « 10:15 ». Les deux résultats se contredisent-ils ?"
+  options={[
+    { text: "Oui : l'un des deux outils a perdu ou décalé des lignes", correct: false },
+    { text: "Non : ES|QL étiquette une tranche par son début, LogQL une fenêtre par sa fin", correct: true },
+    { text: "Non : Loki stocke les heures en heure locale", correct: false },
+  ]}
+  explanation="BUCKET(@timestamp, 5 minutes) nomme la tranche 10:10–10:15 par son début ; count_over_time(…[5m]) évalué à 10:15 compte les 5 minutes qui précèdent. Ce sont les mêmes 84 erreurs, et les 66 lignes info + 84 erreurs font bien les 150 requêtes de la tranche. Avant de comparer deux outils, vérifiez comment chacun étiquette le temps."
+/>
+
+## Autres solutions
+
+| Solution | Nature | À retenir |
+|---|---|---|
+| **OpenSearch** | Dérivé libre (Apache 2.0) d'Elasticsearch et Kibana | Même modèle (indexation complète) ; fonctions de sécurité incluses dans la version libre |
+| **Graylog** | Plate-forme de gestion de journaux, qui s'appuie sur OpenSearch pour le stockage | Interface orientée exploitation et sécurité ; licence SSPL depuis la version 4.0 pour l'édition gratuite, versions commerciales au-dessus |
+| **Splunk** | Logiciel commercial, sur site ou en service | Très complet, langage SPL puissant, coût élevé ; tarification historiquement fondée sur le volume ingéré par jour, aujourd'hui aussi selon la charge de calcul, l'activité ou le nombre d'entités surveillées |
+| **Offres SaaS d'observabilité** | Services hébergés (éditeurs spécialisés, fournisseurs de nuage) | Rien à exploiter, mise en route rapide ; coût proportionnel au volume, données hors de vos murs |
+| **VictoriaLogs**, **ClickHouse** | Bases orientées colonnes utilisées pour les journaux | Alternatives récentes, sobres en ressources, écosystème moins fourni |
+
+## Les critères qui départagent
+
+| Critère | Question à se poser |
+|---|---|
+| **Coût au volume** | Combien coûtent le stockage et la licence ou l'abonnement pour le volume mesuré, à un an, à trois ans, avec la croissance prévue ? |
+| **Souveraineté** | Où sont stockées les données ? Le prestataire est-il soumis à des lois étrangères à portée extraterritoriale ? Pour des données sensibles, faut-il une offre qualifiée SecNumCloud par l'ANSSI ? |
+| **Compétences** | L'équipe saura-t-elle exploiter un cluster Elasticsearch (mises à jour, fragments, mémoire) ou préfère-t-elle un service géré ? |
+| **Usage dominant** | Recherche plein texte et sécurité (indexation complète) ou diagnostic d'exploitation à bas coût (étiquettes) ? |
+| **Écosystème** | Grafana et Prometheus déjà en place ? Agents et intégrations disponibles pour vos logiciels ? |
+| **Réversibilité** | Peut-on exporter les données et changer d'outil ? Les agents parlent-ils un protocole ouvert (syslog, OTLP) ? |
+| **Licence** | Libre, source disponible, propriétaire : compatible avec votre politique et votre usage ? |
+
+<KeyConcept title="Garder la porte ouverte">
+  Un agent qui parle un protocole ouvert (OTLP, syslog) et un schéma de champs commun (ECS ou
+  conventions OpenTelemetry) permettent de changer d'outil de stockage sans réinstrumenter les
+  applications.
+</KeyConcept>
+
+<ExerciseBlock title="Quel outil pour quel contexte ?" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    contexte="Une PME de 40 serveurs utilise déjà Prometheus et Grafana. Les journaux servent surtout au diagnostic d'incidents des 30 derniers jours ; le budget est serré et l'équipe compte deux administrateurs."
+    question="Quels arguments plaident pour Loki dans ce contexte ?"
+    elements={[
+      { text: "Grafana est déjà en place : journaux et métriques dans la même interface", correct: true },
+      { text: "Le coût de stockage est faible : lignes compressées, peu d'index", correct: true },
+      { text: "La recherche d'un texte rare sur un an de journaux est très rapide", correct: false, pourquoi: "C'est le point faible de Loki : il parcourt les lignes des flux sélectionnés. Et ce n'est pas le besoin décrit." },
+      { text: "Le diagnostic d'exploitation à bas coût est l'usage dominant", correct: true },
+      { text: "Loki indexe tous les champs, ce qui accélère les agrégations", correct: false, pourquoi: "Loki n'indexe que les étiquettes ; les agrégations sont calculées à la lecture." },
+    ]}
+    explanation="Le contexte (Grafana en place, diagnostic sur 30 jours, budget et équipe réduits) correspond au point fort de Loki. Si la sécurité et la recherche plein texte sur de longues durées devenaient prioritaires, l'indexation complète (Elasticsearch ou OpenSearch) reprendrait l'avantage."
+  />
+</ExerciseBlock>
+
+<TeacherNote title="Débat en classe (20 min)">
+  <p>
+    Répartir la classe en deux groupes qui défendent Elastic et Loki pour un même contexte
+    (celui de l'exercice, puis un hébergeur de données de santé). La grille des critères
+    ci-dessus sert de trame ; la conclusion attendue est qu'aucun outil ne gagne sur tous les
+    critères, et que la décision dépend de l'usage dominant et du coût mesuré.
+  </p>
+</TeacherNote>

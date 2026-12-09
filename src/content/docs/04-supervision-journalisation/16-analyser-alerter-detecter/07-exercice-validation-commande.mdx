@@ -1,0 +1,539 @@
+---
+title: "Exercice final : la validation de commande"
+description: Un incident complet sur la boutique en ligne, du déploiement au retour arrière ; chronologie, analyse des journaux avec jq, requêtes Kibana, règles Prometheus testées avec promtool, et améliorations.
+sidebar:
+  order: 7
+---
+
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+**Situation**. La boutique en ligne du
+[chapitre 13](/04-supervision-journalisation/13-superviser/01-superviser-et-observer/) a pour SLO : « 99,5 % des
+validations de commande réussissent, sur 30 jours glissants ». L'objectif interne de latence est
+un p95 inférieur à 2 secondes pour `/commande`. Le 16 février 2026, l'astreinte est appelée à
+14:10 UTC. Les alertes en place sont celles de la page 3, et l'équipe dispose de la plateforme de
+journaux du [chapitre 15](/04-supervision-journalisation/15-centraliser-journaux-et-traces/01-pourquoi-et-architecture/)
+(champs ECS).
+
+<TeacherNote title="Déroulement (1 h)">
+  Questions 1 et 2 en binômes (20 min), sur machine pour jq ; question 3 sur table ou sur la
+  plateforme de travaux pratiques du chapitre 15 ; question 4 avec promtool si possible (les
+  fichiers sont fournis dans le corrigé) ; questions 5 et 6 en discussion collective. Le
+  simulateur de la page 3 permet de rejouer la question 5 avec d'autres taux d'erreur.
+</TeacherNote>
+
+**Extrait des journaux de l'application** (`extrait-boutique.json`, un événement par ligne) :
+
+```json
+{"@timestamp":"2026-02-16T13:50:12.402Z","log.level":"info","service.name":"boutique-api","service.version":"4.17.2","http.request.method":"POST","url.path":"/commande","http.response.status_code":201,"event.duration":182000000,"trace.id":"4bf92f3577b34da6a3ce929d0e0e4736","message":"commande validée"}
+{"@timestamp":"2026-02-16T13:52:04.117Z","log.level":"info","service.name":"boutique-api","service.version":"4.18.0","message":"démarrage terminé"}
+{"@timestamp":"2026-02-16T13:56:40.913Z","log.level":"info","service.name":"boutique-api","service.version":"4.18.0","http.request.method":"POST","url.path":"/commande","http.response.status_code":201,"event.duration":3874000000,"trace.id":"0af7651916cd43dd8448eb211c80319c","message":"commande validée"}
+{"@timestamp":"2026-02-16T13:58:02.551Z","log.level":"warn","service.name":"boutique-api","service.version":"4.18.0","message":"pool de connexions : 18/20 connexions utilisées"}
+{"@timestamp":"2026-02-16T14:01:07.006Z","log.level":"error","service.name":"boutique-api","service.version":"4.18.0","http.request.method":"POST","url.path":"/commande","http.response.status_code":503,"event.duration":5003000000,"trace.id":"5d1f0c2a9b3e4f60a1b2c3d4e5f60718","error.type":"PoolTimeout","error.message":"aucune connexion disponible après 5000 ms","message":"échec de la validation"}
+{"@timestamp":"2026-02-16T14:01:07.212Z","log.level":"info","service.name":"boutique-api","service.version":"4.18.0","http.request.method":"GET","url.path":"/produits","http.response.status_code":200,"event.duration":84000000,"trace.id":"9c2e1a7b3d4f5e6a7b8c9d0e1f2a3b4c","message":"liste des produits"}
+{"@timestamp":"2026-02-16T14:01:09.734Z","log.level":"error","service.name":"boutique-api","service.version":"4.18.0","http.request.method":"POST","url.path":"/commande","http.response.status_code":503,"event.duration":5001000000,"trace.id":"7e3a9c1d5b2f4e8a9c0d1e2f3a4b5c6d","error.type":"PoolTimeout","error.message":"aucune connexion disponible après 5000 ms","message":"échec de la validation"}
+{"@timestamp":"2026-02-16T14:02:15.480Z","log.level":"info","service.name":"boutique-api","service.version":"4.18.0","http.request.method":"POST","url.path":"/commande","http.response.status_code":201,"event.duration":4412000000,"trace.id":"1a2b3c4d5e6f708192a3b4c5d6e7f809","message":"commande validée"}
+{"@timestamp":"2026-02-16T14:02:16.002Z","log.level":"error","service.name":"boutique-api","service.version":"4.18.0","http.request.method":"POST","url.path":"/commande","http.response.status_code":503,"event.duration":5002000000,"trace.id":"2b3c4d5e6f708192a3b4c5d6e7f8091a","error.type":"PoolTimeout","error.message":"aucune connexion disponible après 5000 ms","message":"échec de la validation"}
+{"@timestamp":"2026-02-16T14:02:16.090Z","log.level":"info","service.name":"boutique-api","service.version":"4.18.0","http.request.method":"GET","url.path":"/produits","http.response.status_code":200,"event.duration":91000000,"trace.id":"3c4d5e6f708192a3b4c5d6e7f8091a2b","message":"liste des produits"}
+```
+
+**Extrait du journal de PostgreSQL** (requêtes de plus d'une seconde, paramètre
+`log_min_duration_statement`) :
+
+```text
+2026-02-16 13:54:31.208 UTC [48211] boutique@boutique LOG:  duration: 3611.274 ms  execute <unnamed>: SELECT * FROM commandes WHERE client_id = $1 ORDER BY cree_le DESC LIMIT 20
+2026-02-16 13:57:02.950 UTC [48230] boutique@boutique LOG:  duration: 4102.881 ms  execute <unnamed>: SELECT * FROM commandes WHERE client_id = $1 ORDER BY cree_le DESC LIMIT 20
+2026-02-16 14:00:44.612 UTC [48244] boutique@boutique LOG:  duration: 4388.019 ms  execute <unnamed>: SELECT * FROM commandes WHERE client_id = $1 ORDER BY cree_le DESC LIMIT 20
+```
+
+**Relevés de métriques** (Prometheus, fenêtre de 5 minutes ; un seul serveur d'application
+`web1` pour simplifier) :
+
+| Heure (UTC) | Erreurs `/commande` | p95 `/commande` | Pool de connexions | Erreurs `/produits` |
+|---|---:|---:|---:|---:|
+| 13:50 | 0 % | 0,50 s | 6 / 20 | 0 % |
+| 13:55 | 0 % | 4,73 s | 12 / 20 | 0 % |
+| 13:58 | 0 % | 4,91 s | 18 / 20 | 0 % |
+| 14:05 | 60 % | 4,91 s | 20 / 20 | 0 % |
+| 14:12 | 60 % | 4,91 s | 20 / 20 | 0 % |
+| 14:20 | 12 % | 3,84 s | 6 / 20 | 0 % |
+| 14:25 | 0 % | 0,50 s | 6 / 20 | 0 % |
+
+L'équipe a fait un retour arrière vers la version 4.17.2 à 14:16.
+
+## 1. Chronologie et causes
+
+<ExerciseBlock title="Établir la chronologie" difficulty={2}>
+  <p>
+    Établissez la chronologie de l'incident. Distinguez le symptôme, la cause immédiate et la
+    cause probable. Quelles données manquent pour confirmer ?
+  </p>
+  <Quiz
+    client:visible
+    question="Quelle est la cause immédiate des erreurs 503 ?"
+    options={[
+      { text: "La version 4.18.0.", correct: false },
+      { text: "Le pool de 20 connexions vers la base est saturé : les requêtes qui attendent une connexion plus de 5 s échouent.", correct: true },
+      { text: "La base de données est en panne.", correct: false },
+      { text: "Une surcharge de trafic sur /produits.", correct: false },
+    ]}
+    explanation="Le message d'erreur (PoolTimeout, aucune connexion disponible après 5000 ms), la durée des erreurs (toujours environ 5 000 ms) et le pool à 20/20 l'établissent. La version 4.18.0 est la cause probable, plus en amont : il faut encore établir le mécanisme."
+  />
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé de la question 1</summary>
+
+  | Heure (UTC) | Événement | Source |
+  |---|---|---|
+  | 13:50 | Fonctionnement normal : validation en 182 ms, version 4.17.2 | Journal applicatif |
+  | 13:52 | Démarrage de la version 4.18.0 (déploiement) | Journal applicatif |
+  | 13:54 | Premières requêtes lentes en base (3,6 s) sur `commandes` filtrée par `client_id` | Journal PostgreSQL |
+  | 13:55 | p95 de `/commande` à 4,7 s ; aucune erreur encore | Métriques |
+  | 13:58 | Pool de connexions à 18/20 | Journal applicatif, métriques |
+  | 14:01 | Pool saturé (20/20) ; premières erreurs 503 `PoolTimeout` après 5 s d'attente | Journal applicatif, métriques |
+  | 14:05 | 60 % des validations en échec ; `/produits` intact | Métriques |
+  | 14:10 | Appel de l'astreinte (alerte de budget d'erreur) | Alertmanager |
+  | 14:16 | Retour arrière vers 4.17.2 | Équipe |
+  | 14:25 | Retour à la normale | Métriques |
+
+  - **Symptôme** : les validations de commande sont lentes (dès 13:55), puis échouent (dès
+    14:01). Les autres routes ne sont pas touchées.
+  - **Cause immédiate** : le pool de 20 connexions vers la base est saturé ; les requêtes qui
+    attendent une connexion plus de 5 secondes échouent en 503.
+  - **Cause probable** : la version 4.18.0, déployée à 13:52, exécute à chaque validation une
+    requête `SELECT * FROM commandes WHERE client_id = $1 ORDER BY cree_le DESC LIMIT 20` qui
+    dure environ 4 secondes, très probablement faute d'index adapté. Chaque connexion est occupée
+    4 secondes au lieu de quelques dizaines de millisecondes : à débit constant, le pool
+    s'épuise.
+
+  La corrélation temporelle (déploiement à 13:52, lenteur à 13:54) est forte, et le retour
+  arrière qui rétablit le service la confirme, mais elle ne prouve pas à elle seule le
+  mécanisme. Pour confirmer : le plan d'exécution de la requête (`EXPLAIN (ANALYZE, BUFFERS)`
+  sur une copie de la base) ; la liste des index de la table ; le différentiel de code entre
+  4.17.2 et 4.18.0 ; les traces d'une validation lente (par `trace.id`), qui montreraient où les
+  4 secondes sont passées.
+</details>
+
+## 2. Analyse avec jq
+
+<ExerciseBlock title="Interroger l'extrait" difficulty={2}>
+  <p>
+    Écrivez les commandes <code>jq</code> qui listent, pour <code>/commande</code>, l'heure, la
+    version, le code et la durée en millisecondes ; puis qui comptent les erreurs par minute et
+    par type. Combien de temps durent les requêtes en erreur, et pourquoi ?
+  </p>
+  <ReponseNumerique
+    client:visible
+    question="Durée moyenne, en millisecondes, des requêtes lentes du journal PostgreSQL (arrondie à l'unité) ?"
+    attendu={4034}
+    tolerance={1}
+    unite="ms"
+    indice="grep -oE 'duration: [0-9.]+ ms' puis une moyenne avec awk."
+    solution="(3611,274 + 4102,881 + 4388,019) ÷ 3 = 4034 ms."
+  />
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé de la question 2</summary>
+
+  ```console
+  $ jq -r 'select(."url.path" == "/commande")
+      | [."@timestamp"[11:19], ."service.version", ."http.response.status_code", (."event.duration" / 1e6 | round)]
+      | @tsv' extrait-boutique.json
+  13:50:12	4.17.2	201	182
+  13:56:40	4.18.0	201	3874
+  14:01:07	4.18.0	503	5003
+  14:01:09	4.18.0	503	5001
+  14:02:15	4.18.0	201	4412
+  14:02:16	4.18.0	503	5002
+  $ jq -r 'select(."log.level" == "error") | "\(."@timestamp"[0:16]) \(."error.type")"' extrait-boutique.json \
+      | sort | uniq -c
+        2 2026-02-16T14:01 PoolTimeout
+        1 2026-02-16T14:02 PoolTimeout
+  $ grep -oE 'duration: [0-9.]+ ms' postgresql.log \
+      | awk '{s+=$2; n++} END {printf "%d requêtes lentes, durée moyenne %.0f ms\n", n, s/n}'
+  3 requêtes lentes, durée moyenne 4034 ms
+  ```
+
+  `event.duration` est en nanosecondes (convention ECS) : on divise par 10⁶ pour obtenir des
+  millisecondes. Les erreurs durent toutes environ 5 000 ms : c'est le délai d'attente du pool,
+  et non la durée de la requête SQL.
+</details>
+
+## 3. Kibana
+
+<ExerciseBlock title="Requêtes KQL et ES|QL" difficulty={3}>
+  <p>
+    Écrivez la requête KQL qui isole les validations de commande en erreur <strong>ou</strong> de
+    plus de 2 secondes, puis celle qui retrouve les événements de la version 4.18.0. Écrivez
+    ensuite une requête ES|QL qui donne, minute par minute et par version, le nombre de
+    validations, le nombre d'erreurs et le p95 de durée.
+  </p>
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé de la question 3</summary>
+
+  Requêtes KQL, à saisir dans la barre de recherche de *Discover*, la période étant choisie dans
+  le sélecteur de dates (KQL ne gère ni la période ni les agrégations : c'est l'interface qui
+  s'en charge) :
+
+  ```text
+  service.name : "boutique-api" and url.path : "/commande" and (http.response.status_code >= 500 or event.duration > 2000000000)
+  ```
+
+  ```text
+  service.name : "boutique-api" and service.version : "4.18.0"
+  ```
+
+  Les valeurs d'un champ de type `keyword` doivent correspondre exactement, majuscules
+  comprises ; `event.duration` est en nanosecondes, donc 2 secondes s'écrivent `2000000000`.
+  Autre requête utile : `error.type : "PoolTimeout"`.
+
+  En ES|QL, qui, lui, agrège :
+
+  ```text
+  FROM logs-*
+  | WHERE service.name == "boutique-api" AND url.path == "/commande"
+      AND @timestamp >= "2026-02-16T13:30:00Z" AND @timestamp < "2026-02-16T14:30:00Z"
+  | EVAL duree_ms = event.duration / 1000000,
+         erreur = CASE(http.response.status_code >= 500, 1, 0)
+  | STATS validations = COUNT(*), erreurs = SUM(erreur), p95_ms = PERCENTILE(duree_ms, 95)
+      BY minute = BUCKET(@timestamp, 1 minute), service.version
+  | SORT minute
+  ```
+
+  Le motif `logs-*` est à adapter au nom du flux de données retenu au chapitre 15. Le résultat
+  attendu montre, à partir de 13:53, la colonne `p95_ms` qui passe de quelques centaines de
+  millisecondes à plus de 4 000 pour la version 4.18.0, puis les erreurs à partir de 14:01.
+</details>
+
+## 4. Règles Prometheus
+
+<ExerciseBlock title="Écrire et tester les règles" difficulty={3}>
+  <p>
+    Écrivez un fichier de règles complet pour la validation de commande : alerte sur la
+    consommation rapide du budget d'erreur (SLO 99,5 %), alerte de latence (p95 &gt; 2 s), alerte
+    sur la saturation du pool, alerte sur l'absence de métriques ; avec étiquettes
+    <code>severity</code>, annotations et lien vers une fiche réflexe. Testez-le avec promtool
+    sur des séries qui reproduisent l'incident. À quelle heure chaque alerte se déclenche-t-elle ?
+  </p>
+  <ReponseNumerique
+    client:visible
+    question="Seuil de taux d'erreur de l'alerte de consommation rapide (14,4 × budget), en % ?"
+    attendu={7.2}
+    tolerance={0.05}
+    unite="%"
+    indice="SLO de 99,5 % : le budget d'erreur est de 0,5 %."
+    solution="14,4 × 0,5 % = 7,2 % des validations en erreur, mesurés sur 1 h et sur 5 min."
+  />
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé de la question 4 : boutique-commande.yml (7 règles)</summary>
+
+  ```yaml
+  # /etc/prometheus/regles/boutique-commande.yml
+  groups:
+    - name: boutique-commande-enregistrement
+      rules:
+        # Part des validations de commande en erreur serveur, sur deux fenêtres
+        - record: route:commande_erreurs:ratio_rate5m
+          expr: |
+            sum(rate(http_requests_total{job="boutique",route="/commande",code=~"5.."}[5m]))
+              / sum(rate(http_requests_total{job="boutique",route="/commande"}[5m]))
+        - record: route:commande_erreurs:ratio_rate1h
+          expr: |
+            sum(rate(http_requests_total{job="boutique",route="/commande",code=~"5.."}[1h]))
+              / sum(rate(http_requests_total{job="boutique",route="/commande"}[1h]))
+        # 95e centile de la durée de validation, toutes instances confondues
+        - record: route:commande_duree_secondes:p95_5m
+          expr: |
+            histogram_quantile(0.95,
+              sum by (le) (rate(http_request_duration_seconds_bucket{job="boutique",route="/commande"}[5m])))
+
+    - name: boutique-commande-alertes
+      rules:
+        # Symptôme 1 : erreurs. SLO 99,5 % sur 30 jours -> budget 0,5 % ; 14,4 x 0,005 = 0,072
+        - alert: CommandeBudgetErreurConsommationRapide
+          expr: |
+            route:commande_erreurs:ratio_rate1h > (14.4 * 0.005)
+            and
+            route:commande_erreurs:ratio_rate5m > (14.4 * 0.005)
+          for: 2m
+          labels:
+            severity: critical
+            service: boutique
+          annotations:
+            summary: "Validation de commande : 2 % du budget d'erreur mensuel consommé en 1 h"
+            description: "{{ $value | humanizePercentage }} des validations échouent (fenêtre 1 h)."
+            runbook_url: "https://wiki.exemple.fr/fiches/boutique-commande-erreurs"
+        # Symptôme 2 : lenteur. Objectif interne : p95 sous 2 s
+        - alert: CommandeLente
+          expr: route:commande_duree_secondes:p95_5m > 2
+          for: 5m
+          labels:
+            severity: warning
+            service: boutique
+          annotations:
+            summary: "Validation de commande lente : p95 = {{ $value | humanizeDuration }}"
+            runbook_url: "https://wiki.exemple.fr/fiches/boutique-lenteur"
+        # Cause probable, utile au diagnostic : avertissement, jamais d'appel d'astreinte
+        - alert: PoolConnexionsBddSature
+          expr: |
+            max by (instance) (boutique_db_pool_connexions_actives)
+              / max by (instance) (boutique_db_pool_connexions_max) >= 0.9
+          for: 5m
+          labels:
+            severity: warning
+            service: boutique
+          annotations:
+            summary: "{{ $labels.instance }} : pool de connexions à la base occupé à {{ $value | humanizePercentage }}"
+            runbook_url: "https://wiki.exemple.fr/fiches/boutique-pool-bdd"
+        # La métrique de la boutique a disparu : la supervision est aveugle
+        - alert: MetriquesBoutiqueAbsentes
+          expr: absent(http_requests_total{job="boutique",route="/commande"})
+          for: 10m
+          labels:
+            severity: warning
+            service: boutique
+          annotations:
+            summary: "Plus aucune métrique de validation de commande depuis 10 min"
+  ```
+
+  Le `sum by (le)` du centile agrège les histogrammes de tous les serveurs avant le calcul. Les
+  règles d'enregistrement et les alertes sont ici dans deux groupes : le fichier de test doit
+  donc fixer l'ordre d'évaluation (`group_eval_order`, page 3), sinon il échoue de temps en
+  temps. L'alerte sur le pool porte sur une **cause** : elle est en `warning`, car c'est la
+  consommation du budget qui mesure l'impact sur les clients.
+
+  Le test reproduit l'incident ; le temps 0 correspond à 12:45 UTC, pour disposer d'une heure
+  d'historique avant le déploiement.
+
+  ```yaml
+  # boutique-commande_test.yml
+  # Unité de temps : la minute. t = 0 correspond à 12:45 UTC.
+  # 68m = 13:53 (premières lenteurs), 76m = 14:01 (pool saturé, erreurs), 92m = 14:17 (retour arrière effectif)
+  rule_files:
+    - boutique-commande.yml
+  evaluation_interval: 1m
+  group_eval_order:
+    - boutique-commande-enregistrement
+    - boutique-commande-alertes
+  tests:
+    - interval: 1m
+      input_series:
+        # Validations de commande : 300 par minute ; de 14:01 à 14:16, 180 sur 300 échouent (503)
+        - series: 'http_requests_total{job="boutique",instance="web1.exemple.fr:8080",route="/commande",code="201"}'
+          values: '0+300x75 22620+120x15 24720+300x28'
+        - series: 'http_requests_total{job="boutique",instance="web1.exemple.fr:8080",route="/commande",code="503"}'
+          values: '0x75 180+180x15 2880x28'
+        - series: 'http_requests_total{job="boutique",instance="web1.exemple.fr:8080",route="/produits",code="200"}'
+          values: '0+1500x120'
+        # Histogramme des durées de /commande : normal, puis dégradé de 13:53 à 14:16
+        - series: 'http_request_duration_seconds_bucket{job="boutique",instance="web1.exemple.fr:8080",route="/commande",le="0.5"}'
+          values: '0+285x67 19155+60x23 20820+285x28'
+        - series: 'http_request_duration_seconds_bucket{job="boutique",instance="web1.exemple.fr:8080",route="/commande",le="1"}'
+          values: '0+300x67 20190+90x23 22560+300x28'
+        - series: 'http_request_duration_seconds_bucket{job="boutique",instance="web1.exemple.fr:8080",route="/commande",le="2.5"}'
+          values: '0+300x67 20250+150x23 24000+300x28'
+        - series: 'http_request_duration_seconds_bucket{job="boutique",instance="web1.exemple.fr:8080",route="/commande",le="5"}'
+          values: '0+300x67 20390+290x23 27360+300x28'
+        - series: 'http_request_duration_seconds_bucket{job="boutique",instance="web1.exemple.fr:8080",route="/commande",le="+Inf"}'
+          values: '0+300x120'
+        # Pool de connexions : 6 sur 20 d'habitude, 20 sur 20 de 13:59 à 14:16
+        - series: 'boutique_db_pool_connexions_actives{job="boutique",instance="web1.exemple.fr:8080"}'
+          values: '6x67 8+2x6 20x16 6x28'
+        - series: 'boutique_db_pool_connexions_max{job="boutique",instance="web1.exemple.fr:8080"}'
+          values: '20x120'
+      alert_rule_test:
+        - eval_time: 72m          # 13:57 : lenteur détectée, règle en attente (for: 5m)
+          alertname: CommandeLente
+          exp_alerts: []
+        - eval_time: 75m          # 14:00
+          alertname: CommandeLente
+          exp_alerts:
+            - exp_labels: {severity: warning, service: boutique}
+              exp_annotations:
+                summary: "Validation de commande lente : p95 = 4.911s"
+                runbook_url: "https://wiki.exemple.fr/fiches/boutique-lenteur"
+        - eval_time: 80m          # 14:05
+          alertname: PoolConnexionsBddSature
+          exp_alerts:
+            - exp_labels: {severity: warning, service: boutique, instance: "web1.exemple.fr:8080"}
+              exp_annotations:
+                summary: "web1.exemple.fr:8080 : pool de connexions à la base occupé à 100%"
+                runbook_url: "https://wiki.exemple.fr/fiches/boutique-pool-bdd"
+        - eval_time: 84m          # 14:09 : seuil franchi, mais for: 2m pas encore écoulé
+          alertname: CommandeBudgetErreurConsommationRapide
+          exp_alerts: []
+        - eval_time: 85m          # 14:10 : l'astreinte est appelée
+          alertname: CommandeBudgetErreurConsommationRapide
+          exp_alerts:
+            - exp_labels: {severity: critical, service: boutique}
+              exp_annotations:
+                summary: "Validation de commande : 2 % du budget d'erreur mensuel consommé en 1 h"
+                description: "10% des validations échouent (fenêtre 1 h)."
+                runbook_url: "https://wiki.exemple.fr/fiches/boutique-commande-erreurs"
+        - eval_time: 100m         # 14:25 : tout est rentré dans l'ordre
+          alertname: CommandeBudgetErreurConsommationRapide
+          exp_alerts: []
+        - eval_time: 100m
+          alertname: CommandeLente
+          exp_alerts: []
+        - eval_time: 100m
+          alertname: PoolConnexionsBddSature
+          exp_alerts: []
+
+    # Les métriques disparaissent (application arrêtée, cible retirée par erreur)
+    - interval: 1m
+      input_series: []
+      alert_rule_test:
+        - eval_time: 10m
+          alertname: MetriquesBoutiqueAbsentes
+          exp_alerts:
+            - exp_labels: {severity: warning, service: boutique, job: boutique, route: /commande}
+              exp_annotations:
+                summary: "Plus aucune métrique de validation de commande depuis 10 min"
+  ```
+
+  ```console
+  $ promtool check rules boutique-commande.yml
+  Checking boutique-commande.yml
+    SUCCESS: 7 rules found
+
+  $ promtool test rules boutique-commande_test.yml
+  Unit Testing:  boutique-commande_test.yml
+    SUCCESS
+  ```
+
+  En évaluant les règles minute par minute sur ces séries (promtool 2.45), on obtient les
+  périodes de déclenchement suivantes (état *firing*) :
+
+  | Alerte | Sévérité | Première minute déclenchée | Dernière minute déclenchée |
+  |---|---|---|---|
+  | `CommandeLente` | warning | 13:58 | 14:20 |
+  | `PoolConnexionsBddSature` | warning | 14:03 | 14:16 |
+  | `CommandeBudgetErreurConsommationRapide` | critical | 14:10 | 14:20 |
+
+  `CommandeLente` : le p95 dépasse 2 s dès 13:53 (3,84 s), l'alerte est pending, puis déclenchée
+  5 minutes plus tard. Le pool atteint 18/20 (90 %) à 13:58 et se déclenche 5 minutes plus tard.
+  Le second test vérifie qu'`absent()` reprend les étiquettes d'égalité du sélecteur (`job`,
+  `route`).
+</details>
+
+## 5. Pourquoi 14:10 ?
+
+<ExerciseBlock title="Le délai de détection" difficulty={3}>
+  <p>
+    L'astreinte n'a été appelée qu'à 14:10, alors que les clients souffraient depuis 13:55.
+    Est-ce un défaut des règles ? Que proposez-vous ?
+  </p>
+  <ReponseNumerique
+    client:visible
+    question="Avec 60 % d'erreurs à partir de 14:01, après combien de minutes le taux sur 1 h dépasse-t-il 7,2 % (une décimale) ?"
+    attendu={7.2}
+    tolerance={0.15}
+    unite="min"
+    indice="Seuil × fenêtre ÷ part d'erreurs."
+    solution="0,072 × 60 ÷ 0,6 = 7,2 min : le seuil est franchi à la 8e minute d'erreurs (14:08), puis for: 2m mène à 14:10."
+  />
+  <SelectionMultiple
+    client:visible
+    question="Quelles améliorations retenez-vous ?"
+    elements={[
+      { text: "Un second SLO de latence (99 % des validations en moins de 2 s) avec sa propre alerte de consommation du budget, en critical", correct: true },
+      { text: "En heures ouvrées, acheminer aussi les warning du service boutique vers le canal de messagerie de l'équipe", correct: true },
+      { text: "Regrouper par service (group_by: ['service']) pour que l'astreinte reçoive ensemble l'erreur, la lenteur et le pool", correct: true },
+      { text: "Inhiber CommandeLente et PoolConnexionsBddSature pendant l'alerte de budget", correct: false, pourquoi: "Ce sont des indices utiles au diagnostic : on veut les voir ensemble, pas les masquer." },
+      { text: "Abaisser le facteur de 14,4 à 2 pour alerter plus tôt", correct: false, pourquoi: "Avec 2 × 0,5 % = 1 %, un pic de quelques minutes réveillerait l'astreinte : on perd la protection contre les fausses alertes." },
+      { text: "Dans la fiche réflexe : « déploiement dans les 30 dernières minutes ? Si oui, retour arrière »", correct: true },
+    ]}
+    explanation="Les règles ont fonctionné comme prévu ; le trou est ailleurs : la lenteur extrême, aussi grave qu'une erreur pour un client, n'était qu'un warning envoyé par courriel."
+  />
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé de la question 5</summary>
+
+  Les règles ont fonctionné comme prévu. L'alerte de budget a besoin que le taux d'erreur **sur
+  une heure** dépasse 7,2 % : avec 60 % d'erreurs depuis 14:01, il faut 7,2 minutes, plus les
+  2 minutes de `for`. C'est le prix de la protection contre les fausses alertes : avec 100 %
+  d'erreurs, le seuil serait franchi en un peu plus de 4 minutes (alerte à 14:07) ; avec 25 %
+  d'erreurs, l'alerte ne se serait jamais déclenchée pendant ces 16 minutes (6,7 % sur l'heure),
+  et seule l'alerte lente (6 h) aurait fini par sonner si le problème avait duré.
+
+  Mais les clients souffraient dès 13:55 d'une **lenteur** de près de 5 secondes, et l'alerte
+  `CommandeLente` s'est déclenchée à 13:58… en `warning`, donc par courriel. C'est là qu'il y a
+  matière à amélioration :
+
+  - la lenteur extrême de la validation de commande, qui fait abandonner des achats, est un
+    symptôme aussi grave qu'une erreur : un **second SLO de latence** (« 99 % des validations en
+    moins de 2 s ») avec sa propre alerte de consommation du budget, en `critical` ;
+  - en heures ouvrées, acheminer aussi les `warning` du service `boutique` vers le canal de
+    messagerie de l'équipe, où quelqu'un les voit en quelques minutes ;
+  - grouper les alertes par service (`group_by: ['service']`) : l'astreinte, appelée à 14:10,
+    reçoit dans la même notification la lenteur et la saturation du pool, ce qui oriente
+    immédiatement le diagnostic. On ne les inhibe pas : ce sont des indices utiles ;
+  - ajouter une annotation de déploiement sur les tableaux de bord et, dans la fiche réflexe, la
+    consigne « vérifier s'il y a eu un déploiement dans les 30 dernières minutes ; si oui, retour
+    arrière ».
+</details>
+
+## 6. Actions
+
+<ExerciseBlock title="Immédiates, puis définitives" difficulty={2}>
+  <Quiz
+    client:visible
+    question="À 14:12, un collègue propose de porter le pool de connexions de 20 à 100 pour faire cesser les erreurs. Qu'en pensez-vous ?"
+    options={[
+      { text: "Bonne idée : les erreurs viennent du pool saturé.", correct: false },
+      { text: "Mauvaise idée : chaque connexion exécute une requête de 4 s ; cinq fois plus de requêtes lentes en parallèle chargent la base sans corriger la cause. Le retour arrière rétablit le service.", correct: true },
+      { text: "Indifférent : il faut attendre le retour d'expérience.", correct: false },
+    ]}
+    explanation="Augmenter le pool déplace la saturation vers la base de données. Quand un changement récent est en cause, le retour arrière rétablit le service sans attendre le diagnostic complet."
+  />
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé de la question 6</summary>
+
+  - **Immédiate** (fait à 14:16) : retour arrière vers 4.17.2. C'est la bonne décision : la
+    cause probable est un changement récent, et le retour arrière rétablit le service sans
+    attendre le diagnostic complet. Augmenter la taille du pool aurait aggravé la charge sur la
+    base sans corriger la requête lente.
+  - **Définitives**, par le processus de gestion des problèmes et des changements : confirmer le
+    plan d'exécution ; créer l'index adapté, testé d'abord sur une copie de la base ; ajouter au
+    processus de livraison un test de performance sur un volume de données réaliste ;
+    redéployer 4.18 après correction.
+
+  ```sql
+  -- CONCURRENTLY : n'empêche pas les écritures pendant la création, mais ne peut pas
+  -- s'exécuter dans une transaction (attention aux outils de migration qui en ouvrent une)
+  CREATE INDEX CONCURRENTLY commandes_client_cree_le_idx ON commandes (client_id, cree_le DESC);
+  ```
+
+  Lancée après un `BEGIN`, la même commande échoue : `ERROR: CREATE INDEX CONCURRENTLY cannot
+  run inside a transaction block` (essai sur PostgreSQL 16). Sur une table d'essai de 2 millions
+  de lignes, `EXPLAIN (ANALYZE, BUFFERS)` montre un parcours séquentiel
+  (`Parallel Seq Scan on commandes`) avant l'index, un parcours de l'index ensuite
+  (`Bitmap Index Scan on commandes_client_cree_le_idx`, ou `Index Scan` selon le nombre de
+  commandes par client), avec un temps d'exécution divisé par plusieurs centaines ; sur la vraie
+  table, plus volumineuse et sous charge, l'écart est encore plus marqué.
+
+  - **Supervision** : mettre en place les améliorations de la question 5 et vérifier, lors du
+    retour d'expérience, que la chronologie reconstituée ici est complète.
+</details>
+
+<CommonError title="Conclure à la cause dès la première corrélation">
+  Le déploiement de 13:52 est un suspect évident, mais la chronologie seule ne dit pas
+  **comment** il provoque l'incident. Sans le plan d'exécution et le différentiel de code, la
+  correction risque de viser à côté (agrandir le pool, ajouter des serveurs) et l'incident de se
+  reproduire au prochain déploiement.
+</CommonError>

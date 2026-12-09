@@ -1,0 +1,110 @@
+---
+title: Pourquoi les restaurations échouent
+description: Les causes d'échec qui reviennent d'un retour d'expérience à l'autre, trois cas réels, et les quatre niveaux de test.
+sidebar:
+  order: 1
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+> Un adage du métier : une sauvegarde qui n'a jamais été restaurée n'est qu'une hypothèse.
+
+Le message « sauvegarde terminée avec succès » dit qu'un logiciel a écrit des données quelque
+part. Il ne dit pas si ces données sont complètes, cohérentes, lisibles avec la clé dont on
+dispose, ni combien de temps il faudra pour les remettre en service. Seule une restauration
+répond à ces questions.
+
+<TeacherNote title="Organisation du chapitre (environ 2 h 30)">
+  <ul>
+    <li>Causes d'échec et cas réels : 40 min ; faire lire le postmortem de GitLab en amont.</li>
+    <li>Contrôle et restauration automatiques : 1 h, avec le simulateur d'alertes et le script.</li>
+    <li>Restauration complète, suivi, exercice : 50 min.</li>
+  </ul>
+</TeacherNote>
+
+## Sept causes
+
+| Cause | Exemple | Ce qui l'aurait détectée |
+|---|---|---|
+| **Périmètre incomplet** | Une nouvelle base ou un nouveau volume n'a jamais été ajouté à la sauvegarde | Comparer régulièrement l'inventaire (CMDB) au périmètre sauvegardé |
+| **Échecs silencieux** | Le travail échoue depuis des semaines ; les alertes partent vers une boîte que personne ne lit | Alerte sur l'**absence** de sauvegarde récente, pas seulement sur les erreurs |
+| **Copie incohérente** | Fichiers d'une base copiés pendant l'écriture (chapitre 9) | Restauration réelle et démarrage de la base |
+| **Clé ou mot de passe perdu** | La clé de chiffrement était sur le serveur détruit | Restauration depuis une machine neuve, avec la clé conservée ailleurs |
+| **Dépendance oubliée** | Restauration réussie, mais l'application exige un certificat, un secret, une entrée DNS, une version précise d'un logiciel | Test de restauration **complète**, jusqu'à l'usage par un utilisateur |
+| **Durée sous-estimée** | Recharger l'export prend 9 heures, le RTO est de 4 heures | Restauration **chronométrée** (chapitre 10) |
+| **Procédure obsolète** | La documentation décrit l'ancienne infrastructure | Faire exécuter le test par quelqu'un qui ne l'a pas écrite |
+
+## Trois cas réels
+
+- ***Toy Story 2*, Pixar (vers 1998).** Selon le récit d'Oren Jacob, alors directeur
+  technique adjoint du film, une commande de suppression récursive lancée par erreur sur le
+  serveur a effacé environ 90 % des fichiers du film. Les sauvegardes n'étaient pas vérifiées
+  et ne fonctionnaient plus. Le film a été sauvé par Galyn Susman, directrice technique
+  superviseuse : elle travaillait depuis chez elle après la naissance de son enfant, sur une
+  station de travail fournie par Pixar qui recevait une copie du film. Cette copie datait
+  d'environ deux semaines, et des dizaines de milliers de fichiers ont dû être contrôlés, en
+  partie à la main.
+- **GitLab.com, 31 janvier 2017.** Pendant un incident, un administrateur supprime par erreur
+  environ 300 Go de données sur la base **principale** au lieu de la réplique. L'équipe découvre
+  alors que les exports quotidiens sont vides : l'outil d'export n'était pas de la même
+  version que le serveur, et les courriels signalant l'échec étaient rejetés. La restauration
+  part d'un instantané pris 6 heures plus tôt par chance, et la copie dure environ 18 heures.
+  Bilan publié par GitLab : environ 5 000 projets, 5 000 commentaires et 700 comptes perdus.
+- **OVHcloud, Strasbourg, 10 mars 2021.** Un incendie détruit le bâtiment SBG2. Des clients
+  qui avaient leurs serveurs **et** leurs sauvegardes sur le même site ont tout perdu : la
+  copie hors site n'existait pas.
+
+Sources : récit d'Oren Jacob repris par *The Next Web* (2012) ; *Postmortem of database
+outage of January 31*, blog de GitLab ; rapport du Bureau d'enquêtes sur les risques
+industriels (BEA-RI) sur l'incendie, 2022.
+
+<ExerciseBlock title="Analyse" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    question="Dans l'incident de GitLab, quelles causes du tableau retrouvez-vous ?"
+    elements={[
+      { text: "Échecs silencieux", correct: true, pourquoi: "Les courriels d'échec des exports étaient rejetés : personne ne les voyait." },
+      { text: "Copie incohérente", correct: false, pourquoi: "Les exports n'étaient pas incohérents : ils étaient vides." },
+      { text: "Dépendance oubliée", correct: true, pourquoi: "L'outil d'export devait être de la même version que le serveur de base de données." },
+      { text: "Durée sous-estimée", correct: true, pourquoi: "La copie de l'instantané a pris environ 18 heures, sans que ce délai ait été anticipé." },
+      { text: "Clé ou mot de passe perdu", correct: false, pourquoi: "Ce n'est pas ce qui s'est produit." },
+    ]}
+    explanation="Aucune de ces causes n'est exotique, et un test de restauration régulier les aurait toutes révélées. Le postmortem de GitLab, publié en détail, est un excellent support pour un retour d'expérience (chapitre 20 du livre)."
+  />
+</ExerciseBlock>
+
+## Quatre niveaux de test
+
+| Niveau | Ce qui est vérifié | Fréquence indicative | Automatisable |
+|---|---|---|---|
+| **1. Contrôle de la sauvegarde** | Le travail s'est exécuté, la sauvegarde est récente, le dépôt est intègre | Après **chaque** sauvegarde | Oui |
+| **2. Restauration d'un élément** | Un fichier, une table, une boîte aux lettres, tirés au hasard, se restaurent et s'ouvrent | Chaque semaine ou chaque mois | Oui |
+| **3. Restauration d'un système complet** | Un serveur ou une application entière remis en service dans un environnement isolé, avec tests fonctionnels et **chronométrage** | Chaque trimestre pour les systèmes critiques | En partie |
+| **4. Exercice de reprise** | Le plan de reprise entier (chapitre 12) : personnes, décisions, communication, bascule | Au moins une fois par an | Non : c'est un exercice humain |
+
+Les fréquences dépendent de la criticité (chapitre 10) et des obligations du secteur.
+Plusieurs réglementations imposent des tests documentés : DORA, pour le secteur financier
+européen, exige des tests périodiques des procédures de sauvegarde et de restauration
+(article 12, paragraphe 2) et un test au moins annuel des plans de continuité (article 11,
+paragraphe 6).
+
+<KeyConcept title="Chaque niveau détecte ce que le précédent ne voit pas">
+  Le niveau 1 dit que la sauvegarde existe ; le niveau 2, qu'on sait en extraire des
+  données ; le niveau 3, que le système revit et en combien de temps ; le niveau 4, que
+  l'organisation sait décider et agir. Un programme de tests combine les quatre.
+</KeyConcept>
+
+<Quiz
+  client:visible
+  question="Quel niveau de test aurait révélé que le secret de l'API de paiement n'est pas dans le coffre de secrets ?"
+  options={[
+    { text: "Le niveau 1 : le contrôle de la sauvegarde.", correct: false },
+    { text: "Le niveau 2 : la restauration d'une table.", correct: false },
+    { text: "Le niveau 3 : la restauration complète, jusqu'au paiement de test par un utilisateur.", correct: true },
+  ]}
+  explanation="Les niveaux 1 et 2 vérifient les données. Seule une remise en service complète, jusqu'à l'usage, révèle les dépendances : secrets, certificats, entrées DNS, accès à des services externes."
+/>

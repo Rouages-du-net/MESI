@@ -1,0 +1,109 @@
+---
+title: Méthode d'investigation
+description: Partir d'un symptôme précis, le situer dans le temps, chercher ce qui a changé, resserrer le périmètre, rétablir d'abord ; et reconnaître les formes de courbes courantes.
+sidebar:
+  order: 2
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+
+Une investigation efficace part d'un symptôme et resserre progressivement le périmètre. Elle
+prolonge la démarche de diagnostic du chapitre 6 du livre en s'appuyant sur les signaux du
+[chapitre 13](/04-supervision-journalisation/13-superviser/01-superviser-et-observer/).
+
+<Diagramme
+  titre="Méthode d'investigation : du symptôme à la chronologie"
+  code={`flowchart TD
+    A[1. Symptôme précis<br/>quoi, qui, depuis quand] --> B[2. Délimiter dans le temps<br/>début exact sur les métriques]
+    B --> C[3. Qu'est-ce qui a changé ?<br/>déploiements, configuration, trafic]
+    C --> D[4. Délimiter le périmètre<br/>route, serveur, version, client]
+    D --> E[5. Descendre vers le détail<br/>journaux et traces de la période]
+    E --> F{Hypothèse confirmée<br/>par les données ?}
+    F -->|Non| D
+    F -->|Oui| G[6. Rétablir le service<br/>souvent par retour arrière]
+    G --> H[7. Noter la chronologie<br/>pour le retour d'expérience]`}
+/>
+
+1. **Décrire le symptôme précisément** : quelle fonction, pour qui, avec quel message, depuis
+   quand. « Le site est lent » n'est pas exploitable ; « la validation de commande prend plus de
+   4 secondes pour tous les clients depuis 13:55 » l'est.
+2. **Trouver le début exact** sur les métriques : un graphique sur 24 heures montre si la
+   dégradation est brutale (un événement) ou progressive (une ressource qui s'épuise).
+3. **Chercher ce qui a changé** juste avant : déploiement, modification de configuration, tâche
+   planifiée, pic de trafic, opération chez un fournisseur. Le calendrier des changements et les
+   annotations des tableaux de bord sont les premières sources.
+4. **Délimiter le périmètre** en découpant les métriques par dimension : une seule route ? un
+   seul serveur ? une seule version ? un seul type de client ? Ce qui n'est **pas** touché est
+   aussi instructif que ce qui l'est.
+5. **Descendre vers le détail** : journaux et traces de la période et du périmètre identifiés,
+   en cherchant par identifiant de corrélation ou de trace
+   ([chapitre 15](/04-supervision-journalisation/15-centraliser-journaux-et-traces/01-pourquoi-et-architecture/)).
+6. **Rétablir d'abord** : si un changement récent est en cause, le retour arrière rétablit le
+   service sans attendre la compréhension complète. La réparation définitive vient ensuite.
+7. **Tout noter avec l'heure** : la chronologie alimente le retour d'expérience.
+
+<KeyConcept title="Rétablir n'est pas réparer">
+  Pendant l'incident, l'objectif est de rendre le service aux utilisateurs, pas de comprendre
+  la cause. Un retour arrière qui rétablit le service en cinq minutes vaut mieux qu'un diagnostic
+  parfait en une heure. La compréhension vient ensuite, avec les données conservées (journaux,
+  traces, chronologie), par la gestion des problèmes.
+</KeyConcept>
+
+## Formes de courbes
+
+Quelques formes reviennent souvent. Aucune ne désigne une cause à coup sûr : ce sont des pistes
+à vérifier.
+
+| Forme observée | Causes possibles à vérifier | Où regarder |
+|---|---|---|
+| Pic brutal de trafic | Campagne commerciale, robot, boucle de nouvelles tentatives entre services, déni de service | Répartition par adresse source, agent utilisateur, route |
+| Taux d'erreur qui croît progressivement | Ressource qui s'épuise : pool de connexions, descripteurs de fichiers, disque, mémoire ; dépendance qui se dégrade | Métriques USE, latence des dépendances |
+| Marche d'escalier (dégradation brutale qui reste) | Déploiement, changement de configuration, perte d'un serveur | Calendrier des changements, versions, `up` |
+| Dents de scie régulières | Tâche planifiée, ramasse-miettes, sauvegarde, rotation des journaux | Heures des tâches planifiées |
+| Chute du trafic à zéro | Panne en amont (DNS, répartiteur, réseau) ou panne de la **collecte** elle-même | Sonde externe, `up`, page 5 |
+| Latence élevée, aucune erreur | Saturation, verrou en base, dépendance lente, requête sans index | Journal des requêtes lentes, traces |
+
+Une fuite mémoire se voit sur une **métrique**, pas dans un journal : la mémoire résidente d'un
+processus (`process_resident_memory_bytes`, exposée par la plupart des bibliothèques Prometheus)
+monte sans jamais redescendre entre deux redémarrages. Le journal ne montre que la fin : le
+processus tué par le noyau faute de mémoire (`journalctl -k`, message de l'*OOM killer*).
+
+<CommonError title="Partir des journaux avant de savoir quand et où chercher">
+  Faire défiler des milliers de lignes « au cas où » est le réflexe le plus courant et le moins
+  efficace. Les métriques donnent d'abord le **moment** et le **périmètre** ; les journaux de
+  cette fenêtre et de ce périmètre donnent ensuite le **détail**. Une erreur trouvée dans un
+  journal n'est d'ailleurs pas forcément la cause : beaucoup d'erreurs existent aussi en temps
+  normal.
+</CommonError>
+
+<ExerciseBlock title="Lire une situation" difficulty={2}>
+  <Quiz
+    client:visible
+    contexte={`13:50  déploiement de la version 4.18.0 sur web1, web2 et web3
+13:55  p95 de /commande : 0,5 s → 4,7 s, sur les trois serveurs
+13:55  p95 de /produits : inchangé (0,1 s)
+13:55  processeur des serveurs web : 20 %, inchangé`}
+    question="Quelle piste suivre en premier ?"
+    options={[
+      { text: "Une panne matérielle de web1.", correct: false },
+      { text: "Un changement de la version 4.18.0 propre à la validation de commande (requête, appel à un service), à confirmer par les traces d'une validation lente.", correct: true },
+      { text: "Une saturation du processeur, qu'il faut dimensionner à la hausse.", correct: false },
+      { text: "Une attaque par déni de service.", correct: false },
+    ]}
+    explanation="Marche d'escalier juste après un déploiement, sur tous les serveurs, sur une seule route, sans saturation du processeur : tout désigne le changement. En attendant la confirmation, le retour arrière vers la version précédente rétablit le service."
+  />
+  <Quiz
+    client:visible
+    question="Le nombre de requêtes reçues tombe à zéro sur le tableau de bord à 3 h 10, et aucun client ne s'est plaint. Que vérifier d'abord ?"
+    options={[
+      { text: "Rien : la nuit, le trafic est faible.", correct: false },
+      { text: "Que la collecte fonctionne encore (up de la cible, sonde externe) : un trafic exactement nul ressemble davantage à une panne de supervision qu'à une absence de clients.", correct: true },
+      { text: "Redémarrer le serveur web.", correct: false },
+    ]}
+    explanation="Un creux nocturne descend rarement à zéro pile. Avant de conclure à une panne du service, on vérifie que l'on mesure encore quelque chose (page 5)."
+  />
+</ExerciseBlock>

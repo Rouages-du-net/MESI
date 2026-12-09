@@ -1,0 +1,202 @@
+---
+title: "Détecter : seuils, statistiques, apprentissage automatique"
+description: Pourquoi un seuil fixe se trompe, comment comparer une valeur aux mêmes heures des jours précédents, et ce que fait vraiment une détection d'anomalies par apprentissage automatique.
+sidebar:
+  order: 6
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import DetecteurEcartMedian from '@/components/interactive/DetecteurEcartMedian';
+
+## Les limites des seuils fixes
+
+Un seuil fixe (« alerte si moins de 100 requêtes par heure ou plus de 1 000 ») ignore que le
+trafic varie selon l'heure, le jour et la saison. Le jeu d'essai du détecteur ci-dessous simule
+15 jours de trafic horaire, du 2 au 16 février 2026, avec un creux la nuit, un pic l'après-midi
+et deux anomalies :
+
+- un robot qui génère **420** requêtes le 15 à 3 h, quand la médiane des jours précédents à
+  cette heure est de 110 ;
+- une panne qui divise le trafic par deux le 16 à 14 h : **410** requêtes au lieu d'une médiane
+  de 944.
+
+Avec les seuils de 100 et 1 000, on obtient **8 alertes** : 5 creux nocturnes et 3 pointes
+d'après-midi, tous parfaitement normaux. Aucune des deux anomalies n'est vue : 420 et 410 sont
+des valeurs ordinaires… à d'autres heures de la journée.
+
+## Seuils dynamiques et saisonnalité
+
+Un **seuil dynamique** compare la valeur à ce qui est normal **dans les mêmes conditions** :
+même heure, même jour de la semaine. Une méthode simple et robuste compare la valeur à la
+**médiane** des mêmes créneaux des jours précédents, et mesure l'écart en multiples de
+l'**écart absolu médian** (MAD, *median absolute deviation*). Contrairement à la moyenne et à
+l'écart-type, la médiane et le MAD ne sont presque pas influencés par une anomalie passée.
+
+```python
+#!/usr/bin/env python3
+"""ecart_median.py — détection d'écart par rapport au même créneau des jours précédents.
+Entrée : lignes « AAAA-MM-JJTHH valeur » (une par heure). Sortie : les heures anormales."""
+import statistics
+import sys
+from collections import defaultdict
+
+JOURS_REFERENCE = 7     # comparer aux 7 jours précédents, même heure
+SEUIL = 4.0             # écart en « MAD normalisés » au-delà duquel on signale
+
+historique = defaultdict(list)          # heure de la journée -> valeurs des jours passés
+for ligne in sys.stdin:
+    horodatage, valeur = ligne.split()
+    heure, valeur = horodatage[11:13], float(valeur)
+    passe = historique[heure][-JOURS_REFERENCE:]
+    if len(passe) >= 5:                 # pas de verdict sans historique suffisant
+        med = statistics.median(passe)
+        mad = statistics.median(abs(v - med) for v in passe) * 1.4826
+        mad = max(mad, 0.05 * med, 1.0)  # plancher : évite la division par un MAD nul
+        score = (valeur - med) / mad
+        if abs(score) >= SEUIL:
+            print(f"{horodatage}h  valeur={valeur:.0f}  médiane={med:.0f}  score={score:+.1f}")
+    historique[heure].append(valeur)
+```
+
+Sur le jeu d'essai du détecteur (exporté en `trafic.txt`) :
+
+```console
+$ python3 ecart_median.py < trafic.txt
+2026-02-15T03h  valeur=420  médiane=110  score=+41.8
+2026-02-16T14h  valeur=410  médiane=944  score=-10.6
+```
+
+Les deux anomalies sont détectées, et rien d'autre. Le détecteur applique la même méthode :
+faites varier les seuils pour voir ce que chaque méthode trouve.
+
+<DetecteurEcartMedian client:visible />
+
+Le facteur 1,4826 rend le MAD comparable à un écart-type pour des données de loi normale. Le
+seuil de 4 est un réglage, à ajuster sur l'historique réel : sur ce jeu d'essai, tout seuil
+entre 3 et 10 ne signale que les deux anomalies, mais un seuil de 2 en signale 16. La méthode
+suppose une saisonnalité journalière stable : elle se trompe les jours fériés, pendant les
+soldes, ou après un changement durable (une nouvelle clientèle) tant que l'historique ne l'a pas
+intégré.
+
+PromQL permet le même raisonnement sans script, avec le modificateur `offset`, qui décale une
+requête dans le passé. L'alerte suivante se déclenche si les validations de commande de la
+dernière heure sont moins de moitié de celles de la même heure, une semaine plus tôt :
+
+```promql
+sum(rate(commandes_validees_total[1h]))
+  < 0.5 * sum(rate(commandes_validees_total[1h] offset 1w))
+```
+
+Ce type d'alerte détecte une panne **silencieuse** que ni les erreurs ni la latence ne
+montrent : un bouton de paiement cassé côté navigateur ne produit aucune erreur côté serveur,
+seulement… moins de commandes. Il faut des exceptions pour les jours fériés et les opérations
+commerciales.
+
+## L'apprentissage automatique, avec ses limites
+
+Les plateformes de supervision et de journaux proposent des fonctions de « détection
+d'anomalies » fondées sur l'apprentissage automatique. Elles peuvent rendre service sur des
+séries nombreuses et irrégulières, à condition de comprendre ce qu'elles font. L'algorithme
+**IsolationForest** de scikit-learn, souvent montré en exemple, illustre deux pièges.
+
+```python
+#!/usr/bin/env python3
+"""Ce que fait vraiment le paramètre contamination d'IsolationForest."""
+import math
+import numpy as np
+from sklearn.ensemble import IsolationForest
+
+rng = np.random.default_rng(0)
+# 1 000 fenêtres d'une minute PARFAITEMENT normales : (requêtes/min, erreurs/min)
+normal = np.column_stack([rng.normal(600, 30, 1000), rng.poisson(3, 1000)])
+
+for contamination in (0.1, 0.01, "auto"):
+    modele = IsolationForest(contamination=contamination, random_state=0).fit(normal)
+    signales = (modele.predict(normal) == -1).sum()
+    print(f"contamination={contamination!s:5} -> {signales:4d} fenêtres normales signalées")
+
+# Variables cycliques : 23 h et 0 h sont voisines, pas aux deux bouts d'un axe
+def cyclique(h):
+    return (math.sin(2 * math.pi * h / 24), math.cos(2 * math.pi * h / 24))
+print("écart brut 23 h / 0 h       :", abs(23 - 0))
+print("écart cyclique 23 h / 0 h   : %.2f" % math.dist(cyclique(23), cyclique(0)))
+print("écart cyclique 12 h / 0 h   : %.2f" % math.dist(cyclique(12), cyclique(0)))
+```
+
+Sortie obtenue avec scikit-learn 1.10.0 (graine aléatoire fixée) :
+
+```text
+contamination=0.1   ->  100 fenêtres normales signalées
+contamination=0.01  ->   10 fenêtres normales signalées
+contamination=auto  ->  249 fenêtres normales signalées
+écart brut 23 h / 0 h       : 23
+écart cyclique 23 h / 0 h   : 0.26
+écart cyclique 12 h / 0 h   : 2.00
+```
+
+Les données ne contiennent **aucune** anomalie, et pourtant :
+
+- `contamination=0.1` signifie « considérer que 10 % des données d'entraînement sont
+  anormales » : le modèle place son seuil de façon à en signaler 10 %, quoi qu'il arrive. Ce
+  n'est pas un réglage de sensibilité, c'est une **proportion imposée** ;
+- la valeur `auto` ne signifie pas « aucune » : elle reprend le seuil de la publication
+  d'origine de l'algorithme et signale ici un quart des fenêtres ;
+- une heure codée comme un nombre place 23 h et 0 h aux deux extrémités de l'axe ; il faut la
+  coder sur un cercle (sinus et cosinus). Il en va de même pour le jour de la semaine. Un code
+  HTTP n'est pas non plus une grandeur : 503 n'est pas « plus grand » que 404 au sens où
+  600 requêtes sont plus que 300.
+
+<CommonError title="Juger un détecteur sur ce qu'il trouve">
+  Un détecteur qui signale des anomalies sur des données saines en « trouve » toujours. La
+  question utile est l'inverse : combien d'alertes produit-il sur une période **sans**
+  incident, et aurait-il vu les incidents passés plus tôt que les alertes actuelles ?
+</CommonError>
+
+Avant d'adopter une détection par apprentissage automatique, on vérifie donc :
+
+| Condition | Question |
+|---|---|
+| Données | L'historique d'entraînement est-il propre (sans incidents), assez long pour couvrir les cycles (semaines, mois), et représentatif après les changements récents ? |
+| Variables | Travaille-t-on sur des **agrégats par fenêtre** (comptages par minute) plutôt que sur des événements isolés ? Les variables cycliques et catégorielles sont-elles correctement codées ? |
+| Faux positifs | Combien d'alertes par semaine sur une période **sans** incident ? Qui les traite ? |
+| Explicabilité | Quand le modèle signale une anomalie, l'astreinte comprend-elle pourquoi, et sait-elle quoi faire ? |
+| Évaluation | A-t-on rejoué les incidents passés pour vérifier qu'ils auraient été détectés, et plus tôt que par les alertes actuelles ? |
+
+Pour les journaux eux-mêmes, une approche utile consiste à regrouper les messages en
+**gabarits** (« délai dépassé vers le service * ») avec un algorithme comme Drain, puis à
+surveiller l'apparition de gabarits **nouveaux** ou la variation brutale de leur fréquence.
+
+<KeyConcept title="Compléter, pas remplacer">
+  L'apprentissage automatique **complète** des alertes sur symptômes bien conçues ; il ne les
+  remplace pas. Une alerte sur la consommation du budget d'erreur se comprend, se teste avec
+  promtool et dit quoi faire ; un score d'anomalie, rarement.
+</KeyConcept>
+
+<ExerciseBlock title="Choisir une méthode" difficulty={2}>
+  <Quiz
+    client:visible
+    question="Un fournisseur propose une détection d'anomalies « réglée à contamination = 0,05 », qui signale en moyenne 30 fenêtres par jour sur votre historique. Qu'en déduisez-vous ?"
+    options={[
+      { text: "Votre système a 30 anomalies par jour à corriger.", correct: false },
+      { text: "Rien sur votre système : le réglage impose de signaler 5 % des fenêtres de l'historique, quelles qu'elles soient.", correct: true },
+      { text: "Il faut passer à contamination = auto pour n'avoir plus aucune alerte.", correct: false },
+    ]}
+    explanation="contamination fixe la proportion de points déclarés anormaux à l'entraînement. Le nombre d'alertes découle du réglage, pas de l'état du système. La valeur auto n'est pas zéro : sur des données saines, elle a signalé un quart des fenêtres."
+  />
+  <SelectionMultiple
+    client:visible
+    question="Pour l'écart à la médiane des mêmes heures, quelles situations provoquent de fausses alertes ?"
+    elements={[
+      { text: "Un jour férié en semaine", correct: true, pourquoi: "Le trafic ressemble à un dimanche, comparé à des jours ouvrés." },
+      { text: "Le premier jour des soldes", correct: true },
+      { text: "Une nouvelle clientèle qui double durablement le trafic, les jours suivants", correct: true, pourquoi: "Jusqu'à ce que les 7 jours de référence aient intégré le nouveau niveau." },
+      { text: "Le changement d'heure, si les créneaux sont comptés en UTC", correct: true, pourquoi: "Le trafic suit l'heure locale des clients : après le passage à l'heure d'été, le pic arrive une heure plus tôt en UTC, et chaque créneau est comparé à des jours décalés d'une heure." },
+      { text: "Une anomalie survenue il y a trois jours à la même heure", correct: false, pourquoi: "La médiane et le MAD y sont peu sensibles : c'est précisément pourquoi on les préfère à la moyenne et à l'écart-type." },
+    ]}
+    explanation="Ces cas s'anticipent : calendrier des opérations commerciales et des jours fériés, période de réapprentissage après un changement durable."
+  />
+</ExerciseBlock>

@@ -1,0 +1,164 @@
+---
+title: Complète, incrémentale, différentielle, et les bases de données
+description: Ce que copie chaque type de sauvegarde, ce qu'il coûte à restaurer, et comment sauvegarder une base de données en fonctionnement.
+sidebar:
+  order: 2
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import ComparateurTypesSauvegarde from '@/components/interactive/ComparateurTypesSauvegarde';
+
+## Trois façons de copier
+
+| Type | Ce qui est copié | Sauvegarde | Restauration | Espace |
+|---|---|---|---|---|
+| **Complète** | Tout | Longue | Simple : un seul jeu | Élevé |
+| **Incrémentale** | Ce qui a changé depuis la **dernière sauvegarde**, quelle qu'elle soit | Rapide | La complète, puis **chaque** incrémentale, dans l'ordre | Faible |
+| **Différentielle** | Ce qui a changé depuis la **dernière complète** | De plus en plus longue au fil de la semaine | La complète et la **dernière** différentielle | Moyen, croissant |
+
+<Diagramme
+  titre="Restaurer l'état du jeudi : cinq jeux en incrémentale, deux en différentielle"
+  code={`flowchart LR
+    subgraph Incrementale [Incrémentale : restaurer jeudi]
+        C1[Complète<br/>dimanche] --> I1[Lundi] --> I2[Mardi] --> I3[Mercredi] --> I4[Jeudi]
+    end
+    subgraph Differentielle [Différentielle : restaurer jeudi]
+        C2[Complète<br/>dimanche] --> D4[Différentielle<br/>de jeudi]
+    end`}
+/>
+
+Le comparateur ci-dessous reprend le serveur de fichiers de l'exercice du chapitre : 800 Go,
+dont 2 Go modifiés chaque jour. Déplacez le curseur pour voir le coût de chaque type au fil
+de la semaine.
+
+<ComparateurTypesSauvegarde client:visible />
+
+<Quiz
+  client:visible
+  question="Sauvegarde complète le dimanche, incrémentale les autres jours. La sauvegarde du mardi est illisible. Que peut-on restaurer ?"
+  options={[
+    { text: "Tous les jours sauf le mardi.", correct: false },
+    { text: "Le dimanche et le lundi seulement : les incrémentales de mercredi à samedi s'appuient sur celle du mardi.", correct: true },
+    { text: "Rien : la chaîne entière est perdue.", correct: false },
+  ]}
+  explanation="Chaque incrémentale ne contient que ce qui a changé depuis la précédente. Sans le maillon du mardi, l'état de mercredi ne peut pas être reconstitué. C'est la fragilité de l'incrémentale classique, et une raison de vérifier chaque sauvegarde (chapitre 11). En différentielle, seules la complète et la différentielle du jour visé sont nécessaires."
+/>
+
+### Ce que les outils récents ont changé
+
+- **Incrémentale permanente** : après une première complète, on ne copie plus que les
+  changements ; l'outil reconstitue n'importe quel point de restauration sans rejouer une
+  chaîne, à partir des blocs déjà stockés (on parle de complètes « synthétiques »).
+- **Dédoublonnage** : les données sont découpées en blocs identifiés par leur empreinte ; un
+  bloc déjà présent n'est jamais stocké deux fois. Trente points de restauration d'un serveur
+  qui change peu occupent à peine plus qu'une copie. Lors de notre test avec restic, la
+  modification d'un fichier sur 201 a ajouté 13 Ko au dépôt.
+
+Ces outils (restic, Borg, Kopia, et la plupart des logiciels de sauvegarde d'entreprise)
+stockent comme une incrémentale et restaurent comme une complète. La fragilité ne disparaît
+pas pour autant : un bloc corrompu touche **tous** les points de restauration qui l'utilisent.
+D'où les contrôles d'intégrité du dépôt (chapitre 11) et la seconde copie indépendante (page
+suivante).
+
+## Sauvegarder une base de données en fonctionnement
+
+Copier les fichiers d'une base de données pendant qu'elle écrit produit en général une copie
+**incohérente** : certaines pages datent du début de la copie, d'autres de la fin.
+Trois méthodes sûres :
+
+| Méthode | Principe | Restauration | Exemples |
+|---|---|---|---|
+| **Export logique** | La base exporte son contenu dans un état cohérent | Recharger l'export : lent pour une grosse base, mais portable d'une version à l'autre | `pg_dump`, `mysqldump --single-transaction` |
+| **Sauvegarde physique et journaux** | Copie des fichiers de la base, plus l'archivage continu de son journal des transactions | Restaurer la copie, puis rejouer le journal jusqu'à **n'importe quel instant** | `pg_basebackup` et archivage des WAL ; pgBackRest, Barman ; Percona XtraBackup pour MySQL |
+| **Instantané cohérent** | Instantané du volume pris pendant que la base est mise en pause ou prévenue | Revenir à l'instantané | Instantanés de stockage ou de cloud, avec gel du système de fichiers (`fsfreeze`) ou VSS sous Windows |
+
+### La restauration à un instant donné
+
+La deuxième méthode répare les **erreurs humaines** : on revient juste avant la fausse
+manœuvre. Voici ce qu'a donné, sur PostgreSQL 16, une suppression accidentelle à 11:31:52
+suivie d'une restauration à 11:31:51.
+
+```bash
+# Sur le serveur : archivage continu des journaux (postgresql.conf)
+#   wal_level = replica
+#   archive_mode = on
+#   archive_command = 'test ! -f /srv/archive/%f && cp %p /srv/archive/%f'
+
+# Sauvegarde de base, chaque nuit
+pg_basebackup -D /srv/base/$(date +%F) -Ft -z -X stream -c fast
+
+# --- 11:31:52 : DELETE FROM commandes;  (1 500 lignes perdues) ---
+
+# Restauration dans un nouveau répertoire, serveur arrêté
+mkdir -m 700 /srv/restau && tar -xzf /srv/base/2026-12-07/base.tar.gz -C /srv/restau
+cat >> /srv/restau/postgresql.conf <<'EOF'
+restore_command = 'cp /srv/archive/%f %p'
+recovery_target_time = '2026-12-07 11:31:51+00'
+recovery_target_action = 'promote'
+EOF
+touch /srv/restau/recovery.signal
+pg_ctl -D /srv/restau start
+
+# Journal du serveur :
+#   LOG:  recovery stopping before commit of transaction 734, time 2026-12-07 11:31:52
+# SELECT count(*) FROM commandes;  →  1500
+```
+
+<Diagramme
+  titre="Restauration à un instant donné : la sauvegarde de la nuit, puis le rejeu des journaux jusqu'à la seconde qui précède l'erreur"
+  code={`flowchart LR
+    B[Sauvegarde de base<br/>nuit : 1 000 lignes] --> J[Rejeu des journaux archivés<br/>+ 500 lignes de la matinée]
+    J --> T[Arrêt à 11:31:51<br/>avant la suppression]
+    T --> R[Base restaurée<br/>1 500 lignes]`}
+/>
+
+La sauvegarde de base ne contenait que 1 000 lignes ; les 500 autres ont été retrouvées en
+rejouant le journal, qui s'est arrêté juste avant la suppression. En production, on restaure
+sur un **autre serveur**, on récupère les données perdues, puis on décide s'il faut basculer.
+
+<CommonError title="Un export par nuit, et l'erreur de 16 h">
+  Un export (`pg_dump`) seul ne permet de revenir qu'à l'heure de l'export. Avec un export à
+  1 h du matin, une suppression à 16 h fait perdre toute la journée de travail. Si la journée
+  ne peut pas être ressaisie, il faut l'archivage continu des journaux.
+</CommonError>
+
+<KeyConcept title="L'heure exacte de l'erreur">
+  Pour restaurer juste avant une erreur, il faut savoir **quand** elle a eu lieu. Les
+  journaux de l'application et de la base (chapitres 13 à 16) donnent cette heure. Sans eux,
+  on procède par essais, en restaurant à plusieurs instants.
+</KeyConcept>
+
+<ExerciseBlock title="À vous" difficulty={1}>
+  <ReponseNumerique
+    client:visible
+    question="800 Go de données, 2 Go modifiés chaque jour (des données différentes chaque jour), complète le dimanche. Combien de Go copie la différentielle du jeudi ?"
+    attendu={8}
+    tolerance={0.01}
+    unite="Go"
+    indice="La différentielle copie tout ce qui a changé depuis la complète : lundi, mardi, mercredi et jeudi."
+    solution="4 jours × 2 Go = 8 Go. Sur la semaine, les différentielles stockent 2 + 4 + 6 + 8 + 10 + 12 = 42 Go, contre 12 Go pour les incrémentales."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Avec des incrémentales, combien de jeux faut-il relire pour restaurer l'état du jeudi ?"
+    attendu={5}
+    tolerance={0}
+    indice="La complète du dimanche, puis chaque incrémentale dans l'ordre."
+    solution="La complète, puis lundi, mardi, mercredi et jeudi : 5 jeux. Le moindre jeu illisible interrompt la chaîne."
+  />
+</ExerciseBlock>
+
+<TeacherNote title="Travaux pratiques suggérés">
+  <p>
+    Sur une machine de test avec PostgreSQL : activer l'archivage des journaux, faire une
+    sauvegarde de base, insérer des lignes, noter l'heure, supprimer la table, puis restaurer
+    à l'heure notée. Faire chercher l'heure de la suppression dans le journal de PostgreSQL
+    (avec <code>log_statement = 'mod'</code>) plutôt que de la donner.
+  </p>
+</TeacherNote>

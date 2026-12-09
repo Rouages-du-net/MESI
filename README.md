@@ -11,9 +11,33 @@ le plus léger.
 
 ## État
 
-Chapitres adaptés : **21** (architectures haute disponibilité), **23** (tests de
-résilience) et **24** (mesurer la disponibilité, chapitre pilote). Chaque adaptation
-corrige et enrichit aussi le livre.
+Chapitres adaptés : la **partie III** entière (chapitres **9 à 12**, sauvegarde et
+continuité), la **partie IV** entière (chapitres **13 à 16**, supervision et
+journalisation), et la **partie VI** entière : chapitres **21** (architectures haute
+disponibilité), **22** (redondance et bascule), **23** (tests de résilience) et **24**
+(mesurer la disponibilité, chapitre pilote). Chaque adaptation corrige et enrichit aussi le
+livre.
+
+| Partie IV | Contenu | Outils interactifs |
+|---|---|---|
+| 13. Superviser (6 pages) | Superviser et observer, USE, RED, signaux dorés, lire une mesure (moyenne, centiles, histogrammes), Prometheus, PromQL, Grafana, sondes, exercice | Explorateur de centiles, calculateur de cardinalité, explorateur d'histogramme, simulateur de compteurs |
+| 14. Journalisation (6 pages) | Syslog, journald, rsyslog, journaux structurés, données à ne jamais journaliser, heure juste, rotation, cadre juridique, protection, exercice | Décodeur syslog, inspecteur de ligne de journal, simulateur de rotation |
+| 15. Centraliser (6 pages) | Architecture, dimensionnement et coûts, pile Elastic, Loki, traces et OpenTelemetry, SIEM, exercice | Dimensionnement d'une chaîne de journaux, cardinalité Loki, décodeur `traceparent`, échantillonnage des traces |
+| 16. Analyser, alerter, détecter (7 pages) | Ligne de commande, méthode d'investigation, règles d'alerte, Alertmanager et fatigue d'alerte, superviser la supervision, détection d'anomalies, exercice final | Simulateur de règle d'alerte, simulateur Alertmanager, détecteur d'écart à la médiane |
+
+| Chapitre 22 | Contenu | Outils interactifs |
+|---|---|---|
+| 1. Niveaux de redondance | N, N+1, 2N, 2N+1, alimentation, réseau, pannes communes | Quiz, réponses chiffrées |
+| 2. RAID et reconstruction | Niveaux de RAID, durée et risque de la reconstruction, `mdadm`, alertes | Calculateur RAID |
+| 3. Bascule et *split-brain* | Détection, bascule automatique ou manuelle, quorum, témoin, isolement (fencing) | Chronologie d'une bascule, simulateur de quorum |
+| 4. Déployer sans interruption | Bleu-vert, canari, déploiement progressif, migrations de schéma en deux temps | Quiz, sélections multiples |
+
+| Partie III | Contenu | Outils interactifs |
+|---|---|---|
+| 9. Stratégies de sauvegarde (5 pages) | Menaces, périmètre, types de sauvegarde, restauration à un instant donné, 3-2-1-1-0, rançongiciels, rétention, RGPD, exercice du cabinet | Comparateur des types, vérificateur 3-2-1-1-0, simulateur de rétention (même algorithme que `restic forget`, vérifié contre restic 0.16), quiz, réponses chiffrées |
+| 10. Objectifs de reprise (3 pages) | RPO, RTO, MTPD, analyse d'impact, RPO par menace, RPO et RTO réels, niveaux de service, exercice de la boutique | Calculateur de reprise, quiz, réponses chiffrées |
+| 11. Tests de restauration (3 pages) | Causes d'échec, cas réels, quatre niveaux, alertes d'échec et d'absence, restauration automatique, restauration complète, registre | Simulateur d'alertes, quiz, sélections multiples |
+| 12. Plans de continuité (4 pages) | PCA et PRA, démarche, contenu d'un plan, stratégies de reprise, rançongiciel, notifications, extrait de PRA, exercices, cas de la mutuelle | Quiz, sélections multiples, exercice sur table |
 
 | Chapitre 21 | Contenu | Outils interactifs |
 |---|---|---|
@@ -73,16 +97,20 @@ si le texte voisin ne le décrit pas, une description (`description`).
 ```
 src/
 ├── content/docs/                    pages (MDX), une partie par dossier
-│   └── 06-disponibilite-resilience/
-│       └── 24-mesurer-la-disponibilite/
+│   ├── 03-sauvegarde-continuite/    chapitres 9 à 12
+│   ├── 04-supervision-journalisation/ chapitres 13 à 16
+│   └── 06-disponibilite-resilience/ chapitres 21 à 24
 ├── components/
 │   ├── interactive/                 calculateurs, simulateurs, quiz (React)
 │   ├── pedagogy/                    encadrés : concept clé, erreur fréquente, note enseignant
 │   └── layout/                      bloc d'exercice
-├── lib/dispo.ts                     toutes les formules (fonctions pures)
+├── lib/dispo.ts                     formules de disponibilité (fonctions pures)
+├── lib/sauvegarde.ts                sauvegarde, rétention, RPO et RTO (fonctions pures)
+├── lib/supervision.ts, journalisation.ts, centralisation.ts, alertes.ts   partie IV
+├── lib/redondance.ts                RAID, bascule, quorum (chapitre 22)
 ├── lib/diagrammes.mjs               rendu Mermaid au build
 └── assets/styles/custom.css
-tests/dispo.test.ts                  vérifie les formules et chaque chiffre cité dans les pages
+tests/*.test.ts                      vérifient les formules et chaque chiffre cité dans les pages
 ```
 
 ## Principes
