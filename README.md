@@ -12,9 +12,17 @@ le plus léger.
 ## État
 
 Chapitres adaptés : la **partie III** entière (chapitres **9 à 12**, sauvegarde et
-continuité), et dans la partie VI les chapitres **21** (architectures haute disponibilité),
-**23** (tests de résilience) et **24** (mesurer la disponibilité, chapitre pilote). Chaque
-adaptation corrige et enrichit aussi le livre.
+continuité), et la **partie VI** entière : chapitres **21** (architectures haute
+disponibilité), **22** (redondance et bascule), **23** (tests de résilience) et **24**
+(mesurer la disponibilité, chapitre pilote). Chaque adaptation corrige et enrichit aussi le
+livre.
+
+| Chapitre 22 | Contenu | Outils interactifs |
+|---|---|---|
+| 1. Niveaux de redondance | N, N+1, 2N, 2N+1, alimentation, réseau, pannes communes | Quiz, réponses chiffrées |
+| 2. RAID et reconstruction | Niveaux de RAID, durée et risque de la reconstruction, `mdadm`, alertes | Calculateur RAID |
+| 3. Bascule et *split-brain* | Détection, bascule automatique ou manuelle, quorum, témoin, isolement (fencing) | Chronologie d'une bascule, simulateur de quorum |
+| 4. Déployer sans interruption | Bleu-vert, canari, déploiement progressif, migrations de schéma en deux temps | Quiz, sélections multiples |
 
 | Partie III | Contenu | Outils interactifs |
 |---|---|---|
@@ -82,7 +90,7 @@ si le texte voisin ne le décrit pas, une description (`description`).
 src/
 ├── content/docs/                    pages (MDX), une partie par dossier
 │   ├── 03-sauvegarde-continuite/    chapitres 9 à 12
-│   └── 06-disponibilite-resilience/ chapitres 21, 23 et 24
+│   └── 06-disponibilite-resilience/ chapitres 21 à 24
 ├── components/
 │   ├── interactive/                 calculateurs, simulateurs, quiz (React)
 │   ├── pedagogy/                    encadrés : concept clé, erreur fréquente, note enseignant

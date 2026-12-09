@@ -30,6 +30,7 @@ const sidebar = [
     items: [
       { slug: '06-disponibilite-resilience' },
       chapitre('06-disponibilite-resilience/21-architectures-haute-disponibilite', '21. Architectures haute disponibilité'),
+      chapitre('06-disponibilite-resilience/22-redondance-et-bascule', '22. Redondance et bascule'),
       chapitre('06-disponibilite-resilience/23-tests-de-resilience', '23. Tests de résilience'),
       chapitre('06-disponibilite-resilience/24-mesurer-la-disponibilite', '24. Mesurer la disponibilité'),
     ],

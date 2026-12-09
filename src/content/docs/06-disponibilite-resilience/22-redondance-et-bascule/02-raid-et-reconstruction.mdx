@@ -1,0 +1,162 @@
+---
+title: RAID et reconstruction
+description: Les niveaux de RAID, ce qu'ils protègent, la reconstruction qui rend la grappe fragile pendant des heures, et la surveillance avec mdadm.
+sidebar:
+  order: 2
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import CalculateurRaid from '@/components/interactive/CalculateurRaid';
+
+Un **RAID** (*Redundant Array of Independent Disks*) répartit les données sur plusieurs
+disques pour qu'une panne de disque n'arrête pas le serveur. Il protège contre une chose, et
+une seule : la **panne d'un disque**. Une suppression, un fichier corrompu ou un chiffrement
+par rançongiciel sont écrits sur tous les disques à la fois : le RAID n'est pas une
+[sauvegarde](/03-sauvegarde-continuite/09-strategies-de-sauvegarde/01-contre-quoi-se-proteger/).
+
+## Les niveaux courants
+
+| Niveau | Principe | Disques min. | Capacité utile (n disques) | Pannes supportées | Usage |
+|---|---|---|---|---|---|
+| **RAID 0** | Données réparties (*striping*), sans redondance | 2 | 100 % | **0** : un disque perdu, tout est perdu | Données jetables, calcul temporaire |
+| **RAID 1** | Miroir : chaque disque contient tout | 2 | 1 disque | n − 1 | Système, petits volumes critiques |
+| **RAID 5** | Répartition et une parité, tournante | 3 | (n − 1) ÷ n | 1 | Volumes de capacité, disques de taille modeste |
+| **RAID 6** | Répartition et deux parités | 4 | (n − 2) ÷ n | 2 | Gros disques, archives, sauvegardes |
+| **RAID 10** | Paires en miroir, puis réparties | 4 (nombre pair) | 50 % | 1 garantie, jusqu'à une par paire | Bases de données : bonnes performances en écriture |
+
+Avec la parité, chaque ligne (*stripe*) contient des blocs de données et un bloc de parité
+calculé à partir d'eux. Le bloc de parité change de disque d'une ligne à l'autre, pour que
+les écritures ne se concentrent pas sur un seul disque :
+
+```text
+RAID 5 sur 3 disques (p = parité de la ligne)
+
+            Disque 1   Disque 2   Disque 3
+Ligne A :     A1         A2         Ap
+Ligne B :     B1         Bp         B2
+Ligne C :     Cp         C1         C2
+
+Si le disque 2 tombe : A2 = A1 ⊕ Ap, Bp se recalcule, C1 = Cp ⊕ C2.
+Capacité : 3 disques de 1 To → 2 To utilisables.
+```
+
+Chaque écriture en RAID 5 oblige à relire puis réécrire la parité, et deux fois en RAID 6 :
+c'est pourquoi les bases de données, qui écrivent beaucoup de petits blocs, préfèrent le
+RAID 10.
+
+## La reconstruction : des heures de fragilité
+
+Quand un disque est remplacé, la grappe le **reconstruit** en relisant les autres. Pendant
+ce temps, un RAID 5 ou un RAID 10 n'a plus aucune redondance (pour la paire touchée) : une
+seconde panne, ou une simple erreur de lecture sur un disque restant, fait perdre des données.
+
+<CalculateurRaid client:visible />
+
+Avec quatre disques de 12 To en RAID 5, il faut relire 36 To pour reconstruire. Au taux
+d'erreur annoncé par les fiches des disques grand public (une erreur pour 10^14 bits lus), la
+probabilité d'au moins une erreur de lecture pendant la reconstruction dépasse 90 %. Ce taux
+est un **maximum garanti** et les disques font en général bien mieux, mais l'ordre de
+grandeur explique pourquoi on déconseille le RAID 5 avec de gros disques : on lui préfère le
+RAID 6, ou le RAID 10.
+
+<KeyConcept title="Plus les disques sont gros, plus la reconstruction est longue">
+  La durée de reconstruction croît avec la taille du disque, pas avec le nombre de disques :
+  12 To à 100 Mo/s demandent plus de 33 heures, sans compter l'activité normale du serveur
+  qui la ralentit. Pendant tout ce temps, la grappe tient sans filet. Gardez un disque de
+  rechange sur place (ou un disque de secours déjà branché, qui démarre la reconstruction tout
+  seul), et surveillez la grappe pour que la reconstruction commence vite.
+</KeyConcept>
+
+## RAID logiciel sous Linux : mdadm
+
+```bash
+# Créer un miroir (RAID 1) avec deux disques
+sudo mdadm --create --verbose /dev/md0 --level=1 --raid-devices=2 /dev/sdb /dev/sdc
+sudo mkfs.ext4 /dev/md0
+
+# Enregistrer la grappe pour qu'elle soit assemblée au démarrage (Debian, Ubuntu)
+sudo mdadm --detail --scan | sudo tee -a /etc/mdadm/mdadm.conf
+sudo update-initramfs -u
+
+# État détaillé
+sudo mdadm --detail /dev/md0
+
+# Simuler la panne d'un disque, le retirer, puis ajouter le disque de remplacement
+sudo mdadm --manage /dev/md0 --fail /dev/sdc
+sudo mdadm --manage /dev/md0 --remove /dev/sdc
+sudo mdadm --manage /dev/md0 --add /dev/sdd    # la reconstruction démarre seule
+```
+
+```text
+$ cat /proc/mdstat
+Personalities : [raid1]
+md0 : active raid1 sdd[2] sdb[0]
+      976630464 blocks super 1.2 [2/1] [U_]
+      [===>.................]  recovery = 17.3% (169029632/976630464) finish=78.4min speed=171612K/sec
+
+[UU] : les deux disques fonctionnent ; [U_] : le second manque ou se reconstruit.
+```
+
+Une grappe dégradée ne se signale pas toute seule : le serveur continue de fonctionner
+normalement. Il faut une **alerte** :
+
+```bash
+# Adresse des alertes (Debian, Ubuntu ; /etc/mdadm.conf sur Red Hat et dérivés)
+echo "MAILADDR exploitation@exemple.fr" | sudo tee -a /etc/mdadm/mdadm.conf
+# Le service de surveillance (mdmonitor) doit être actif ; tester l'envoi d'une alerte :
+sudo mdadm --monitor --scan --test --oneshot
+```
+
+<CommonError title="Une grappe dégradée depuis des mois">
+  Sans alerte, un premier disque tombe et personne ne le voit : le serveur fonctionne, les
+  utilisateurs ne remarquent rien. La grappe tourne sans redondance jusqu'au second disque,
+  qui emporte les données. La [supervision](/04-supervision-journalisation/13-superviser/01-superviser-et-observer/) doit remonter l'état de
+  chaque grappe, y compris celles des contrôleurs matériels, qui ont leurs propres outils.
+</CommonError>
+
+<ExerciseBlock title="À vous" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Six disques de 8 To en RAID 6 : quelle capacité utile, en To ?"
+    attendu={32}
+    tolerance={0}
+    unite="To"
+    indice="RAID 6 : deux disques de parité, répartis."
+    solution="(6 − 2) × 8 = 32 To, soit 67 % de la capacité brute. La grappe supporte deux pannes de disque."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Combien d'heures faut-il au minimum pour reconstruire un disque de 8 To à 150 Mo/s ? Une décimale."
+    attendu={14.8}
+    tolerance={0.05}
+    unite="h"
+    indice="8 To = 8 000 000 Mo."
+    solution="8 000 000 ÷ 150 = 53 333 s, soit 14,8 h. Sous charge, comptez volontiers le double."
+  />
+  <Quiz
+    client:visible
+    question="Un administrateur choisit le RAID 10 plutôt que le RAID 6 pour une base de données de 4 To, sur huit disques de 2 To. Que perd-il, que gagne-t-il ?"
+    options={[
+      { text: "Il perd de la capacité (8 To utiles au lieu de 12) et gagne en performances d'écriture et en durée de reconstruction.", correct: true },
+      { text: "Il perd de la sécurité : le RAID 10 ne supporte qu'une panne.", correct: false },
+      { text: "Rien : les deux niveaux sont équivalents.", correct: false },
+    ]}
+    explanation="RAID 10 : 8 ÷ 2 × 2 = 8 To ; RAID 6 : (8 − 2) × 2 = 12 To. Le RAID 10 reconstruit un disque en copiant simplement son miroir, sans calcul de parité ni relecture de toute la grappe. Il supporte une panne garantie, et souvent plusieurs si elles touchent des paires différentes ; le RAID 6 en supporte deux quelles qu'elles soient. Pour une base de données, le RAID 10 est le choix courant."
+  />
+</ExerciseBlock>
+
+<TeacherNote title="Travaux pratiques suggérés">
+  <p>
+    Sur une machine virtuelle Linux, créer quatre fichiers de 1 Go, les attacher comme
+    périphériques de boucle (<code>losetup</code>), construire un RAID 5 avec
+    <code>mdadm</code>, y écrire des fichiers avec leur empreinte, déclarer un disque en panne,
+    vérifier les empreintes, puis suivre la reconstruction dans <code>/proc/mdstat</code>.
+    Faire régler <code>dev.raid.speed_limit_min</code> et <code>speed_limit_max</code> pour
+    voir l'effet sur la durée.
+  </p>
+</TeacherNote>

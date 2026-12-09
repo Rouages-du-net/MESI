@@ -1,0 +1,258 @@
+---
+title: Bascule, quorum et split-brain
+description: Détecter une panne sans se tromper, basculer automatiquement ou à la main, et empêcher que deux nœuds se croient actifs en même temps grâce au quorum, au témoin et à l'isolement (fencing).
+sidebar:
+  order: 3
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import ChronologieBascule from '@/components/interactive/ChronologieBascule';
+import SimulateurQuorum from '@/components/interactive/SimulateurQuorum';
+
+Avoir un second serveur ne suffit pas : il faut **décider** que le premier est en panne,
+lui **retirer** son rôle, le **donner** au second et y **amener** les clients. La
+[page sur l'actif-passif](/06-disponibilite-resilience/21-architectures-haute-disponibilite/02-actif-passif-actif-actif/)
+du chapitre 21 a montré l'outil (keepalived et son adresse virtuelle). Cette page traite de
+la décision, et de ce qui se passe quand elle est mauvaise.
+
+## Automatique ou manuelle ?
+
+| | Bascule automatique | Bascule manuelle |
+|---|---|---|
+| **Délai** | Secondes à quelques minutes | Le temps d'alerter, de diagnostiquer et d'agir : souvent 15 à 60 min, davantage la nuit |
+| **Risque principal** | Basculer à tort (fausse panne, coupure réseau), ou en boucle | Basculer trop tard |
+| **Complexité** | Élevée : détection, quorum, isolement à concevoir et à tester | Faible : une procédure écrite et exercée |
+| **Adaptée à** | Services sans état, bases de données avec un gestionnaire de cluster éprouvé | Bascules rares et lourdes : site de secours, base de données sans outil de cluster |
+
+Le mode de bascule ne fixe pas à lui seul la disponibilité : une bascule automatique mal
+réglée qui se déclenche à tort peut coûter plus d'indisponibilité qu'une bascule manuelle bien
+préparée. Beaucoup d'équipes **automatisent la détection et l'alerte**, et gardent une
+**décision humaine** pour les bascules qui déplacent des données, en particulier vers un
+autre site.
+
+<Diagramme
+  titre="Décider d'une bascule automatique"
+  description="Après un nombre d'échecs consécutifs égal au seuil, le nœud vérifie qu'il a le quorum. Sans quorum, il alerte sans agir. Avec le quorum, il isole l'ancien actif, se promeut, redirige les clients, puis alerte."
+  code={`flowchart TD
+  A[Contrôle de santé en échec] --> B{Échecs consécutifs ≥ seuil ?}
+  B -- non --> A
+  B -- oui --> C{Ce nœud a-t-il le quorum ?}
+  C -- non --> D[Ne rien faire, alerter]
+  C -- oui --> E[Isoler l'ancien actif : fencing]
+  E --> F[Promouvoir le secondaire]
+  F --> G[Rediriger les clients]
+  G --> H[Alerter, puis réparer]`}
+/>
+
+## Combien de temps dure une bascule ?
+
+Une bascule se décompose en trois temps : **détecter** (plusieurs contrôles consécutifs en
+échec, le dernier attendant son délai d'expiration, car un service figé ne refuse pas la
+connexion : il ne répond pas), **prendre le rôle** (promouvoir une base de données, monter un
+volume) et **rediriger** les clients. Le dernier temps est souvent le plus long : une
+redirection par le DNS dépend de la durée de vie (TTL) des enregistrements dans les caches,
+une adresse IP virtuelle se déplace en une seconde.
+
+<ChronologieBascule client:visible />
+
+Le contrôleur d'exemple du livre vérifie toutes les 5 s, bascule après 3 échecs avec un délai
+de 3 s, puis modifie un enregistrement DNS de TTL 60 s : au pire, plus de 80 s de coupure,
+bien au-delà des « 5 à 60 secondes » annoncées pour une bascule automatique. Réduire
+l'intervalle ou le seuil raccourcit la détection, mais rend la bascule nerveuse : une coupure
+réseau de deux secondes suffit alors à la déclencher.
+
+<KeyConcept title="Pas de retour automatique">
+  Une fois la bascule faite, le retour sur le nœud d'origine (*failback*) doit être une
+  **décision humaine**, prise après avoir compris la panne et vérifié que les données du nœud
+  d'origine sont à jour. Un retour automatique, déclenché dès que l'ancien actif répond, fait
+  osciller le service entre deux nœuds (*flapping*) dès que la panne est intermittente :
+  c'est le rôle de l'option `nopreempt` de keepalived vue au chapitre 21.
+</KeyConcept>
+
+<CommonError title="Le contrôleur de bascule, nouveau point unique de défaillance">
+  Un script de surveillance qui tourne sur une seule machine et décide seul de la bascule
+  pose deux problèmes. S'il tombe, plus rien ne bascule. Et s'il perd le contact avec le
+  serveur principal à cause d'une coupure **entre lui et ce serveur**, il bascule alors que le
+  principal sert encore ses clients : deux serveurs actifs. Un contrôleur fiable est lui-même
+  redondant et prend ses décisions au **quorum**.
+</CommonError>
+
+## Le split-brain
+
+Quand le lien entre deux nœuds se coupe, chacun voit l'autre disparaître. Sans précaution,
+chacun conclut que l'autre est en panne et se déclare actif : c'est le **split-brain**
+(cerveau divisé). Les deux nœuds acceptent des écritures différentes ; au retour du lien, il
+n'existe plus une seule version des données, et la réconciliation est manuelle, quand elle
+est possible.
+
+<Diagramme
+  titre="Coupure du lien entre deux nœuds sans quorum"
+  description="Le lien de surveillance entre deux nœuds se coupe. Chacun croit l'autre en panne et devient actif. Les clients écrivent sur les deux nœuds, dont les données divergent."
+  code={`sequenceDiagram
+    participant C1 as Clients 1
+    participant N1 as Nœud 1 (actif)
+    participant N2 as Nœud 2 (passif)
+    participant C2 as Clients 2
+    N1->>N2: Battement de cœur
+    Note over N1,N2: Coupure du lien
+    N2->>N2: Plus de battement : nœud 1 en panne ?
+    N2->>N2: Je deviens actif
+    C1->>N1: Écriture A
+    C2->>N2: Écriture B
+    Note over N1,N2: Deux actifs, deux versions des données`}
+/>
+
+Trois mécanismes complémentaires l'empêchent.
+
+### Le quorum : seule la majorité agit
+
+Chaque nœud dispose d'un vote. Un groupe de nœuds n'a le droit d'agir que s'il réunit la
+**majorité stricte** des votes du cluster, soit ⌊n ÷ 2⌋ + 1. Après une coupure, au plus un
+groupe peut avoir la majorité : l'autre s'arrête de lui-même.
+
+| Votants | Majorité | Pannes supportées |
+|---|---|---|
+| 2 | 2 | 0 |
+| 3 | 2 | 1 |
+| 4 | 3 | 1 |
+| 5 | 3 | 2 |
+| 7 | 4 | 3 |
+
+Un nombre **pair** de votants n'apporte rien : quatre nœuds supportent autant de pannes que
+trois, et une coupure qui les sépare en deux groupes de deux arrête tout le cluster.
+
+### Le témoin : un vote sans données
+
+Avec deux nœuds, aucun ne peut avoir la majorité seul. On ajoute un **témoin** (*witness*,
+*quorum device*) : une petite machine, idéalement sur un troisième site, qui ne porte aucune
+donnée et ne fait que voter. Le nœud qui voit encore le témoin réunit deux votes sur trois et
+reste actif ; l'autre s'arrête. Avec Pacemaker et Corosync, ce rôle est tenu par
+`corosync-qnetd`, que chaque nœud joint par `corosync-qdevice`.
+
+<SimulateurQuorum client:visible />
+
+### L'isolement (fencing) : s'assurer que l'autre est vraiment arrêté
+
+Le quorum dit qui **a le droit** d'agir. Il ne garantit pas que l'autre nœud s'est arrêté :
+un serveur figé quelques minutes (disque saturé, mémoire épuisée) peut reprendre ensuite ses
+écritures comme si de rien n'était. Avant de prendre le rôle, le nœud qui a le quorum
+**isole** l'ancien actif : il le met hors tension par sa carte de gestion (IPMI, iDRAC, iLO),
+coupe son port réseau ou son accès au stockage partagé. La forme la plus radicale porte un
+nom imagé : STONITH, *Shoot The Other Node In The Head*.
+
+```bash
+# Pacemaker : un agent d'isolement par nœud, qui pilote sa carte de gestion par IPMI
+sudo pcs stonith create isoler-noeud1 fence_ipmilan \
+  ip=10.0.0.101 username=admin password_script=/root/bin/mdp-ipmi-noeud1 lanplus=1 \
+  pcmk_host_list=noeud1
+sudo pcs stonith create isoler-noeud2 fence_ipmilan \
+  ip=10.0.0.102 username=admin password_script=/root/bin/mdp-ipmi-noeud2 lanplus=1 \
+  pcmk_host_list=noeud2
+
+# Ne jamais désactiver l'isolement en production : c'est lui qui rend la bascule sûre
+sudo pcs property set stonith-enabled=true
+sudo pcs stonith status
+# Tester réellement l'isolement d'un nœud, en fenêtre de maintenance
+sudo pcs stonith fence noeud2
+```
+
+Les anciens noms de paramètres `ipaddr`, `login` et `passwd`, que l'on trouve dans beaucoup
+de documentations, sont encore acceptés mais dépréciés. `password_script` évite de laisser le
+mot de passe en clair dans l'historique du shell et dans la configuration affichée.
+
+<CommonError title="Croire que la base de données s'en occupe">
+  La réplication synchrone de PostgreSQL avec
+  `synchronous_standby_names = 'ANY 1 (standby1, standby2)'` est un **commit au quorum** :
+  une transaction n'est confirmée que lorsqu'au moins un secondaire l'a reçue. Elle évite de
+  perdre des transactions confirmées, mais n'élit personne. Un primaire isolé ne s'arrête
+  pas : ses transactions restent en attente. Et PostgreSQL ne promeut jamais un secondaire de
+  lui-même. L'élection, l'isolement et la promotion sont confiés à un outil comme **Patroni**,
+  qui s'appuie sur un magasin de configuration distribué à quorum (etcd, Consul,
+  ZooKeeper) : seul le nœud qui détient le verrou de leader dans ce magasin peut être
+  primaire.
+</CommonError>
+
+## Liste de contrôle contre le split-brain
+
+**Conception**
+
+- un nombre impair de votants, ou deux nœuds et un témoin sur un troisième site ;
+- un isolement (fencing) configuré pour chaque nœud, par un chemin indépendant du réseau de
+  production (carte de gestion, coupure d'alimentation pilotée) ;
+- plusieurs liens de battement de cœur, par des chemins physiques distincts ;
+- aucun retour automatique sur le nœud d'origine.
+
+**Supervision**
+
+- une alerte quand un nœud perd le quorum ou quand un témoin devient injoignable ;
+- une alerte si deux nœuds se déclarent actifs (adresse IP virtuelle portée deux fois,
+  deux primaires) ;
+- le suivi du retard de réplication.
+
+**Procédures et exercices**
+
+- une procédure écrite de résolution d'un split-brain : quel nœud fait foi, comment
+  récupérer les écritures de l'autre ;
+- un exercice régulier : couper le lien entre nœuds et vérifier que **un seul** reste actif
+  (les [tests de résilience](/06-disponibilite-resilience/23-tests-de-resilience/02-injecter-et-se-proteger/)
+  du chapitre 23) ;
+- un test réel de l'isolement, pas seulement de sa configuration.
+
+<ExerciseBlock title="À vous" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Un cluster etcd compte 5 membres. Combien de membres peut-il perdre en continuant d'accepter des écritures ?"
+    attendu={2}
+    tolerance={0}
+    indice="Majorité de 5 votes : ⌊5 ÷ 2⌋ + 1."
+    solution="La majorité est 3 : le cluster supporte la perte de 2 membres. Avec 6 membres, la majorité passe à 4 et il ne supporte toujours que 2 pertes."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Une bascule vérifie toutes les 2 s, après 4 échecs consécutifs. Quelle est la plus longue coupure du lien de surveillance qui ne déclenche PAS de bascule, en secondes ?"
+    attendu={6}
+    tolerance={0}
+    unite="s"
+    indice="Une coupure qui ne fait échouer que trois contrôles consécutifs ne suffit pas."
+    solution="Trois contrôles en échec, espacés de 2 s, couvrent (4 − 1) × 2 = 6 s. Au-delà, le quatrième échec déclenche la bascule."
+  />
+  <Quiz
+    client:visible
+    question="Deux serveurs de base de données dans deux salles, avec le témoin dans la salle A. La fibre entre les deux salles est coupée. Que se passe-t-il ?"
+    options={[
+      { text: "Le nœud de la salle A garde le quorum (2 votes sur 3) et reste actif ; celui de la salle B s'arrête.", correct: true },
+      { text: "Les deux nœuds restent actifs.", correct: false },
+      { text: "Les deux nœuds s'arrêtent.", correct: false },
+    ]}
+    explanation="Le témoin vote avec le nœud qu'il voit encore. Mais si c'est la salle A qui perd son électricité, le nœud B se retrouve seul avec 1 vote sur 3 et s'arrête aussi : un témoin placé dans l'une des deux salles tombe avec elle. D'où la recommandation d'un troisième site."
+  />
+  <SelectionMultiple
+    client:visible
+    question="Lesquelles de ces mesures réduisent le risque de split-brain ?"
+    elements={[
+      { text: "Ajouter un témoin sur un troisième site.", correct: true },
+      { text: "Configurer un isolement (fencing) par la carte de gestion de chaque serveur.", correct: true },
+      { text: "Doubler les liens de battement de cœur, par des chemins physiques distincts.", correct: true },
+      { text: "Passer de 3 à 4 nœuds.", correct: false, pourquoi: "La majorité passe de 2 à 3 : on ne supporte toujours qu'une panne, et une coupure en deux groupes de deux arrête tout." },
+      { text: "Réduire le seuil de détection à un seul contrôle en échec.", correct: false, pourquoi: "La bascule se déclenche alors à la moindre perte de paquet : le risque de basculer à tort augmente." },
+    ]}
+    explanation="Le quorum décide qui a le droit d'agir, l'isolement garantit que l'autre n'agit plus, et des liens redondants évitent de croire à une panne qui n'en est pas une."
+  />
+</ExerciseBlock>
+
+<TeacherNote title="Démonstration possible">
+  <p>
+    Trois machines virtuelles avec Pacemaker et Corosync (ou trois membres etcd) suffisent :
+    couper le réseau d'un nœud avec <code>iptables</code>, observer <code>pcs status</code>
+    (ou <code>etcdctl endpoint status</code>) des deux côtés, puis recommencer avec deux
+    nœuds sans témoin. Le simulateur ci-dessus permet de préparer les prédictions avant la
+    manipulation.
+  </p>
+</TeacherNote>
