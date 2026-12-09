@@ -1,0 +1,110 @@
+---
+title: Stratégies de reprise et rançongiciel
+description: Du site froid à l'actif-actif, leurs RTO, RPO et coûts, les pièges de la réplication, et pourquoi le rançongiciel exige un scénario à part.
+sidebar:
+  order: 2
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+
+## Cinq stratégies de reprise informatique
+
+| Stratégie | Principe | RTO typique | RPO typique | Coût |
+|---|---|---|---|---|
+| **Sauvegarde et restauration** (« site froid ») | Rien n'est prêt : on obtient du matériel ou des ressources dans le nuage, on restaure | Jours (matériel à commander) ; heures si l'infrastructure est décrite en code dans le nuage | Celui des sauvegardes : heures | € |
+| **Veilleuse** (*pilot light*) | Seules les données sont répliquées en continu ; le reste est éteint ou à créer | Quelques heures | Minutes | €€ |
+| **Site tiède** (*warm standby*) | Une infrastructure réduite tourne en permanence, prête à être agrandie | 1 à quelques heures | Minutes | €€€ |
+| **Site chaud** | Infrastructure complète en attente, données répliquées | Minutes à 1 heure | Secondes à minutes | €€€€ |
+| **Actif-actif** | Les deux sites servent les utilisateurs en même temps | Secondes à minutes | Nul à quelques secondes selon la réplication | €€€€€ |
+
+Ces ordres de grandeur sont prudents : ils comptent la décision humaine et la vérification.
+Les fournisseurs de nuage annoncent des RTO plus courts pour une bascule entièrement
+automatisée (des dizaines de minutes pour une veilleuse, quelques minutes pour un
+site tiède, selon AWS).
+
+<Quiz
+  client:visible
+  question="La gestion des sinistres d'une mutuelle exige un RTO de 8 heures et un RPO de 1 heure. Quelle stratégie est la moins chère qui tienne ces objectifs ?"
+  options={[
+    { text: "Sauvegarde et restauration sur du matériel à commander.", correct: false },
+    { text: "Une veilleuse : base répliquée en continu, serveurs d'application décrits en code et recréés à la demande.", correct: true },
+    { text: "Un site chaud, par sécurité.", correct: false },
+  ]}
+  explanation="Commander du matériel prend des jours. La veilleuse garantit un RPO de quelques minutes (réplication continue) et un RTO de quelques heures, à condition que la recréation des serveurs soit testée. Le site chaud tient aussi les objectifs, mais coûte beaucoup plus cher pour une marge dont le métier n'a pas besoin. C'est le dispositif retenu dans l'extrait de PRA de la page suivante."
+/>
+
+### Points de vigilance
+
+- **Réplication synchrone ou asynchrone.** En synchrone, une écriture n'est confirmée qu'une
+  fois enregistrée sur les deux sites : perte nulle, mais chaque écriture subit la latence entre
+  sites, ce qui limite la distance (quelques dizaines de kilomètres en pratique). En
+  asynchrone, la perte est de quelques secondes à quelques minutes, sans limite de distance.
+  Le [chapitre 21](/06-disponibilite-resilience/21-architectures-haute-disponibilite/03-replication-et-sites/)
+  détaille ces architectures.
+- **L'actif-actif n'est pas magique.** Un RTO n'est jamais exactement nul (détection, sessions
+  perdues) ; écrire sur les deux sites à la fois exige soit une réplication synchrone, soit une
+  gestion des conflits d'écriture.
+- **Le *split-brain*** (cerveau divisé) : après une coupure entre sites, chacun se croit seul
+  survivant et accepte des écritures ; les données divergent. Le remède est un **arbitre**
+  (quorum, témoin sur un troisième site) qui décide quel site reste actif.
+- **Un site de secours qui tourne n'est pas un site testé.** Seule une bascule réelle, exercée,
+  prouve qu'il peut porter la production.
+- **Aucune de ces stratégies ne remplace la sauvegarde** : la réplication recopie la
+  suppression ou le chiffrement (chapitres 9 et 10).
+
+<KeyConcept title="Le nuage change l'économie, pas les principes">
+  Une infrastructure décrite en code se recrée dans une autre région en quelques dizaines de
+  minutes : un « site froid » dans le nuage peut offrir un RTO de quelques heures pour un coût
+  proche de celui des sauvegardes. À condition d'avoir **testé** la reconstruction, d'avoir les
+  **quotas** de ressources nécessaires dans la région de secours, et de ne pas dépendre d'un seul
+  compte ou d'un seul fournisseur pour les données de secours. Les offres de reprise comme
+  service (DRaaS) suivent la même logique.
+</KeyConcept>
+
+## Le rançongiciel, un sinistre à part
+
+Le scénario le plus probable aujourd'hui pour une perte totale du SI n'est pas l'incendie mais
+le rançongiciel. Il invalide plusieurs hypothèses des plans classiques :
+
+| Plan classique (incendie) | Rançongiciel |
+|---|---|
+| Le site de secours est intact | Le site de secours, répliqué et administré par les mêmes comptes, est chiffré aussi |
+| On restaure la dernière sauvegarde | La dernière sauvegarde peut contenir l'attaquant ; il faut un point **antérieur à l'intrusion**, parfois de plusieurs semaines |
+| On restaure tout de suite | Il faut d'abord comprendre l'attaque et chasser l'attaquant, sinon il revient |
+| L'annuaire, la messagerie, la téléphonie IP fonctionnent sur le site de secours | Ils sont souvent les premières cibles : prévoir des moyens de communication hors SI |
+| L'équipe interne suffit | Il faut souvent un prestataire de réponse à incident ; le contrat se négocie **avant** |
+
+Le PRA doit donc prévoir un **scénario cyber** distinct, avec son propre RTO, nettement plus
+long : reconstruire l'annuaire, restaurer depuis la copie **immuable ou hors ligne** dans un
+environnement propre et isolé, contrôler les systèmes avant de les reconnecter.
+
+<CommonError title="Basculer sur le site de secours après un chiffrement">
+  Le réflexe de l'incendie (« on bascule ») est le mauvais après un rançongiciel : le site de
+  secours est probablement chiffré, et s'il ne l'est pas, l'attaquant y a sans doute accès avec
+  les mêmes comptes. Basculer, c'est lui offrir une seconde cible. On isole d'abord, on
+  investigue, puis on reconstruit.
+</CommonError>
+
+<ExerciseBlock title="À vous" difficulty={2}>
+  <Quiz
+    client:visible
+    question="Un rançongiciel est découvert un lundi. L'investigation montre que l'attaquant est entré 23 jours plus tôt. La rétention des sauvegardes immuables est de 14 jours. Que peut-on restaurer ?"
+    options={[
+      { text: "La sauvegarde immuable la plus ancienne, qui a 14 jours.", correct: false },
+      { text: "Aucune sauvegarde n'est sûre : elles sont toutes postérieures à l'intrusion. On peut en extraire des données, avec des contrôles, mais les systèmes doivent être reconstruits.", correct: true },
+      { text: "La plus récente, puisque les sauvegardes immuables ne peuvent pas être modifiées.", correct: false },
+    ]}
+    explanation="L'immutabilité garantit que la sauvegarde n'a pas été modifiée après coup, pas qu'elle est saine : une sauvegarde prise après l'intrusion contient les portes dérobées de l'attaquant. On peut en extraire des données (fichiers, contenu des bases) après analyse, mais les systèmes et l'annuaire sont reconstruits à partir d'installations propres. D'où l'intérêt d'un historique long pour la copie immuable, par exemple des mensuelles sur plusieurs mois."
+  />
+</ExerciseBlock>
+
+<TeacherNote title="Points d'attention">
+  <ul>
+    <li>Le tableau des stratégies se lit avec celui des niveaux de service du chapitre 10 : à chaque niveau sa stratégie.</li>
+    <li>Le scénario cyber surprend souvent : faire estimer son RTO par les étudiants (reconstruction de l'annuaire, investigation) avant de donner les 72 heures de l'extrait de PRA.</li>
+  </ul>
+</TeacherNote>

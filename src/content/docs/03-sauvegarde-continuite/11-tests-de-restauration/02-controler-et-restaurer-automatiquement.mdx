@@ -1,0 +1,145 @@
+---
+title: Contrôler et restaurer automatiquement
+description: Les deux alertes indispensables, et un script qui restaure chaque export dans une base jetable, contrôle son contenu et publie le résultat.
+sidebar:
+  order: 2
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SimulateurAlertesSauvegarde from '@/components/interactive/SimulateurAlertesSauvegarde';
+
+## Niveau 1 : contrôler chaque sauvegarde
+
+Le contrôle s'enchaîne **à la suite** de la sauvegarde, dans le même travail, plutôt qu'à
+heure fixe : une sauvegarde qui déborde ne doit pas être contrôlée avant d'être finie. Avec
+restic, le script du chapitre 9 se termine déjà par `restic check --read-data-subset=5%`, qui
+relit une partie des données.
+
+La supervision doit ensuite déclencher une alerte dans **deux** cas :
+
+- la sauvegarde ou le contrôle a **échoué** ;
+- **aucune** sauvegarde réussie n'a eu lieu depuis plus de 26 heures, par exemple.
+
+<SimulateurAlertesSauvegarde client:visible />
+
+Dans le scénario « La tâche planifiée a disparu », six nuits passent sans sauvegarde, et
+l'alerte d'échec ne se déclenche jamais : il n'y a pas d'échec, il n'y a rien. Seule l'alerte
+sur l'âge de la dernière sauvegarde réussie le détecte, dès le premier matin.
+
+<KeyConcept title="Surveiller l'absence, pas seulement l'erreur">
+  Un système qui ne s'exécute plus ne signale rien. Toute tâche périodique importante
+  (sauvegarde, export, synchronisation, renouvellement de certificat) mérite une alerte sur
+  l'**ancienneté de sa dernière réussite**. Les outils de supervision le permettent
+  directement (par exemple `time() - derniere_reussite > 26 * 3600` avec Prometheus,
+  chapitre 13 du livre), et des services dédiés reçoivent un signal à chaque exécution et
+  alertent quand il cesse.
+</KeyConcept>
+
+## Niveau 2 : restaurer automatiquement, puis contrôler
+
+Le script suivant restaure le dernier export PostgreSQL dans une base jetable, puis contrôle
+son **contenu** : volume, fraîcheur, intégrité. Il publie le résultat pour l'outil de
+supervision (ici au format texte lu par le *node exporter* de Prometheus) et supprime la base
+de test dans tous les cas.
+
+```bash
+#!/usr/bin/env bash
+# test_restauration.sh — restaure le dernier export dans une base jetable et le contrôle
+# Usage : test_restauration.sh /srv/exports/boutique-2026-12-07.dump
+set -euo pipefail
+
+EXPORT="${1:?usage : $0 fichier.dump}"
+BASE_TEST="test_restau_$(date +%Y%m%d%H%M%S)"
+LIGNES_MIN="${LIGNES_MIN:-1000}"        # en dessous, l'export est suspect
+AGE_MAX_H="${AGE_MAX_H:-26}"            # la donnée la plus récente doit dater de moins de 26 h
+METRIQUES="${METRIQUES:-/var/lib/node_exporter/textfile/test_restauration.prom}"
+
+requete() { psql -X -d "$BASE_TEST" -Atc "$1"; }
+debut=$(date +%s)
+resultat=1                               # 1 = échec, tant que tout n'est pas vérifié
+
+publier() {                              # appelé à la sortie, en cas de succès comme d'échec
+    dropdb --if-exists "$BASE_TEST"
+    if [ -d "$(dirname "$METRIQUES")" ]; then
+        printf 'test_restauration_succes %d\ntest_restauration_duree_secondes %d\ntest_restauration_horodatage %d\n' \
+            "$((1 - resultat))" "$(( $(date +%s) - debut ))" "$(date +%s)" > "$METRIQUES.tmp"
+        mv "$METRIQUES.tmp" "$METRIQUES"     # renommage atomique
+    fi
+}
+trap publier EXIT
+
+# 1. Restaurer réellement l'export dans une base neuve
+createdb "$BASE_TEST"
+pg_restore --exit-on-error --no-owner -d "$BASE_TEST" "$EXPORT"
+
+# 2. Contrôler le contenu, pas seulement l'absence d'erreur
+lignes=$(requete "SELECT count(*) FROM commandes")
+age_h=$(requete "SELECT floor(extract(epoch FROM now() - max(cree_le)) / 3600) FROM commandes")
+orphelines=$(requete "SELECT count(*) FROM commandes c LEFT JOIN clients cl ON cl.id = c.client_id WHERE cl.id IS NULL")
+
+echo "Lignes : $lignes ; donnée la plus récente : il y a ${age_h} h ; commandes sans client : $orphelines"
+[ "$lignes" -ge "$LIGNES_MIN" ] || { echo "ÉCHEC : trop peu de lignes"; exit 1; }
+[ "$age_h" -lt "$AGE_MAX_H" ]   || { echo "ÉCHEC : export trop ancien"; exit 1; }
+[ "$orphelines" -eq 0 ]         || { echo "ÉCHEC : intégrité référentielle"; exit 1; }
+
+resultat=0
+echo "Test de restauration réussi en $(( $(date +%s) - debut )) s"
+```
+
+Sortie sur notre jeu d'essai, puis avec un seuil volontairement trop haut
+(`LIGNES_MIN=2000`) :
+
+```text
+Lignes : 1500 ; donnée la plus récente : il y a 1 h ; commandes sans client : 0
+Test de restauration réussi en 0 s
+
+Lignes : 1500 ; donnée la plus récente : il y a 1 h ; commandes sans client : 0
+ÉCHEC : trop peu de lignes
+```
+
+Trois points de méthode :
+
+- **Contrôler le contenu.** Une restauration sans erreur d'un export vide, ou d'un export de
+  la mauvaise base, « réussit ». Les seuils (nombre de lignes, âge de la donnée la plus
+  récente) détectent ces cas.
+- **Publier une métrique, pas seulement un courriel.** La supervision alerte si
+  `test_restauration_succes` vaut 0, et aussi si `test_restauration_horodatage` est trop
+  ancien : le test lui-même peut cesser de tourner.
+- **Ne jamais restaurer sur la production.** Base jetable au nom unique, sur un serveur de
+  test ; les données restaurées sont aussi sensibles que la production : mêmes protections,
+  suppression après le test.
+
+<CommonError title="Écrire le fichier de métriques directement">
+  Le *node exporter* lit le répertoire à intervalles réguliers. S'il lit le fichier pendant
+  que le script l'écrit, il voit un fichier partiel. D'où l'écriture dans un fichier
+  temporaire suivie d'un renommage (`mv`), qui est atomique sur un même système de fichiers.
+</CommonError>
+
+<ExerciseBlock title="À vous" difficulty={2}>
+  <Quiz
+    client:visible
+    contexte={`# Règles d'alerte proposées (Prometheus)
+- alert: TestRestaurationEchec
+  expr: test_restauration_succes == 0`}
+  question="Que manque-t-il à ces règles ?"
+  options={[
+    { text: "Rien : un test qui échoue déclenche l'alerte.", correct: false },
+    { text: "Une alerte si le test ne tourne plus : time() - test_restauration_horodatage > 8 * 86400 pour un test hebdomadaire, par exemple.", correct: true },
+    { text: "Une alerte sur la durée du test, qui est la seule mesure utile.", correct: false },
+  ]}
+  explanation="Si la tâche du test disparaît, la dernière valeur publiée (1, succès) reste dans le fichier et l'alerte ne se déclenche jamais. C'est le même piège que pour les sauvegardes. La durée du test est utile en complément : sa hausse annonce un RTO qui dérive."
+/>
+</ExerciseBlock>
+
+<TeacherNote title="Travaux pratiques suggérés">
+  <p>
+    Avec PostgreSQL : créer les tables <code>clients</code> et <code>commandes</code>, faire un
+    export avec <code>pg_dump -Fc</code>, lancer le script, puis provoquer chaque échec
+    (export vide, export ancien, commande sans client en désactivant la clé étrangère). Les
+    étudiants écrivent ensuite la règle d'alerte sur l'horodatage.
+  </p>
+</TeacherNote>

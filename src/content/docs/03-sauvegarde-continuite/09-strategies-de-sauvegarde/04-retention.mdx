@@ -1,0 +1,145 @@
+---
+title: "Rétention : combien de temps garder ?"
+description: Le schéma grand-père, père, fils, ce qu'il garde vraiment avec un outil comme restic, la trace des sauvegardes, et le RGPD.
+sidebar:
+  order: 4
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import SimulateurRetention from '@/components/interactive/SimulateurRetention';
+
+## Grand-père, père, fils
+
+Garder toutes les sauvegardes coûte cher ; n'en garder que quelques jours ne protège pas d'une
+erreur découverte tard. Le schéma **grand-père, père, fils** (GFS) combine plusieurs rythmes :
+
+| Niveau | Rythme | Conservation | Points de restauration |
+|---|---|---|---|
+| **Fils** | Quotidien | 7 jours | 7 |
+| **Père** | Hebdomadaire | 4 semaines | 4 |
+| **Grand-père** | Mensuel | 12 mois | 12 |
+
+Avec des supports distincts par niveau (les bandes du lundi au samedi, celles du dimanche,
+celles de fin de mois), on compte 7 + 4 + 12 = 23 points. Avec un outil qui sauvegarde chaque
+nuit dans un même dépôt et applique la règle après coup, ce n'est plus tout à fait vrai.
+
+## Ce que garde vraiment la règle
+
+Le simulateur applique la règle exactement comme `restic forget` : pour chaque niveau, il garde
+la sauvegarde **la plus récente** de chaque jour, de chaque semaine ou de chaque mois, en
+partant d'aujourd'hui. Ses résultats ont été comparés à ceux de restic 0.16 sur 404
+sauvegardes datées.
+
+<SimulateurRetention client:visible />
+
+Avec 7, 4 et 12, il reste **20** points, et non 23 : la sauvegarde d'aujourd'hui est à la
+fois la quotidienne du jour, l'hebdomadaire de la semaine en cours et la mensuelle du mois en
+cours. Surtout, les 12 mensuelles comptent le **mois en cours** : le point le plus ancien est
+la fin de janvier, il y a 312 jours. La règle ne couvre pas une année entière.
+
+<CommonError title="« 12 mensuelles » pour couvrir un an">
+  Une politique écrite « conservation 12 mois » doit se vérifier sur l'outil : avec
+  `--keep-monthly 12`, le point le plus ancien a entre 10 et 11 mois selon le jour du mois. Pour
+  couvrir réellement l'année, gardez 13 mensuelles, ajoutez une annuelle
+  (`--keep-yearly 1`), ou exprimez la règle en durée quand l'outil le permet
+  (`--keep-within-monthly 1y` avec restic).
+</CommonError>
+
+## Le script
+
+```bash
+#!/usr/bin/env bash
+# sauvegarde.sh — sauvegarde chiffrée et dédoublonnée avec restic, rétention GFS, contrôle
+set -euo pipefail
+
+export RESTIC_REPOSITORY="${RESTIC_REPOSITORY:-/srv/sauvegardes/depot}"   # ou s3:…, sftp:…, rest:…
+export RESTIC_PASSWORD_FILE="${RESTIC_PASSWORD_FILE:-/etc/restic/motdepasse}"   # à conserver AUSSI hors du serveur
+if [ "$#" -gt 0 ]; then SOURCES=("$@"); else SOURCES=(/etc /srv/app); fi   # chemins en arguments, sinon défaut
+
+# 1. Sauvegarde (incrémentale : seuls les blocs nouveaux sont envoyés)
+restic backup --tag quotidienne "${SOURCES[@]}"
+
+# 2. Rétention : 7 quotidiennes, 4 hebdomadaires, 13 mensuelles (une année complète)
+restic forget --tag quotidienne --keep-daily 7 --keep-weekly 4 --keep-monthly 13 --prune
+
+# 3. Contrôle de la structure du dépôt et relecture de 5 % des données
+restic check --read-data-subset=5%
+```
+
+Le script s'arrête à la première erreur (`set -e`). Reste à **garder la trace** du résultat,
+pour la supervision (chapitre 11) et pour l'audit (chapitre 28) ; une ligne horodatée par
+exécution suffit :
+
+```text
+# /etc/cron.d/sauvegarde — chaque nuit à 1 h 30 ; détail dans un journal, résultat dans un autre
+30 1 * * * root if /usr/local/sbin/sauvegarde.sh >> /var/log/sauvegarde-detail.log 2>&1; then r=OK; else r=ECHEC; fi; echo "$(date -Iseconds) $r quotidienne" >> /var/log/sauvegarde.log
+```
+
+```text
+2026-12-07T01:42:10+00:00 OK quotidienne
+2026-12-08T01:39:55+00:00 ECHEC quotidienne
+```
+
+<Quiz
+  client:visible
+  question="Une erreur logicielle corrompt des données le 2 novembre ; on s'en aperçoit le 9 décembre. Avec 7 quotidiennes, 4 hebdomadaires et 12 mensuelles (le simulateur ci-dessus), quel est le point sain le plus récent ?"
+  options={[
+    { text: "Le dimanche 22 novembre, plus ancienne hebdomadaire.", correct: false },
+    { text: "Le 31 octobre, mensuelle d'octobre : on perd tout ce qui a été saisi depuis, soit plus de cinq semaines.", correct: true },
+    { text: "Aucun : tout ce qui a plus de quatre semaines est supprimé.", correct: false },
+  ]}
+  explanation="Les points du 22 novembre et après sont postérieurs à la corruption. Le point sain le plus récent est la mensuelle du 31 octobre. Il faudra ensuite reporter à la main ce qui a été saisi entre le 31 octobre et le 9 décembre, à partir des données actuelles corrompues ou d'autres sources. Plus une corruption silencieuse est découverte tard, plus la perte est grande : d'où les contrôles de contenu du chapitre 11."
+/>
+
+## Sauvegardes et données personnelles
+
+Le RGPD agit dans les deux sens. Il **impose** de pouvoir rétablir la disponibilité des données
+après un incident (article 32) : la sauvegarde est une mesure de sécurité attendue. Il
+**limite** la durée de conservation au nécessaire (article 5), sauvegardes comprises. Deux
+conséquences :
+
+- la durée de rétention des sauvegardes fait partie de la politique de conservation et doit
+  être justifiée ;
+- une personne qui obtient l'effacement de ses données (article 17) reste présente dans les
+  sauvegardes jusqu'à leur expiration.
+
+La pratique courante : ne pas réécrire les sauvegardes, mais **tenir la liste des effacements**
+pour les **rejouer** après toute restauration ; informer la personne du délai au bout duquel
+ses données auront disparu des sauvegardes ; ne pas utiliser les sauvegardes à d'autres fins.
+La CNIL a relevé en 2026 que les sauvegardes compliquent l'exercice de ce droit, et le rapport
+européen dont elle rend compte (Comité européen de la protection des données, février 2026)
+attend des organismes qu'ils suivent les demandes d'effacement et les appliquent aux systèmes
+restaurés. La question se traite avec le délégué à la protection des données.
+
+<KeyConcept title="Une sauvegarde n'est pas un archivage">
+  Certaines obligations imposent de conserver longtemps : pièces comptables, certains journaux
+  techniques imposés par la réglementation. Une sauvegarde sert à **revenir en arrière** après
+  un incident ; un **archivage** conserve des documents figés pendant une durée légale, avec
+  ses propres garanties (intégrité, accès, destruction en fin de durée). Les mélanger donne des
+  sauvegardes trop longues pour le RGPD et des archives trop fragiles pour la loi.
+</KeyConcept>
+
+<ExerciseBlock title="À vous" difficulty={1}>
+  <ReponseNumerique
+    client:visible
+    question="Avec le simulateur, combien de points garde la politique « 7 quotidiennes, 4 hebdomadaires, 13 mensuelles » ?"
+    attendu={21}
+    tolerance={0}
+    indice="Saisissez 7, 4 et 13 dans le simulateur ; le point le plus ancien doit être le 31 décembre 2025."
+    solution="21 points : une mensuelle de plus, celle de décembre 2025, qui fait couvrir l'année entière."
+  />
+</ExerciseBlock>
+
+<TeacherNote title="Prolongement">
+  <p>
+    Faire comparer deux outils (restic et un logiciel de sauvegarde d'entreprise, par exemple)
+    sur la même politique écrite : les règles « garder 4 hebdomadaires » ne sont pas toujours
+    interprétées de la même façon (semaine calendaire ou sept jours glissants, premier ou
+    dernier point de la période). La documentation de l'outil fait foi, et un test le confirme.
+  </p>
+</TeacherNote>

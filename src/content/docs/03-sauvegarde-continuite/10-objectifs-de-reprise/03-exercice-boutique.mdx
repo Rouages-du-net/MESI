@@ -1,0 +1,111 @@
+---
+title: "Exercice : vérifier les objectifs d'une boutique en ligne"
+description: Calculer le RPO et le RTO réels d'un export nocturne copié dans une autre région, puis proposer un dispositif qui tient les objectifs.
+sidebar:
+  order: 3
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import CalculateurReprise from '@/components/interactive/CalculateurReprise';
+
+**Situation** : une boutique en ligne a fixé pour sa base de commandes (500 Go) un **RPO de
+1 heure** et un **RTO de 4 heures**. Dispositif actuel :
+
+- un export complet chaque nuit à 1 h, qui dure 1 h 30 ;
+- l'export est ensuite copié vers un stockage objet dans une autre région, sur un lien de
+  1 Gbit/s (80 % utiles) ;
+- le dernier test a montré qu'il faut 2 heures pour recharger un export de cette taille.
+
+Pour la reprise après la perte du serveur : détection 30 min, décision 30 min, préparation
+de l'infrastructure 1 h, vérification 1 h.
+
+## 1. Le RPO réel
+
+<ExerciseBlock title="Perte de données" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Combien de minutes faut-il pour copier l'export de 500 Go vers l'autre région ?"
+    attendu={83}
+    tolerance={1}
+    unite="min"
+    indice="1 Gbit/s utile à 80 % = 100 Mo/s."
+    solution="500 000 Mo ÷ 100 Mo/s = 5 000 s, soit 83 minutes (1 h 23 min, environ 1,4 h)."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Quelle perte maximale, en heures (une décimale), en cas de destruction du centre de données ?"
+    attendu={26.9}
+    tolerance={0.15}
+    unite="h"
+    indice="Intervalle (24 h) + durée de l'export (1,5 h) + durée de la copie hors site."
+    solution="24 + 1,5 + 1,39 = 26,9 h, soit environ 27 heures. L'objectif était 1 heure."
+  />
+</ExerciseBlock>
+
+## 2. Le RTO réel
+
+<ExerciseBlock title="Durée de la reprise" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Quel RTO réel, en heures (une décimale) ?"
+    attendu={6.4}
+    tolerance={0.05}
+    unite="h"
+    indice="Détection + décision + préparation + copie depuis l'autre région + rechargement + vérification."
+    solution="0,5 + 0,5 + 1 + 1,39 + 2 + 1 = 6,4 h (6 h 23 min), au-delà des 4 heures demandées."
+  />
+</ExerciseBlock>
+
+Vérifiez vos réponses avec le scénario « Exercice : la boutique en ligne » du calculateur,
+puis cherchez un dispositif qui tient les deux objectifs.
+
+<CalculateurReprise client:visible />
+
+## 3. Que proposer ?
+
+<ExerciseBlock title="Proposition" difficulty={3}>
+  <Quiz
+    client:visible
+    question="Quelle mesure ramène le RPO à quelques minutes, pour toutes les menaces ?"
+    options={[
+      { text: "Faire l'export toutes les heures au lieu de chaque nuit.", correct: false },
+      { text: "Archiver en continu les journaux de transactions vers le stockage distant, avec une sauvegarde physique de base chaque nuit.", correct: true },
+      { text: "Ajouter une réplique synchrone dans la même salle.", correct: false },
+    ]}
+    explanation="Un export horaire de 500 Go durerait plus d'une heure : il ne tient pas. Une réplique synchrone donne un RPO nul pour la panne matérielle, mais recopie les erreurs et disparaît avec la salle. L'archivage continu des journaux, copié hors site au fil de l'eau, permet de restaurer à n'importe quel instant, y compris juste avant une erreur."
+  />
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé complet</summary>
+
+  1. **RPO réel** : environ 27 heures (24 h + 1 h 30 d'export + 1 h 23 de copie), loin de
+     l'objectif de 1 heure.
+  2. **RTO réel** : 6,4 heures, au-delà des 4 heures.
+  3. **Proposition** :
+     - archivage continu des journaux de transactions et sauvegarde physique : le RPO
+       descend à quelques minutes pour toutes les menaces ;
+     - garder une copie **locale** récente (sauvegarde de base et journaux) pour ne pas
+       dépendre de la copie depuis l'autre région ; la copie distante sert au sinistre de
+       site ;
+     - la restauration physique évite le rechargement de 2 heures : il reste le rejeu des
+       journaux depuis la dernière sauvegarde de base ;
+     - ajouter une réplique pour la panne matérielle si le RTO de 4 heures l'exige ;
+     - **chronométrer** une restauration complète pour valider (chapitre 11) ;
+     - ou bien revoir l'objectif avec le métier, si le coût est disproportionné.
+
+  Le scénario « Après correction » du calculateur donne un ordre de grandeur : environ
+  3 h 08 min de reprise et 5 minutes de perte.
+</details>
+
+<TeacherNote title="Prolongement">
+  <p>
+    Demander aux groupes de chiffrer la proposition (stockage, serveur de secours, temps
+    d'ingénierie) et de la présenter au « directeur commercial » joué par l'enseignant, qui
+    demande : « et si l'on garde 4 h de RTO mais 24 h de RPO ? ». Le débat sur le coût de la
+    ressaisie des commandes fait comprendre que l'objectif est un arbitrage.
+  </p>
+</TeacherNote>

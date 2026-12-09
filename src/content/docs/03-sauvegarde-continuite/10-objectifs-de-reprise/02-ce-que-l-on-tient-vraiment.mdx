@@ -1,0 +1,135 @@
+---
+title: Ce que l'on tient vraiment
+description: Calculer le RPO et le RTO réels d'un dispositif, étape par étape, et regrouper les applications en niveaux de service.
+sidebar:
+  order: 2
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import CalculateurReprise from '@/components/interactive/CalculateurReprise';
+
+Les objectifs sont ce que demande le métier ; il faut vérifier ce que la solution permet. Deux
+erreurs reviennent sans cesse.
+
+## Le RPO n'est pas l'intervalle des sauvegardes
+
+Une sauvegarde quotidienne qui dure 2 heures, et n'est copiée hors site qu'une heure après sa
+fin. Le pire moment pour un incendie : juste avant que la copie de la nuit suivante soit
+arrivée hors site. Le dernier point qui survit est alors celui de la veille, et l'on perd
+24 + 2 + 1 = **27 heures**, pas 24.
+
+<KeyConcept title="La perte maximale">
+  Perte au pire = intervalle entre deux sauvegardes + durée d'une sauvegarde + délai avant
+  qu'elle soit à l'abri du sinistre considéré. Pour une erreur humaine, le dernier terme
+  disparaît (la sauvegarde locale suffit) ; pour l'incendie, il compte.
+</KeyConcept>
+
+## Le RTO n'est pas la durée de la copie
+
+On oublie tout ce qui précède et suit la copie des données : **détecter** la panne, **décider**
+de restaurer, **préparer** des serveurs, **copier**, **remettre en service** les données
+(recharger un export, rejouer des journaux), **vérifier** avant de rouvrir.
+
+Le calculateur reprend l'exemple du livre : restaurer 2 To depuis un stockage objet distant,
+sur un lien de 1 Gbit/s. Essayez ensuite les deux autres scénarios.
+
+<CalculateurReprise client:visible />
+
+La copie des données ne représente qu'environ la moitié du temps (5 h 33 min sur 10 h 33 min).
+Si le métier exige 4 heures, aucune optimisation du réseau ne suffira : il faut une autre
+architecture (une réplique prête à prendre le relais, une restauration locale depuis une copie
+sur site).
+
+Le même calcul en Python, pour l'intégrer à un outil ou à une feuille de suivi :
+
+```python
+# rto.py — estimer la durée réelle d'une restauration et la perte de données
+def duree_transfert_h(volume_go, debit_mo_s):
+    """Durée de copie de volume_go gigaoctets à debit_mo_s mégaoctets par seconde."""
+    return volume_go * 1000 / debit_mo_s / 3600
+
+def debit_reseau_mo_s(gbit_s, efficacite=0.8):
+    """Débit utile d'un lien réseau : 1 Gbit/s ≈ 125 Mo/s, moins le protocole (≈ 80 % utiles)."""
+    return gbit_s * 1000 / 8 * efficacite
+
+def perte_max_h(intervalle_sauvegarde_h, duree_sauvegarde_h, delai_copie_hors_site_h=0):
+    """Pire cas : la panne survient juste avant la fin de la sauvegarde suivante."""
+    return intervalle_sauvegarde_h + duree_sauvegarde_h + delai_copie_hors_site_h
+
+debit = debit_reseau_mo_s(1)                                   # 100 Mo/s
+print(f"Copie de 2 To : {duree_transfert_h(2000, debit):.1f} h")  # 5.6 h
+print(f"Perte au pire : {perte_max_h(24, 2, 1)} h")             # 27 h
+```
+
+<CommonError title="Estimer sans jamais mesurer">
+  Le débit d'une restauration dépend de bien plus que le lien réseau : lecture du stockage,
+  déchiffrement, décompression, écriture sur les disques cibles, reconstruction des index d'une
+  base. Ces estimations servent à repérer les objectifs impossibles ; seul un **test de
+  restauration chronométré** (chapitre 11) donne le vrai chiffre.
+</CommonError>
+
+## Des niveaux de service
+
+On regroupe en général les applications en quelques niveaux, plutôt que de traiter chacune à
+part. Les ordres de grandeur ci-dessous sont indicatifs :
+
+| Niveau | RTO | RPO | Solution type | Coût relatif |
+|---|---|---|---|---|
+| **1 : vital** | Minutes à 1 h | Secondes à minutes | Réplique dans un second site, bascule préparée et exercée ; **plus** sauvegardes avec restauration à un instant donné | Très élevé |
+| **2 : critique** | 4 h | 15 min à 1 h | Restauration à un instant donné (journaux archivés en continu), infrastructure de secours prête | Élevé |
+| **3 : important** | 24 h | 24 h | Sauvegarde quotidienne, restauration sur une infrastructure à provisionner | Moyen |
+| **4 : différable** | 1 semaine | 24 h à 1 semaine | Sauvegarde, reconstruction au besoin | Faible |
+
+Le chapitre 12 relie ces niveaux aux types de sites de secours, et le
+[chapitre 21](/06-disponibilite-resilience/21-architectures-haute-disponibilite/01-points-de-defaillance/)
+aux architectures haute disponibilité. Deux règles de cohérence :
+
+- une application ne peut pas avoir un RTO plus court que les applications **dont elle
+  dépend** (base de données, annuaire, DNS, réseau) ;
+- le niveau 1 ne dispense **jamais** de sauvegardes : la réplication ne protège pas des
+  erreurs logiques.
+
+<Quiz
+  client:visible
+  question="Le site de vente (niveau 1, RTO 30 min) s'authentifie auprès d'un annuaire classé niveau 3 (RTO 24 h). Quel est le RTO réel du site de vente en cas de perte du centre de données ?"
+  options={[
+    { text: "30 minutes : c'est son objectif.", correct: false },
+    { text: "Jusqu'à 24 heures : il ne fonctionne pas sans l'annuaire.", correct: true },
+    { text: "Cela dépend de la charge.", correct: false },
+  ]}
+  explanation="Une chaîne de dépendances a le RTO de son maillon le plus lent. Soit l'annuaire passe au niveau 1, soit le site prévoit un mode dégradé sans lui (par exemple, des jetons de session qui restent valides quelques heures). L'analyse d'impact doit recenser ces dépendances, d'où l'intérêt de la CMDB."
+/>
+
+<ExerciseBlock title="À vous" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Combien d'heures faut-il pour copier 2 To (2 000 Go) depuis un stockage distant sur un lien de 10 Gbit/s, avec 80 % de débit utile ? Une décimale."
+    attendu={0.6}
+    tolerance={0.05}
+    unite="h"
+    indice="10 Gbit/s = 1 250 Mo/s ; 80 % utiles = 1 000 Mo/s."
+    solution="2 000 000 Mo ÷ 1 000 Mo/s = 2 000 s, soit 0,56 h (33 minutes). Le RTO total de l'exemple passerait de 10 h 33 min à environ 5 h 33 min : toujours au-delà de 4 heures, car les autres étapes ne changent pas."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Des sauvegardes toutes les 6 heures durent 30 minutes et sont copiées hors site 15 minutes après leur fin. Quelle perte maximale, en heures, en cas d'incendie ?"
+    attendu={6.75}
+    tolerance={0.01}
+    unite="h"
+    indice="Intervalle + durée + délai de copie."
+    solution="6 + 0,5 + 0,25 = 6,75 h, soit 6 h 45 min. Pour une erreur humaine, où la copie locale suffit : 6 h 30 min."
+  />
+</ExerciseBlock>
+
+<TeacherNote title="Erreurs fréquentes">
+  <ul>
+    <li>Confondre bits et octets : 1 Gbit/s fait 125 Mo/s, pas 1 000 Mo/s.</li>
+    <li>Oublier les étapes humaines (détection, décision) : la nuit, elles se comptent en heures.</li>
+    <li>Prendre le RTO d'une application isolément, sans ses dépendances.</li>
+  </ul>
+</TeacherNote>

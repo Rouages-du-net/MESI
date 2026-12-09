@@ -1,0 +1,131 @@
+---
+title: RPO, RTO et analyse d'impact
+description: Ce que l'on peut perdre, combien de temps on peut attendre, d'où viennent ces chiffres, et pourquoi un même système a plusieurs RPO.
+sidebar:
+  order: 1
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Une stratégie de sauvegarde (chapitre 9) se juge à deux chiffres : **combien de données
+peut-on perdre**, et **combien de temps peut-on rester arrêté**. Ces chiffres ne se décident
+pas en salle serveur : ils viennent du métier, et ils déterminent le coût de la solution.
+
+<TeacherNote title="Organisation du chapitre (environ 2 h 30)">
+  <ul>
+    <li>Définitions et analyse d'impact : 45 min, avec un jeu de rôle « responsable métier » en fin de page.</li>
+    <li>Calcul de ce que l'on tient : 1 h, autour du calculateur.</li>
+    <li>Exercice de la boutique : 45 min.</li>
+  </ul>
+</TeacherNote>
+
+## Les définitions
+
+| Sigle | Nom anglais | Équivalent français | Question |
+|---|---|---|---|
+| **RPO** | *Recovery Point Objective* | **PDMA** : perte de données maximale admissible | Jusqu'à quel point dans le passé accepte-t-on de revenir ? |
+| **RTO** | *Recovery Time Objective* | **DMIA** : durée maximale d'interruption admissible | Combien de temps peut durer l'interruption ? |
+| **MTPD** | *Maximum Tolerable Period of Disruption* | Durée maximale tolérable de perturbation | Au-delà de quelle durée l'activité est-elle mise en péril ? |
+
+<Diagramme
+  titre="Le RPO se mesure avant le sinistre, le RTO après"
+  code={`flowchart LR
+    S[Dernier point<br/>de restauration] -- "Données perdues ≤ RPO" --> P((Sinistre))
+    P -- "Interruption ≤ RTO" --> R[Service rétabli]`}
+/>
+
+- Le **RPO** est une durée **avant** le sinistre : avec un RPO de 4 heures, il faut un point
+  de restauration au moins toutes les 4 heures, disponible là où il survivra au sinistre.
+- Le **RTO** est une durée **après** le sinistre, de l'interruption jusqu'au service rétabli,
+  **vérification comprise**.
+- Le **MTPD** est la limite que l'organisation ne peut pas dépasser sans dommages graves ; le
+  RTO est fixé **en dessous**, avec une marge.
+- Le **niveau minimal de service** (MBCO, *Minimum Business Continuity Objective*) précise ce
+  qui doit fonctionner pendant la reprise : par exemple, prendre les commandes sans le moteur
+  de recommandation.
+
+<CommonError title="Un vocabulaire flottant">
+  En français, « DMIA » est employé tantôt comme équivalent du RTO, tantôt comme équivalent du
+  MTPD. Dans un contrat ou un plan, **définissez** chaque sigle employé, et vérifiez que le RTO
+  reste inférieur à la durée maximale tolérable.
+</CommonError>
+
+Ces notions viennent de la gestion de la continuité d'activité. La norme de référence est
+l'**ISO 22301** (systèmes de management de la continuité d'activité), complétée par
+l'**ISO/TS 22317** pour l'analyse d'impact.
+
+## D'où viennent ces chiffres : l'analyse d'impact
+
+Les objectifs se déduisent d'une **analyse d'impact sur l'activité** (BIA, *Business Impact
+Analysis*), menée avec les responsables métier, processus par processus :
+
+1. **Quel est l'impact d'une interruption** au bout de 1 heure, 4 heures, 1 jour, 1 semaine ?
+   Financier (ventes perdues, pénalités), réglementaire, juridique, image, sécurité des
+   personnes.
+2. **À partir de quand devient-il inacceptable ?** C'est le MTPD ; on en déduit le RTO.
+3. **Quelles données peut-on ressaisir ou reconstituer**, et à quel coût ? C'est le RPO.
+4. **De quoi dépend le processus** : applications, données, personnes, fournisseurs,
+   locaux ? La cartographie de la CMDB (chapitre 7 du livre) sert ici.
+
+| Processus | Impact après 4 h | Après 1 jour | Après 1 semaine | RTO | RPO |
+|---|---|---|---|---|---|
+| Prise de commandes en ligne | Ventes perdues | Clients perdus | Activité menacée | 4 h | 15 min |
+| Paie | Aucun | Aucun hors fin de mois | Salaires en retard | 3 jours (2 en fin de mois) | 24 h |
+| Intranet documentaire | Gêne | Gêne | Productivité réduite | 1 semaine | 24 h |
+
+<KeyConcept title="Un arbitrage, pas un vœu">
+  Interrogés seuls, la plupart des responsables demandent « zéro perte, zéro arrêt ».
+  Présentez le **coût** de chaque niveau (page suivante) : l'objectif est un arbitrage entre le
+  coût de l'interruption et le coût de la protection.
+</KeyConcept>
+
+<Quiz
+  client:visible
+  contexte={`Analyse d'impact, processus « Paie »
+Responsable : directrice des ressources humaines
+- La paie est calculée du 20 au 25 de chaque mois.
+- Les variables (heures, absences) sont saisies au fil du mois ; elles existent aussi
+  dans les feuilles de temps signées des managers.
+- Un retard de versement des salaires est inacceptable.`}
+  question="Quel RPO proposer pour la paie ?"
+  options={[
+    { text: "Zéro : aucune donnée de paie ne doit être perdue.", correct: false },
+    { text: "24 heures : une journée de saisie peut être refaite à partir des feuilles de temps.", correct: true },
+    { text: "Une semaine : la paie n'est calculée qu'une fois par mois.", correct: false },
+  ]}
+  explanation="Le RPO se déduit de ce qu'on sait reconstituer et à quel coût. Les variables existent sur papier : une journée de ressaisie est acceptable, une semaine en période de calcul ne l'est pas. Le RTO, lui, dépend du calendrier : 3 jours en temps normal, 2 en fin de mois, pour tenir la date de versement."
+/>
+
+## Un RPO différent selon la menace
+
+Un même système a souvent **deux** RPO réels :
+
+| Sinistre | Ce qui sert à restaurer | Perte réelle |
+|---|---|---|
+| **Panne matérielle**, perte du site | Réplique synchrone ou asynchrone | Zéro à quelques secondes |
+| **Erreur humaine, corruption, rançongiciel** | Sauvegarde ou restauration à un instant donné | Depuis le dernier point sain **avant** l'erreur |
+
+La réplication recopie l'erreur (chapitre 9) : un RPO de « quelques secondes » grâce à la
+réplication ne vaut que pour la panne matérielle. Pour une suppression accidentelle, c'est la
+sauvegarde qui compte ; pour un rançongiciel installé depuis des semaines, c'est le dernier
+point **antérieur à l'intrusion**.
+
+<ExerciseBlock title="À vous" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    question="Une base de commandes a une réplique asynchrone dans une autre région (retard moyen : 2 secondes) et une sauvegarde complète chaque nuit. Quelles affirmations sont justes ?"
+    elements={[
+      { text: "Si le centre de données principal brûle, la perte est de l'ordre de quelques secondes.", correct: true, pourquoi: "On bascule sur la réplique, à laquelle il manque les dernières secondes non transmises." },
+      { text: "Si un développeur supprime la table des commandes à 16 h, on la récupère sur la réplique.", correct: false, pourquoi: "La suppression a été répliquée en 2 secondes." },
+      { text: "Après une suppression accidentelle à 16 h, on peut perdre jusqu'à environ 15 heures de commandes.", correct: true, pourquoi: "Le dernier point sain est la sauvegarde de la nuit." },
+      { text: "Le RPO du système est de 2 secondes.", correct: false, pourquoi: "Seulement pour la panne matérielle. Il faut écrire le RPO par menace." },
+    ]}
+    explanation="Les objectifs s'écrivent par scénario : « RPO de quelques secondes en cas de perte du site, 24 h en cas d'erreur logique ». Si ce dernier chiffre est inacceptable, la parade est l'archivage continu des journaux (chapitre 9)."
+  />
+</ExerciseBlock>

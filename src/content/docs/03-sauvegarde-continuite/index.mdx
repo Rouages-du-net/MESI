@@ -1,0 +1,40 @@
+---
+title: "III. Sauvegarde et continuité"
+description: Sauvegarder, fixer ce que l'on peut perdre, prouver qu'on sait restaurer, et organiser la réponse à un sinistre majeur.
+sidebar:
+  label: Présentation de la partie
+  order: 0
+---
+
+Un jour ou l'autre, des données seront perdues : une suppression malheureuse, un disque qui
+lâche, une mise à jour défectueuse, un rançongiciel, un incendie. Cette partie prépare ce
+jour-là, en quatre temps :
+
+1. **sauvegarder** correctement : contre quelles menaces, quoi, comment (chapitre 9) ;
+2. fixer avec le métier **ce que l'on peut perdre** et **combien de temps on peut attendre**,
+   puis vérifier ce que le dispositif tient vraiment (chapitre 10) ;
+3. **prouver** que l'on sait restaurer, en le testant régulièrement (chapitre 11) ;
+4. organiser la réponse à un **sinistre majeur** : qui décide, quoi faire en premier, qui
+   prévenir (chapitre 12).
+
+| Chapitre | Contenu | Outils interactifs |
+|---|---|---|
+| [9. Stratégies de sauvegarde](/03-sauvegarde-continuite/09-strategies-de-sauvegarde/01-contre-quoi-se-proteger/) | Menaces, périmètre, types de sauvegarde, bases de données, règle 3-2-1-1-0, rançongiciels, rétention, RGPD | Comparateur des types, vérificateur 3-2-1-1-0, simulateur de rétention |
+| [10. Objectifs de reprise : RPO et RTO](/03-sauvegarde-continuite/10-objectifs-de-reprise/01-rpo-rto-et-analyse-d-impact/) | Définitions, analyse d'impact, RPO par menace, calcul de ce que l'on tient, niveaux de service | Calculateur de reprise |
+| [11. Tests de restauration](/03-sauvegarde-continuite/11-tests-de-restauration/01-pourquoi-les-restaurations-echouent/) | Causes d'échec, quatre niveaux de test, contrôle automatique, restauration complète, suivi | Simulateur d'alertes |
+| [12. Plans de continuité et de reprise](/03-sauvegarde-continuite/12-plans-de-continuite-et-de-reprise/01-vocabulaire-et-demarche/) | PCA et PRA, démarche, stratégies de reprise, rançongiciel, notifications obligatoires, exercices | Quiz, exercices |
+
+Les scripts de cette partie ont été exécutés sur des systèmes de test (restic 0.16,
+PostgreSQL 16) ; adaptez les chemins et les versions à votre environnement.
+
+<details>
+  <summary>Ce que la version interactive ajoute au livre</summary>
+
+  - le **coût de restauration** de chaque type de sauvegarde, jour par jour ;
+  - une politique de rétention appliquée **exactement comme restic** : la politique
+    « 7 quotidiennes, 4 hebdomadaires, 12 mensuelles » garde 20 points, pas 23, et ne couvre
+    pas tout à fait une année ;
+  - un vérificateur de la règle 3-2-1-1-0 qui tient compte des comptes d'administration ;
+  - le calcul pas à pas du RPO et du RTO réels, avec l'exercice du livre ;
+  - la simulation des alertes de sauvegarde : pourquoi l'alerte « échec » ne suffit pas.
+</details>

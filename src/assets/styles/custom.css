@@ -580,3 +580,103 @@
 .outil-puce {
   font-size: 0.8rem;
 }
+
+/* Partie III : barres de durée, objectifs tenus ou dépassés, frise de rétention */
+.barre {
+  display: inline-block;
+  height: 0.7rem;
+  min-width: 2px;
+  border-radius: 3px;
+  background: var(--outil-accent);
+  vertical-align: middle;
+}
+.outil-resultats > div.depasse {
+  background: var(--error-bg);
+  outline: 1px solid var(--error-text);
+}
+.outil-resultats > div.tenu {
+  outline: 1px solid #16a34a;
+}
+.frise {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.frise li {
+  width: 0.55rem;
+  height: 0.9rem;
+  border-radius: 2px;
+  background: var(--sl-color-gray-5);
+}
+.frise li.garde {
+  background: var(--outil-accent);
+}
+.frise li.alerte-echec {
+  background: #f59e0b;
+}
+.frise li.alerte-fraicheur {
+  background: var(--error-text);
+}
+.legende-frise {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  font-size: 0.8rem;
+  color: var(--sl-color-gray-2);
+}
+.legende-frise span::before {
+  content: '';
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.3rem;
+  border-radius: 2px;
+  background: var(--sl-color-gray-5);
+}
+.legende-frise .garde::before {
+  background: var(--outil-accent);
+}
+.critere-ok {
+  color: #15803d;
+}
+[data-theme='dark'] .critere-ok {
+  color: #4ade80;
+}
+.critere-ko {
+  color: var(--error-text);
+}
+.legende-frise .legende-texte::before {
+  display: none;
+}
+.outil-sous-titre {
+  font-weight: 600;
+}
+.copies {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.copies .copie {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.copie-options {
+  font-size: 0.85rem;
+  gap: 1rem;
+}
+.copie-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}

@@ -16,6 +16,16 @@ const sidebar = [
   { label: 'Accueil', link: '/' },
   { label: 'Plan du cours', link: '/plan/' },
   {
+    label: 'III. Sauvegarde et continuité',
+    items: [
+      { slug: '03-sauvegarde-continuite' },
+      chapitre('03-sauvegarde-continuite/09-strategies-de-sauvegarde', '9. Stratégies de sauvegarde'),
+      chapitre('03-sauvegarde-continuite/10-objectifs-de-reprise', '10. Objectifs de reprise : RPO et RTO'),
+      chapitre('03-sauvegarde-continuite/11-tests-de-restauration', '11. Tests de restauration'),
+      chapitre('03-sauvegarde-continuite/12-plans-de-continuite-et-de-reprise', '12. Plans de continuité et de reprise'),
+    ],
+  },
+  {
     label: 'VI. Disponibilité et résilience',
     items: [
       { slug: '06-disponibilite-resilience' },

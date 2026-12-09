@@ -1,0 +1,132 @@
+---
+title: Restaurer un système complet, documenter, suivre
+description: Le test de restauration complète en réseau isolé, sa fiche, le registre des tests et ses indicateurs, et un exercice de programme annuel.
+sidebar:
+  order: 3
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+## Niveau 3 : restaurer un système complet
+
+Une fois par trimestre pour les systèmes critiques, on remet en service une application
+entière dans un **réseau isolé**, sans accès à la production : sinon l'application restaurée
+pourrait envoyer des courriels aux clients, déclencher des paiements ou écrire dans des
+systèmes réels.
+
+<Diagramme
+  titre="Déroulé d'un test de restauration complète"
+  code={`flowchart LR
+    B[(Sauvegardes)] --> R[Restauration dans<br/>un réseau isolé]
+    R --> T[Contrôles techniques<br/>services, journaux, volumes]
+    T --> F[Tests fonctionnels<br/>par un utilisateur métier]
+    F --> M[Mesures<br/>durée de chaque étape]
+    M --> D[Rapport et<br/>mise à jour de la procédure]
+    D --> N[Destruction de<br/>l'environnement de test]`}
+/>
+
+**Fiche de test (extrait)** :
+
+| Étape | Contrôle | Résultat |
+|---|---|---|
+| Préparation | Sauvegarde choisie **au hasard** dans les 7 derniers jours ; procédure exécutée par une personne qui ne l'a pas rédigée | |
+| Infrastructure | Serveurs recréés, réseau isolé, secrets et certificats récupérés **depuis leur coffre** | Heure : |
+| Données | Base restaurée et démarrée ; volumes de fichiers restaurés ; comptages comparés à la production au moment de la sauvegarde | Heure : |
+| Application | Services démarrés, journaux sans erreur, dépendances (annuaire, DNS, API externes) disponibles ou simulées | Heure : |
+| Métier | Un utilisateur réalise les opérations critiques : se connecter, consulter, créer, éditer un document | Heure : |
+| Bilan | Durée totale comparée au RTO ; écarts ; actions | |
+
+La mesure de chaque étape est le résultat le plus précieux : elle remplace les estimations du
+chapitre 10 par des durées réelles, et montre où gagner du temps.
+
+<CommonError title="Le test trop bien préparé">
+  La sauvegarde « de la veille, qu'on sait bonne », restaurée par l'administrateur qui a
+  écrit la procédure, avec les secrets copiés à la main depuis la production : le test réussit
+  et ne prouve rien. Une sauvegarde tirée au hasard, une autre personne, et les seuls moyens
+  disponibles un jour de sinistre.
+</CommonError>
+
+## Documenter et suivre
+
+Chaque test produit une trace courte, consultable par un auditeur :
+
+| Date | Système | Niveau | Sauvegarde testée | Résultat | Durée | RTO | Écarts et actions |
+|---|---|---|---|---|---|---|---|
+| 2026-09-15 | Boutique en ligne | 3 | 2026-09-11 02:00 | ⚠️ Partiel | 5 h 10 | 4 h | Secret de l'API de paiement absent du coffre (action : CHG-2026-0168) ; rechargement de la base 2 h 40 |
+| 2026-10-06 | Paie | 2 | 2026-10-04 01:00 | ✅ | 35 min | 3 jours | — |
+
+**Indicateurs** à suivre : proportion de systèmes testés dans la période prévue, taux de
+réussite, écart entre durée mesurée et RTO, actions ouvertes.
+
+<KeyConcept title="Un test raté n'est pas un échec de l'équipe">
+  C'est exactement ce que le test devait trouver, avant un vrai sinistre. Une équipe qui
+  craint d'être jugée sur ses tests finit par les préparer pour qu'ils réussissent : ils
+  cessent alors de servir.
+</KeyConcept>
+
+<ExerciseBlock title="Indicateur" difficulty={1}>
+  <ReponseNumerique
+    client:visible
+    question="Sur 24 systèmes à tester chaque trimestre, 18 l'ont été, dont 15 avec succès. Quelle proportion de systèmes a été testée dans la période, en % ?"
+    attendu={75}
+    tolerance={0.5}
+    unite="%"
+    indice="Systèmes testés ÷ systèmes à tester."
+    solution="18 ÷ 24 = 75 %. Le taux de réussite est de 15 ÷ 18 ≈ 83 %. Les deux indicateurs se lisent ensemble : un taux de réussite élevé sur peu de systèmes testés ne rassure pas."
+  />
+</ExerciseBlock>
+
+## Exercice : la PME et l'administrateur unique
+
+**Situation** : une PME sauvegarde chaque nuit ses trois serveurs. Le logiciel de sauvegarde
+envoie un courriel « Sauvegarde OK » ou « Sauvegarde en échec » à l'adresse `informatique@`,
+lue par l'administrateur unique. Aucune restauration n'a été faite depuis l'installation, il y
+a deux ans. L'administrateur part en congés trois semaines.
+
+<ExerciseBlock title="Les risques" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    question="Quels risques voyez-vous ?"
+    elements={[
+      { text: "Les échecs ne sont vus que par une personne, absente trois semaines.", correct: true },
+      { text: "Une tâche qui ne s'exécute plus n'envoie aucun courriel.", correct: true },
+      { text: "Rien ne prouve que les sauvegardes sont restaurables, ni dans quel délai.", correct: true },
+      { text: "La procédure de restauration n'est probablement écrite nulle part.", correct: true },
+      { text: "De nouveaux serveurs ou de nouvelles bases sont peut-être hors du périmètre.", correct: true },
+      { text: "Le logiciel de sauvegarde est trop ancien pour être fiable.", correct: false, pourquoi: "Rien dans la situation ne l'indique : deux ans, c'est récent. Le problème est l'organisation, pas l'outil." },
+    ]}
+    explanation="Les cinq premiers risques se cumulent : pendant trois semaines, une panne de sauvegarde passerait inaperçue, et personne ne saurait restaurer."
+  />
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé : un programme de tests sur un an</summary>
+
+  **Avant les congés** :
+  - restaurer un serveur complet (niveau 3) avec l'administrateur et une seconde personne
+    qui prend des notes, pour **écrire la procédure** ;
+  - vérifier le périmètre (inventaire des serveurs et des bases) ;
+  - envoyer les alertes vers la supervision ou une liste d'au moins deux personnes ;
+  - ajouter une alerte sur l'absence de sauvegarde récente.
+
+  **Ensuite** :
+  - contrôle automatique après chaque sauvegarde (niveau 1) ;
+  - restauration automatique d'un fichier et de la base chaque semaine (niveau 2) ;
+  - restauration complète d'un serveur par trimestre, à tour de rôle, exécutée par la
+    seconde personne (niveau 3) ;
+  - un exercice de reprise annuel (niveau 4, chapitre 12).
+</details>
+
+<TeacherNote title="Prolongement">
+  <p>
+    Faire construire le registre des tests de l'année pour la PME (une ligne par test prévu),
+    puis le remplir avec des résultats fictifs comprenant au moins un échec : quelles actions,
+    qui, pour quand ?
+  </p>
+</TeacherNote>

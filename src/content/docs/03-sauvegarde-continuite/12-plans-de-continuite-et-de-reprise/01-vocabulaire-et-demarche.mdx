@@ -1,0 +1,149 @@
+---
+title: PCA, PRA et démarche
+description: Ce que recouvrent plan de continuité et plan de reprise, les référentiels, le cycle de la continuité et le contenu d'un plan utilisable.
+sidebar:
+  order: 1
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Sauvegarder (chapitre 9), fixer des objectifs (chapitre 10) et tester les restaurations
+(chapitre 11) ne suffit pas face à un sinistre majeur. Quand le centre de données brûle ou
+qu'un rançongiciel a tout chiffré un vendredi soir, il faut savoir **qui décide**, **quoi faire
+en premier**, **comment travailler en attendant** et **qui prévenir**.
+
+<TeacherNote title="Organisation du chapitre (environ 4 h)">
+  <ul>
+    <li>Vocabulaire, démarche, contenu d'un plan : 1 h.</li>
+    <li>Stratégies de reprise et rançongiciel : 1 h.</li>
+    <li>Notifications et extrait de PRA : 45 min.</li>
+    <li>Exercices des plans et exercice de la mutuelle : 1 h 15, idéalement sous forme d'exercice sur table.</li>
+  </ul>
+</TeacherNote>
+
+## Vocabulaire
+
+| Terme | Contenu |
+|---|---|
+| **PCA** : plan de continuité d'activité | Le plan d'ensemble : comment l'organisation continue ses activités essentielles pendant et après un sinistre (organisation de crise, modes dégradés, locaux de repli, communication, reprise) |
+| **PRA** : plan de reprise d'activité | Couramment, le **volet informatique** du PCA : comment remettre en service les systèmes et les données après un sinistre |
+| **PCI / PRI** : plans de continuité ou de reprise **informatique** | Termes plus précis, que certaines organisations préfèrent pour le seul système d'information |
+
+Dans l'usage français, on oppose souvent le PCA, qui **maintient** l'activité, au PRA, qui la
+**rétablit** après une interruption. C'est une simplification : le plan de continuité, au sens
+des normes, inclut la reprise, et le PRA informatique en est une partie.
+
+<Diagramme
+  titre="Le plan de continuité englobe le plan de reprise informatique"
+  code={`flowchart TB
+    PCA[Plan de continuité d'activité]
+    PCA --> G[Organisation de crise<br/>décision, rôles]
+    PCA --> M[Modes dégradés<br/>travailler sans le SI]
+    PCA --> L[Locaux et personnes<br/>repli, télétravail]
+    PCA --> C[Communication<br/>et notifications]
+    PCA --> PRA[Plan de reprise informatique<br/>systèmes, données]`}
+/>
+
+### Référentiels
+
+| Référentiel | Apport |
+|---|---|
+| **ISO 22301** | Système de management de la continuité d'activité : analyse d'impact, stratégies, plans, exercices, amélioration |
+| **ISO/IEC 27031** | Préparation des technologies de l'information et de la communication à la continuité |
+| **ISO/IEC 27001** (annexe A) | Mesures de sécurité dont la continuité, la sauvegarde et la redondance |
+| **Guide du SGDSN** | *Guide pour réaliser un plan de continuité d'activité* (2013), référence française pédagogique |
+| **Guides de l'ANSSI** | Sauvegarde (chapitre 9) ; gestion de crise d'origine cyber |
+| **DORA** (règlement (UE) 2022/2554) | Secteur financier, applicable depuis janvier 2025 : politique de continuité, plans de réponse et de rétablissement, sauvegardes et tests obligatoires |
+| **NIS 2** (directive (UE) 2022/2555) | Entités essentielles et importantes : gestion des sauvegardes, reprise et gestion de crise parmi les mesures exigées ; notification des incidents |
+
+## La démarche : un cycle
+
+<Diagramme
+  titre="La continuité est un cycle : de l'analyse d'impact au retour d'expérience, puis de nouveau à l'analyse"
+  code={`flowchart LR
+    A[Analyse d'impact<br/>BIA, chapitre 10] --> B[Analyse des risques<br/>scénarios]
+    B --> C[Stratégies<br/>de continuité et de reprise]
+    C --> D[Plans<br/>et procédures]
+    D --> E[Exercices<br/>chapitre 11]
+    E --> F[Retour d'expérience<br/>et mise à jour]
+    F --> A`}
+/>
+
+1. **Analyse d'impact** : processus essentiels, objectifs de reprise, dépendances
+   (chapitre 10).
+2. **Scénarios** : on ne prépare pas un plan par catastrophe imaginable, mais par **effet** :
+   perte des locaux, perte du centre de données, perte du SI entier (rançongiciel), perte d'un
+   fournisseur critique, absence massive de personnel.
+3. **Stratégies** : pour chaque processus et chaque effet, une solution, avec son coût (page
+   suivante).
+4. **Plans** : qui fait quoi, dans quel ordre, avec quels moyens.
+5. **Exercices** et **mise à jour** : un plan non exercé échoue au premier sinistre, et un plan
+   non mis à jour décrit une organisation qui n'existe plus.
+
+<Quiz
+  client:visible
+  question="Pourquoi préparer les plans par effet (perte des locaux, perte du SI…) plutôt que par cause (incendie, inondation, cyberattaque…) ?"
+  options={[
+    { text: "Parce que les normes l'imposent.", correct: false },
+    { text: "Parce que des causes très différentes produisent les mêmes effets, et appellent donc les mêmes réponses : on écrit moins de plans, mieux exercés.", correct: true },
+    { text: "Parce que les causes sont imprévisibles et qu'il est inutile d'y réfléchir.", correct: false },
+  ]}
+  explanation="Un incendie, une inondation ou une coupure électrique prolongée rendent tous le centre de données indisponible : un seul plan « perte du centre de données » les couvre. L'analyse des causes sert à la prévention et à estimer les probabilités ; la réponse s'organise par effet. Le rançongiciel est l'exception qui confirme la règle : ses effets propres justifient un scénario à part (page suivante)."
+/>
+
+### La fiche d'analyse d'impact (extrait)
+
+| Rubrique | Contenu |
+|---|---|
+| Processus, responsable | Gestion des sinistres ; directrice des indemnisations |
+| Impact d'une interruption | 4 h : retard ; 1 jour : clients mécontents, appels ; 3 jours : manquements contractuels et réglementaires |
+| Durée maximale tolérable | 3 jours |
+| RTO, RPO | 8 h, 1 h |
+| Niveau minimal | Consultation des dossiers et déclaration des nouveaux sinistres ; paiements différables de 48 h |
+| Dépendances | Application de gestion, base de données, annuaire, messagerie, téléphonie, prestataire d'éditique |
+| Mode dégradé possible | Déclarations par téléphone sur formulaire, saisie différée |
+| Personnes clés et remplaçants | 2 gestionnaires seniors ; remplaçants formés : oui |
+
+## Le contenu d'un plan utilisable
+
+Un PCA utilisable tient en quelques pages par scénario, complétées de fiches réflexes.
+
+| Rubrique | Contenu | Point d'attention |
+|---|---|---|
+| **Déclenchement** | Critères (locaux inaccessibles, SI critique indisponible au-delà de x heures, données compromises) ; qui décide | La décision doit pouvoir être prise la nuit et le week-end : suppléants nommés |
+| **Cellule de crise** | Direction, métiers, informatique, sécurité, ressources humaines, communication, juridique | Un responsable de la **main courante** : chaque décision horodatée |
+| **Modes dégradés** | Comment chaque processus essentiel fonctionne sans son application | À exercer avec les métiers, pas seulement à écrire |
+| **Locaux et personnes** | Site de repli, télétravail, postes de secours | Le télétravail suppose un accès distant qui fonctionne **sans** le centre de données sinistré |
+| **Communication** | Interne, clients, partenaires, presse ; messages préparés | Moyens de secours **indépendants du SI**, choisis et testés à l'avance |
+| **Notifications** | Autorités, assureur, clients | Délais courts, à connaître **avant** la crise |
+| **Retour à la normale** | Conditions et étapes du retour sur le site principal | Le retour est une seconde bascule, avec ses propres risques |
+| **Annexes** | Contacts, contrats, procédures informatiques (PRA) | Version **papier** ou hors SI |
+
+<CommonError title="Le plan sur le serveur chiffré">
+  Le plan de continuité, l'annuaire des contacts et les procédures stockés uniquement sur le
+  serveur de fichiers ou la messagerie de l'entreprise disparaissent avec eux. Gardez une
+  version papier à jour chez les membres de la cellule de crise, et une copie dans un espace
+  indépendant du SI.
+</CommonError>
+
+<ExerciseBlock title="À vous" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    question="Un rançongiciel a chiffré tout le SI, annuaire et messagerie compris, un samedi à 22 h. Quels éléments du plan seront utilisables ?"
+    elements={[
+      { text: "La liste papier des membres de la cellule de crise et de leurs suppléants, avec leurs numéros de mobile", correct: true },
+      { text: "Le groupe de discussion de la cellule de crise sur la messagerie interne", correct: false, pourquoi: "La messagerie fait partie du SI chiffré." },
+      { text: "Une messagerie de secours hébergée hors du SI, avec des comptes créés et testés à l'avance", correct: true },
+      { text: "Le plan stocké sur l'intranet", correct: false, pourquoi: "L'intranet est indisponible." },
+      { text: "Le contrat du prestataire de réponse à incident, avec son numéro d'astreinte imprimé", correct: true },
+      { text: "La téléphonie IP du siège", correct: false, pourquoi: "Elle dépend souvent du réseau et de l'annuaire compromis." },
+    ]}
+    explanation="Tout ce qui dépend du SI sinistré est perdu au moment où l'on en a besoin. Les moyens de secours se choisissent et se testent avant la crise ; un groupe improvisé sur une messagerie grand public pose des problèmes de confidentialité et de traçabilité."
+  />
+</ExerciseBlock>
