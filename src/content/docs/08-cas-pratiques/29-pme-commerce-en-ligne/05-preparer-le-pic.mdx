@@ -1,0 +1,228 @@
+---
+title: "Le plan : préparer le pic"
+description: Phase 5 du plan de Maison Lainière ; dimensionner le Black Friday à partir du trafic, mesurer la capacité, tenir la perte d'un serveur, protéger le répartiteur nginx (limitation de débit, cache, page d'attente) et geler les changements.
+sidebar:
+  order: 5
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import DimensionnementPic from '@/components/interactive/DimensionnementPic';
+import SimulateurLimitReq from '@/components/interactive/SimulateurLimitReq';
+
+## Phase 5 : le Black Friday (septembre à novembre)
+
+### Dimensionner
+
+Le parcours d'un visiteur génère en moyenne **25 requêtes dynamiques** vers l'application
+(images et fichiers statiques sont servis par le cache). L'heure la plus chargée d'une journée
+concentre **12 %** du trafic quotidien. Le jour du Black Friday, les visites sont multipliées
+par **8**.
+
+<ExerciseBlock title="Le débit de pointe" difficulty={1}>
+  <ReponseNumerique
+    client:visible
+    question="Débit à l'heure de pointe d'un jour normal (5 500 visites), en requêtes par seconde (une décimale) ?"
+    attendu={4.6}
+    tolerance={0.05}
+    unite="req/s"
+    indice="5 500 × 25 requêtes par jour, dont 12 % en une heure de 3 600 secondes."
+    solution="5 500 × 25 = 137 500 requêtes par jour ; 137 500 × 0,12 ÷ 3 600 ≈ 4,6 requêtes par seconde."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Et à l'heure de pointe du Black Friday, en requêtes par seconde (arrondi à l'unité) ?"
+    attendu={37}
+    tolerance={0.5}
+    unite="req/s"
+    solution="4,58 × 8 ≈ 36,7, soit environ 37 requêtes par seconde."
+  />
+</ExerciseBlock>
+
+### Mesurer
+
+Un test de charge sur l'environnement de pré-production, identique à la production, montre
+qu'un serveur d'application tient **40 requêtes par seconde** avec un temps de réponse au
+95ᵉ centile inférieur à 500 ms, et que la base n'est pas le goulot d'étranglement. Deux
+serveurs tiennent donc 80 requêtes par seconde. Mais
+[la redondance exige de la capacité en réserve](/06-disponibilite-resilience/21-architectures-haute-disponibilite/02-actif-passif-actif-actif/) :
+si un serveur tombe pendant le pic, le second seul doit absorber environ 37 requêtes par
+seconde, soit 92 % de sa capacité. Il passerait tout juste, sans aucune marge pour une
+estimation fausse.
+
+Un troisième serveur d'application est donc ajouté pour la période, en zone C. Il est créé à
+partir de l'image de référence, par une **demande de changement standard** pré-autorisée
+(chapitre 7 du livre), testée en octobre. Essayez d'autres hypothèses, par exemple une erreur
+d'estimation de 10 % :
+
+<DimensionnementPic client:visible />
+
+<Quiz
+  client:visible
+  question="Avec trois serveurs de 40 req/s et un pic de 37 req/s, quelle utilisation après la perte d'un serveur ?"
+  options={[
+    { text: "Environ 31 %.", correct: false },
+    { text: "Environ 46 %.", correct: true },
+    { text: "Environ 92 %.", correct: false },
+  ]}
+  explanation="Il reste deux serveurs, soit 80 req/s : 36,7 ÷ 80 ≈ 46 %. Même le pic réel du Black Friday (41 req/s, voir les résultats) n'occupe alors que 51 % des serveurs restants, sous le seuil de 70 à 80 % visé au chapitre 21."
+/>
+
+### Protéger
+
+Le répartiteur nginx reçoit une configuration adaptée au pic : limitation du nombre de
+requêtes par adresse, cache des pages du catalogue, page d'attente accessible si l'application
+ne répond plus.
+
+```nginx
+# /etc/nginx/conf.d/boutique.conf — répartiteur de la boutique (inclus dans le bloc http)
+
+# Zones de limitation : directives du contexte http, donc HORS du bloc server
+limit_req_zone  $binary_remote_addr zone=par_ip:10m      rate=20r/s;
+limit_req_zone  $binary_remote_addr zone=commande:10m    rate=2r/s;
+limit_conn_zone $binary_remote_addr zone=connexions:10m;
+
+# Cache des pages de catalogue (pas du panier ni du compte client)
+proxy_cache_path /var/cache/nginx/catalogue levels=1:2 keys_zone=catalogue:50m
+                 max_size=2g inactive=30m use_temp_path=off;
+
+upstream appli {
+    server 10.0.1.11:8080 max_fails=3 fail_timeout=10s;
+    server 10.0.1.12:8080 max_fails=3 fail_timeout=10s;
+    server 10.0.1.13:8080 backup;      # serveur de renfort, allumé pour les soldes
+    keepalive 32;
+}
+
+server {                               # tout le trafic en clair est redirigé
+    listen 80;
+    server_name boutique.exemple.fr;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;              # nginx ≥ 1.25.1 : « http2 on; » à part
+    server_name boutique.exemple.fr;
+
+    ssl_certificate     /etc/ssl/boutique/fullchain.pem;
+    ssl_certificate_key /etc/ssl/boutique/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    limit_conn connexions 50;
+    limit_req_status 429;              # « trop de requêtes » plutôt que 503
+
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto https;
+
+    # Catalogue : mis en cache 5 min ; une copie périmée est servie si l'application peine
+    location /produits/ {
+        limit_req zone=par_ip burst=40 nodelay;
+        proxy_cache catalogue;
+        proxy_cache_valid 200 5m;
+        proxy_cache_use_stale error timeout updating http_500 http_502 http_503;
+        proxy_cache_lock on;
+        add_header X-Cache $upstream_cache_status;
+        # un add_header ici masque ceux du bloc server : on répète donc HSTS
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        proxy_pass http://appli;
+    }
+
+    # Validation de commande : jamais en cache, limitation stricte par adresse
+    location /commande {
+        limit_req zone=commande burst=5;
+        proxy_pass http://appli;
+    }
+
+    location / {
+        limit_req zone=par_ip burst=40 nodelay;
+        proxy_pass http://appli;
+    }
+
+    # Page d'attente accessible servie si toute l'application est en panne
+    error_page 502 503 504 /indisponible.html;
+    location = /indisponible.html {
+        root /var/www/boutique;
+        internal;
+    }
+}
+```
+
+Les choix méritent une explication :
+
+- `limit_req_zone` et `proxy_cache_path` ne sont autorisées que dans le contexte `http` :
+  placées dans un bloc `server`, elles font échouer le chargement de la configuration ;
+- la validation de commande est limitée à 2 requêtes par seconde par adresse, avec une file
+  de 5 : un client normal ne s'en aperçoit pas, un robot qui teste des cartes volées est
+  freiné. `burst=5` **sans** `nodelay` fait attendre les requêtes en excès dans la file au lieu
+  de les transmettre aussitôt ; au-delà de la file, elles sont rejetées ;
+- `proxy_cache_use_stale` sert une copie **périmée** du catalogue si l'application est en
+  erreur : le client peut encore consulter les produits pendant une panne courte ;
+- le serveur `backup` ne reçoit du trafic que si les deux autres sont indisponibles ; pour le
+  Black Friday, il est retiré de ce rôle et ajouté comme troisième serveur actif par la demande
+  de changement standard ;
+- les directives `add_header` d'un bloc `location` **remplacent** celles du bloc `server` au
+  lieu de s'y ajouter : sans la ligne répétée, les pages du catalogue perdraient l'en-tête
+  HSTS. Le premier essai de cette configuration l'a montré.
+
+<CommonError title="Limiter par adresse IP sans penser aux adresses partagées">
+  Derrière un opérateur mobile ou un réseau d'entreprise, des centaines de clients peuvent
+  partager la même adresse publique. 20 requêtes par seconde par adresse laissent de la marge
+  pour le catalogue ; un seuil plus strict bloquerait de vrais clients le jour où ils sont le
+  plus nombreux. On surveille donc le nombre de réponses 429 pendant le pic.
+</CommonError>
+
+**Vérification.** La syntaxe, puis le comportement ont été testés avec nginx 1.24, les chemins
+des certificats remplacés par un certificat de test et deux serveurs d'application simulés :
+
+```console
+$ nginx -t -c nginx-test.conf
+nginx: the configuration file nginx-test.conf syntax is ok
+nginx: configuration file nginx-test.conf test is successful
+
+$ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' http://127.0.0.1:18080/produits/1
+301 https://127.0.0.1/produits/1
+$ for i in 1 2; do curl -sk -D - -o /dev/null https://127.0.0.1:18443/produits/42 | grep -iE 'x-cache|strict'; done
+x-cache: MISS
+strict-transport-security: max-age=31536000
+x-cache: HIT
+strict-transport-security: max-age=31536000
+# 10 validations de commande lancées en même temps depuis la même adresse :
+200 429 429 429 429 200 200 200 200 200
+# Les deux serveurs d'application arrêtés :
+$ curl -sk -D - -o /dev/null https://127.0.0.1:18443/produits/42 | grep -iE '^HTTP|x-cache'
+HTTP/2 200
+x-cache: HIT
+$ curl -sk -w '%{http_code}\n' https://127.0.0.1:18443/compte
+<!doctype html><html lang="fr"><title>Boutique indisponible</title><h1>Boutique momentanément indisponible</h1></html>
+502
+```
+
+Le comportement est celui attendu : une requête transmise immédiatement et cinq mises en file
+(6 réponses 200, la dernière après 2,5 s), quatre rejetées tout de suite (429) ; le catalogue
+reste consultable depuis le cache quand l'application est arrêtée ; les autres pages renvoient
+la page d'attente **avec le code 502**, ce qui permet à la supervision de voir la panne. La
+directive `http2 on;`, elle, est refusée par nginx 1.24 : elle n'existe qu'à partir de 1.25.1.
+Tester sur la version réellement installée évite cette surprise un soir de mise en production.
+
+Rejouez l'essai, puis comparez avec `nodelay` ou un robot qui envoie 10 requêtes par seconde :
+
+<SimulateurLimitReq client:visible />
+
+### Geler
+
+Du lundi 16 novembre au lundi 30 novembre, seuls les changements urgents sont autorisés
+(chapitre 7 du livre). Le gel est annoncé dès septembre, pour éviter la ruée de changements de
+dernière minute qui précède tout gel.
+
+<KeyConcept title="Préparer un pic, c'est compter à rebours">
+  Le gel commence le 16 novembre ; les tests de charge doivent donc être terminés et leurs
+  corrections livrées avant, sur une architecture déjà stabilisée (réplique, supervision). C'est
+  ce calcul à rebours, et non l'importance du Black Friday, qui place le chantier n° 7 en
+  septembre.
+</KeyConcept>

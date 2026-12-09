@@ -1,0 +1,153 @@
+---
+title: Sauvegardes et reprise
+description: Des objectifs de reprise par type de données, un dispositif qui les tient (réplication, sauvegarde immuable, archivage continu), une estimation du RTO confrontée au premier test réel, et ce que la certification HDS n'impose pas.
+sidebar:
+  order: 3
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+## Des objectifs par type de données
+
+Le contrat promettait un RPO d'une heure et un RTO de 4 heures, pour tout. Les objectifs ont été
+revus avec un panel de clients, selon la méthode de l'analyse d'impact
+([chapitre 10](/03-sauvegarde-continuite/10-objectifs-de-reprise/01-rpo-rto-et-analyse-d-impact/)) :
+
+| Données | RPO | RTO | Justification |
+|---|---|---|---|
+| Base (plans de soins, soins réalisés) | 5 min | 4 h | Un soin non enregistré peut être redonné par erreur ; au-delà de 4 h, le mode dégradé sur papier devient difficile à tenir |
+| Pièces jointes | 1 h | 24 h | Utiles, rarement indispensables dans l'urgence |
+| Journaux d'accès | 5 min | 72 h | Nécessaires à l'enquête, pas au soin |
+
+Le RTO de la base est lié au mode dégradé : c'est la durée pendant laquelle les équipes peuvent
+travailler sur papier sans que la reprise (saisie différée des soins) devienne ingérable.
+
+## Le dispositif
+
+<Diagramme
+  titre="Sauvegardes et réplication de Soins Connect"
+  description="Dans la région principale, la base primaire réplique de façon synchrone vers deux répliques candidates, dans deux autres zones ; il suffit qu'une confirme. Une réplique asynchrone tourne dans la seconde région. La base archive en continu ses journaux de transactions et envoie une sauvegarde physique deux fois par jour vers un stockage objet immuable de la seconde région. Les pièces jointes sont sauvegardées par restic toutes les 30 minutes vers un dépôt de la seconde région."
+  code={`flowchart LR
+    subgraph R1["Région principale"]
+      P[("Base primaire<br/>zone A")]
+      S1[("Réplique zone B")]
+      S2[("Réplique zone C")]
+      PJ["Pièces jointes<br/>2 To"]
+    end
+    subgraph R2["Seconde région (≈ 400 km)"]
+      A[("Réplique asynchrone")]
+      O[("Stockage objet immuable<br/>30 jours")]
+      D[("Dépôt restic")]
+    end
+    P -- "synchrone, ANY 1" --> S1
+    P -- "synchrone, ANY 1" --> S2
+    P -. asynchrone .-> A
+    P -. "journaux de transactions<br/>+ sauvegarde 2 × par jour" .-> O
+    PJ -. "restic, toutes les 30 min" .-> D`}
+/>
+
+Le dispositif applique les chapitres 9 à 12 :
+
+- **base** : réplique **synchrone** dans une autre zone de la région principale, avec deux
+  répliques candidates (`ANY 1`, [chapitre 21](/06-disponibilite-resilience/21-architectures-haute-disponibilite/03-replication-et-sites/))
+  pour que la perte d'une réplique ne bloque pas les écritures ; réplique **asynchrone** dans la
+  seconde région ; archivage continu des journaux de transactions et sauvegarde physique vers un
+  stockage objet **immuable** (verrouillage de 30 jours en mode conformité) de la seconde région.
+  L'archivage est forcé toutes les quelques minutes (`archive_timeout`) : la nuit, l'activité est
+  faible, et un segment de journal peut mettre longtemps à se remplir, ce qui ferait dépasser le
+  RPO de 5 minutes ;
+- **pièces jointes** : sauvegarde restic toutes les **30 minutes** (script `sauvegarde.sh` du
+  chapitre 9), directement dans un dépôt de la seconde région ;
+- **chiffrement** : volumes et stockage objet chiffrés par la plateforme, avec des clés gérées
+  dans son service de gestion des clés (HSM), séparées par client ; dépôt restic chiffré par sa
+  propre clé, conservée dans le coffre de l'équipe et dans une enveloppe scellée chez le
+  directeur général ;
+- **tests** : test automatique de restauration chaque semaine (`test_restauration.sh`,
+  [chapitre 11](/03-sauvegarde-continuite/11-tests-de-restauration/02-controler-et-restaurer-automatiquement/)),
+  restauration complète chronométrée chaque trimestre dans la seconde région, exercice de bascule
+  régionale chaque année ([chapitre 12](/03-sauvegarde-continuite/12-plans-de-continuite-et-de-reprise/04-exercer-les-plans/)).
+
+<ExerciseBlock title="Le RPO des pièces jointes est-il tenu ?" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Première version du plan : une sauvegarde restic des pièces jointes toutes les heures, qui dure 10 minutes. Quelle est la perte de données au pire, en minutes ?"
+    attendu={70}
+    tolerance={0}
+    unite="min"
+    indice="Chapitre 10 : le sinistre survient juste avant que la sauvegarde suivante soit terminée."
+    solution="Perte au pire = intervalle + durée de la sauvegarde = 60 + 10 = 70 minutes : le RPO d'une heure n'est pas tenu. Le plan retient une sauvegarde toutes les 30 minutes : 30 + 10 = 40 minutes au pire. Avant le plan, avec une copie par jour, la perte au pire dépassait 24 heures."
+  />
+</ExerciseBlock>
+
+<CommonError title="Régler l'intervalle sur le RPO">
+  « RPO d'une heure, donc une sauvegarde par heure » : l'erreur est fréquente, et figurait dans
+  la première version de ce plan. L'intervalle entre deux sauvegardes n'est qu'une partie de la
+  perte au pire ; il faut y ajouter la durée de la sauvegarde et, le cas échéant, le délai avant
+  la copie hors site ([chapitre 10](/03-sauvegarde-continuite/10-objectifs-de-reprise/02-ce-que-l-on-tient-vraiment/)).
+</CommonError>
+
+## Estimer le RTO, puis le mesurer
+
+Le pire cas pour la base n'est pas la perte d'une zone (la réplique synchrone prend le relais)
+ni celle de la région principale (la réplique asynchrone de la seconde région aussi) : c'est
+une **corruption logique** ou un **rançongiciel**, que la réplication recopie fidèlement. Il faut
+alors restaurer la sauvegarde immuable dans la seconde région. Estimation avec `rto.py`
+(chapitre 10), pour 400 Go sur un lien de 2,5 Gbit/s :
+
+```python
+from rto import debit_reseau_mo_s, rto_estime_h
+debit = debit_reseau_mo_s(2.5)                     # 250 Mo/s utiles
+etapes, total = rto_estime_h(0.25, 0.5, 0.75, 400, debit, 1.5)
+# détection 0.25 h, décision 0.50 h, préparation 0.75 h,
+# copie de 400 Go 0.44 h, vérification et bascule 1.50 h  →  total 3.44 h (3 h 27)
+```
+
+<ExerciseBlock title="Refaire l'estimation" difficulty={1}>
+  <ReponseNumerique
+    client:visible
+    question="Combien de temps prend la copie de 400 Go à 250 Mo/s, en heures (deux décimales) ?"
+    attendu={0.44}
+    tolerance={0.005}
+    unite="h"
+    indice="400 Go = 400 000 Mo."
+    solution="400 000 ÷ 250 = 1 600 s, soit 0,44 h (26 min 40 s). Avec les autres étapes (0,25 + 0,5 + 0,75 + 1,5 = 3 h), le total est de 3,44 h, soit 3 h 27."
+  />
+</ExerciseBlock>
+
+La marge sur l'objectif de 4 heures est faible : le test réel décidera. Le premier test complet,
+en **mars 2026**, a duré **3 h 40**, soit 20 minutes de marge seulement : l'estimation avait
+oublié une étape, le **rejeu des journaux de transactions** de la journée depuis la dernière
+sauvegarde physique, qui a pris environ 13 minutes. La sauvegarde physique est passée à deux par
+jour, ce qui réduit le volume de journaux à rejouer ; le test de septembre a duré **3 h 05**.
+
+<KeyConcept title="Une estimation dit où chercher, un test dit combien">
+  L'estimation de 3 h 27 était juste pour chacune de ses étapes ; il lui en manquait une. C'est
+  le rôle du test complet chronométré
+  ([chapitre 11](/03-sauvegarde-continuite/11-tests-de-restauration/03-restauration-complete-et-suivi/)) :
+  révéler les étapes que personne n'avait écrites, et donner un chiffre que l'on peut montrer à
+  un client ou à un auditeur.
+</KeyConcept>
+
+## Ce que HDS n'impose pas
+
+On lit parfois que la certification HDS exige un site de secours à plus de 500 km, des tests de
+restauration semestriels ou une conservation des journaux pendant dix ans. Ces valeurs ne
+figurent pas dans le référentiel de certification. Il exige un système de management de la
+sécurité certifié ISO/IEC 27001, une politique, des mesures et des preuves ; ce sont l'analyse
+de risques et le contrat avec les clients qui fixent les valeurs, comme ici.
+
+<Quiz
+  client:visible
+  question="Les deux régions de la plateforme sont à environ 400 km l'une de l'autre. Un consultant affirme que la certification HDS impose 500 km. Que répondez-vous ?"
+  options={[
+    { text: "Qu'il faut changer de plateforme avant l'audit.", correct: false },
+    { text: "Que le référentiel ne fixe pas de distance : c'est l'analyse de risques qui justifie le choix des sites, et l'auditeur examine cette justification.", correct: true },
+    { text: "Que la distance n'a aucune importance pour un plan de continuité.", correct: false },
+  ]}
+  explanation="La distance compte : elle doit mettre les deux sites à l'abri d'un même sinistre (chapitre 21). Mais aucun chiffre n'est imposé par le référentiel ; on vérifie les exigences dans le texte, pas dans les plaquettes commerciales."
+/>

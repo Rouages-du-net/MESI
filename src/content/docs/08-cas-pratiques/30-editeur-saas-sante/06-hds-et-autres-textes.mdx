@@ -1,0 +1,105 @@
+---
+title: Certification HDS et autres textes
+description: Ce que l'auditeur HDS examine du côté de l'exploitation, le partage des activités entre la plateforme et l'éditeur, la version 2.1 du référentiel, puis ce que le RGPD, NIS 2, le Cyber Resilience Act et l'accessibilité changent, ou non, pour un éditeur de 45 personnes.
+sidebar:
+  order: 6
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import PerimetreHds from '@/components/interactive/PerimetreHds';
+
+## L'audit d'avril 2026
+
+L'audit de certification a eu lieu en avril 2026 ; le certificat selon la version 2 du
+référentiel a été délivré début mai, avant l'échéance du **16 mai 2026**. Le référentiel exige
+que l'hébergeur ait mis en œuvre un système de management de la sécurité de l'information
+(SMSI) **certifié ISO/IEC 27001**, couvrant toutes ses activités d'hébergement de données de
+santé, complété d'exigences propres à la santé : contrats avec les clients, localisation des
+données, information sur les transferts hors de l'EEE. Les points examinés qui relèvent
+directement de l'exploitation :
+
+| Thème | Preuves présentées | Cours |
+|---|---|---|
+| Localisation des données dans l'EEE, transparence sur les accès extra-européens | Inventaire des flux sortants ; suppression de l'outil de suivi d'erreurs ; liste des sous-traitants et de leur localisation | Page 2 ; chapitres 25 et 27 du livre |
+| Continuité et sauvegarde | Politique de sauvegarde ; résultats des tests de restauration ; compte rendu de l'exercice de mode dégradé | [Chapitres 9 à 12](/03-sauvegarde-continuite/11-tests-de-restauration/03-restauration-complete-et-suivi/) |
+| Gestion des incidents | Procédure, matrice de priorités, registre des incidents et retours d'expérience | [Chapitres 17 à 20](/05-gestion-incidents/20-retours-experience/01-culture-sans-reproche/) |
+| Traçabilité | Journaux d'accès aux dossiers et d'administration, protection, revue | [Chapitres 14 à 16](/04-supervision-journalisation/14-journalisation/05-cadre-et-protection/) ; chapitre 28 du livre |
+| Changements et correctifs | Processus de changement, délais d'application des correctifs | Chapitres 7 et 8 du livre |
+| Système de management de la sécurité | Certificat ISO/IEC 27001 du périmètre, analyse de risques, déclaration d'applicabilité | Chapitre 27 du livre |
+
+Le certificat est délivré pour trois ans, avec un audit de surveillance chaque année.
+
+## Qui est certifié pour quoi ?
+
+Le référentiel définit l'activité 5 (administration et exploitation) par quatre sous-activités :
+l'attribution et la revue annuelle de droits d'accès nominatifs, justifiés et nécessaires ; la
+sécurisation de la procédure d'accès ; la collecte et la conservation des traces des accès et de
+leurs motifs ; la validation préalable des interventions. Il précise aussi que l'activité 6
+(sauvegarde) ne comprend que les sauvegardes **externalisées** : les sauvegardes
+intrinsèquement nécessaires aux activités 1 à 5 relèvent de ces activités.
+
+<ExerciseBlock title="Partager le périmètre" difficulty={2}>
+  <PerimetreHds client:visible />
+</ExerciseBlock>
+
+<CommonError title="« Notre hébergeur est certifié HDS, donc nous aussi »">
+  C'est la confusion la plus répandue chez les éditeurs. La certification de la plateforme
+  couvre ce que la plateforme fait. Dès que l'éditeur administre lui-même les bases, attribue
+  les droits de ses administrateurs et intervient sur la production, il exerce l'activité 5 et
+  doit être certifié pour elle. L'ANS indique d'ailleurs que les cas d'usage de l'activité 5
+  pour les éditeurs font l'objet d'un guide d'accompagnement : pour un périmètre réel, on
+  confirme son analyse avec l'organisme certificateur.
+</CommonError>
+
+## La version 2.1 du référentiel
+
+Le référentiel continue d'évoluer. L'ANS a annoncé en juillet 2026 la publication d'une
+version 2.1 pour octobre 2026, applicable trois mois après sa publication. Les évolutions sont
+ciblées : les contrats, y compris ceux déjà signés, doivent indiquer si l'hébergeur ou ses
+sous-traitants sont soumis à une législation d'un pays tiers qui pourrait leur imposer un
+transfert de données de santé, et décrire les transferts éventuels (un accès à distance compte
+comme un transfert). Aucun audit supplémentaire n'est prévu : la conformité est vérifiée lors de
+l'audit de surveillance ou de renouvellement suivant. Pour Soins Connect, le travail est
+contractuel : ses contrats doivent mentionner qu'il n'est soumis à aucune législation
+extra-européenne de ce type, et que les données ne quittent pas l'EEE.
+
+<Quiz
+  client:visible
+  question="Soins Connect remplace l'envoi des traces hors EEE par un outil auto-hébergé, et pseudonymise les identifiants de patients dans les traces. L'outil sort-il du périmètre HDS ?"
+  options={[
+    { text: "Oui : des données pseudonymisées ne sont plus des données de santé.", correct: false },
+    { text: "Non : des données de santé pseudonymisées, comme chiffrées, restent des données de santé à caractère personnel ; l'outil reste dans le périmètre.", correct: true },
+    { text: "Oui, à condition de chiffrer les traces.", correct: false },
+  ]}
+  explanation="L'ANS le rappelle dans sa foire aux questions : ni le chiffrement ni la pseudonymisation ne changent la nature des données, ni l'obligation de certification. Le filtrage reste utile : il réduit ce qu'une fuite exposerait."
+/>
+
+## Les autres textes : ce qui s'applique, et ce qui ne s'applique pas
+
+| Texte | Soins Connect est-il concerné ? |
+|---|---|
+| **RGPD** | Oui, comme sous-traitant. Un **délégué à la protection des données** est obligatoire : l'article 37, paragraphe 1, point c), vise les responsables de traitement **et les sous-traitants** dont les activités de base consistent en un traitement à grande échelle de catégories particulières de données, dont les données de santé. Soins Connect aide ses clients pour leurs **analyses d'impact** (article 35) : l'article 28, paragraphe 3, point f), prévoit cette assistance |
+| **HDS** | Oui, pour l'activité 5 |
+| **NIS 2** | Au 7 décembre 2026, la loi française de transposition n'est pas promulguée : le projet de loi relatif à la résilience des infrastructures critiques et au renforcement de la cybersécurité, adopté par l'Assemblée nationale le 17 novembre 2026, a été transmis au Sénat le 24 novembre. Dans l'état de la directive, Soins Connect (45 salariés, 7 M€) est une **petite entreprise**, en principe hors du champ des entités essentielles ou importantes. Mais une partie de ses **clients** (établissements de santé d'une certaine taille) y entreront : ils devront maîtriser la sécurité de leur chaîne d'approvisionnement et l'exigeront de Soins Connect par contrat |
+| **Cyber Resilience Act** (règlement (UE) 2024/2847) | Un service en ligne n'est pas, en lui-même, un « produit comportant des éléments numériques » ; l'**application mobile** distribuée aux établissements en est un. Le règlement couvre aussi les **solutions de traitement de données à distance** du produit : la partie du service en ligne conçue par le fabricant, sans laquelle l'application ne pourrait pas remplir ses fonctions. Depuis le **11 septembre 2026**, Soins Connect doit signaler les vulnérabilités activement exploitées de son application et les incidents graves qui affectent sa sécurité, par la plateforme unique de signalement : alerte précoce sous 24 heures, notification sous 72 heures, puis rapport final. Les autres obligations s'appliqueront le 11 décembre 2027 : il faut dès maintenant inventorier les composants (nomenclature logicielle) et organiser la gestion des vulnérabilités (chapitre 8 du livre). Si l'application était un dispositif médical au sens du règlement (UE) 2017/745, le règlement ne s'appliquerait pas : la qualification se vérifie |
+| **Accessibilité** | La directive (UE) 2019/882 vise des services aux consommateurs limitativement énumérés (commerce électronique, services bancaires, transports, communications électroniques…) ; un logiciel professionnel de soins n'en fait pas partie. En revanche, les **clients publics** sont soumis à l'article 47 de la loi n° 2005-102, qui couvre aussi les progiciels utilisés au travers d'un navigateur ou d'une application mobile : ils exigent, à juste titre, la conformité au RGAA dans leurs marchés. Et un employeur doit pouvoir adapter le poste d'un soignant en situation de handicap (chapitre 26 du livre) |
+
+Pour l'accessibilité, Soins Connect a fait évaluer son interface web selon le RGAA, dans sa
+version 4.1.2 en vigueur (la version 5 est en cours de rédaction, sa publication étant annoncée
+pour fin 2026), et publie un plan d'amélioration pour ses clients publics. Deux points
+concernent directement l'exploitation : les **messages d'incident** et la **page d'état**
+doivent être accessibles ([chapitre 19](/05-gestion-incidents/19-communication/04-page-de-statut-et-crise/)),
+et les **documents du mode dégradé** (plans de soins en PDF) sont produits avec une structure
+(titres, tableaux balisés) qui permet leur lecture par un lecteur d'écran et leur
+agrandissement.
+
+<KeyConcept title="Lire le champ d'application avant les obligations">
+  Pour chaque texte, la première question n'est pas « que faut-il faire ? » mais « suis-je
+  concerné, à quel titre, et pour quelle partie de mon activité ? ». Soins Connect est
+  sous-traitant au sens du RGPD, hébergeur pour l'activité 5, fabricant d'une application au
+  sens du Cyber Resilience Act, fournisseur de clients soumis à NIS 2 et à l'obligation
+  d'accessibilité : cinq statuts, cinq listes d'obligations différentes.
+</KeyConcept>

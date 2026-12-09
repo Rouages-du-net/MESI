@@ -1,0 +1,353 @@
+---
+title: "Le plan : les urgences et les données"
+description: Le calendrier du plan d'action de Maison Lainière, puis ses deux premières phases ; certificat, pare-feu, SSH et correctifs, objectifs de reprise, sauvegarde hors site immuable, tâche nocturne testée, tests de restauration et réplique.
+sidebar:
+  order: 2
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+Le plan s'étend sur neuf mois et demi, du lundi 16 février au lundi 30 novembre 2026, avec une
+échéance non négociable : le Black Friday du **vendredi 27 novembre 2026**. Le temps disponible
+(environ deux jours par semaine de l'administratrice, un jour par semaine du développeur) est
+complété par un prestataire d'infogérance pour trois tâches précises : la mise en place de la
+supervision, la reconstruction de la base dans deux zones et le test de charge. Comme ce
+prestataire accède aux données des clients, son contrat comprend les clauses de sous-traitance
+de l'article 28 du RGPD (chapitres 3 et 25 du livre).
+
+<Diagramme
+  titre="Calendrier du plan d'action de Maison Lainière en 2026, en cinq phases"
+  description="Phase 1, urgences : du 16 février au 1er mars. Phase 2, données : sauvegarde hors site et tests du 2 au 31 mars, réplique dans une autre zone du 6 avril au 5 mai. Phase 3, voir et réagir : supervision du 1er avril au 15 mai, procédure d'incident et page d'état du 4 mai au 2 juin. Phase 4, conformité : RGPD et journaux du 18 mai au 1er juillet, accessibilité du parcours d'achat du 1er juin au 28 septembre. Phase 5, pic de charge : tests de charge du 14 septembre au 12 novembre, gel des changements du 16 au 30 novembre, Black Friday le 27 novembre."
+  code={`gantt
+    title Plan d'action de Maison Lainière (2026)
+    dateFormat YYYY-MM-DD
+    axisFormat %d/%m
+    section Phase 1 Urgences
+    Certificat, pare-feu, SSH, correctifs     :p1, 2026-02-16, 14d
+    section Phase 2 Données
+    Sauvegarde hors site et tests             :p2, 2026-03-02, 30d
+    Réplique dans une autre zone              :p2b, 2026-04-06, 30d
+    section Phase 3 Voir et réagir
+    Supervision et alertes                    :p3, 2026-04-01, 45d
+    Procédure d'incident et page d'état       :p3b, 2026-05-04, 30d
+    section Phase 4 Conformité
+    RGPD et journaux                          :p4, 2026-05-18, 45d
+    Accessibilité du parcours d'achat         :p4b, 2026-06-01, 120d
+    section Phase 5 Pic de charge
+    Tests de charge et préparation            :p5, 2026-09-14, 60d
+    Gel des changements                       :crit, p5b, 2026-11-16, 14d
+    Black Friday                              :milestone, 2026-11-27, 0d`}
+/>
+
+## Phase 1 : les urgences (deux semaines)
+
+### Le certificat
+
+Un client ACME renouvelle désormais le certificat automatiquement, 30 jours avant son
+expiration. L'automatisation ne dispense pas de surveiller : un renouvellement peut échouer en
+silence (changement DNS, port 80 fermé par erreur). L'alerte `CertificatExpireBientot` des
+[règles de la boutique](/04-supervision-journalisation/16-analyser-alerter-detecter/03-regles-d-alerte/),
+qui se déclenche à 21 jours de l'échéance, couvre ce cas : elle ne sonne que si le
+renouvellement échoue depuis neuf jours. C'est de la **maintenance préventive** au sens du
+chapitre 5 du livre : on agit avant la panne, à date connue.
+
+### Le pare-feu et SSH
+
+Ce sont les deux opérations les plus dangereuses du plan, parce qu'une erreur coupe l'accès à
+distance au serveur que l'on est en train de modifier, ou coupe le site lui-même. Elles sont
+traitées comme des **changements normaux** (chapitre 7 du livre), avec un retour arrière
+prévu : la console d'accès hors bande de la plateforme (le terminal de la machine virtuelle,
+accessible depuis l'interface d'administration du fournisseur) est testée **avant** de
+commencer. Les adresses privées ci-dessous sont celles du cas : `web1` 10.0.1.10, `app1`
+10.0.1.11, `app2` 10.0.1.12, `bdd1` 10.0.1.20, futur serveur de supervision 10.0.1.30.
+
+```console
+# 1. Sur chaque serveur : autoriser SSH AVANT d'activer le pare-feu
+$ sudo ufw allow OpenSSH
+
+# 2. Ouvrir ce que le rôle du serveur exige, et seulement à ceux qui en ont besoin
+$ sudo ufw allow 80/tcp ; sudo ufw allow 443/tcp                    # web1 seulement
+$ sudo ufw allow from 10.0.1.10 to any port 8080 proto tcp           # app1, app2 : le répartiteur
+$ sudo ufw allow from 10.0.1.11 to any port 5432 proto tcp           # bdd1 : app1…
+$ sudo ufw allow from 10.0.1.12 to any port 5432 proto tcp           # …et app2
+$ sudo ufw allow from 10.0.1.30 to any port 9100 proto tcp           # tous : la supervision
+
+# 3. Activer, puis vérifier la liste AVANT de fermer la session
+$ sudo ufw default deny incoming
+$ sudo ufw enable
+$ sudo ufw status verbose
+
+# 4. Clés SSH : déposer la clé publique, puis tester une NOUVELLE connexion par clé
+#    depuis un second terminal, la première session restant ouverte
+$ ssh-copy-id -i ~/.ssh/id_ed25519.pub admin@web1.exemple.fr
+
+# 5. Interdire les mots de passe par un fichier dédié
+$ printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin no\n' \
+    | sudo tee /etc/ssh/sshd_config.d/10-durcissement.conf
+$ sudo sshd -t                       # vérifie la syntaxe ; ne rien recharger si erreur
+$ sudo sshd -T | grep -Ei '^(passwordauthentication|kbdinteractiveauthentication|permitrootlogin)'
+$ sudo systemctl reload ssh          # le service s'appelle « ssh » sous Debian et Ubuntu
+```
+
+Trois précautions font la différence entre une procédure sûre et une coupure :
+
+- **l'ordre** : autoriser SSH avant d'activer le pare-feu ; ouvrir les flux entre serveurs
+  (8080, 5432) avant d'activer le pare-feu de `app1`, `app2` et `bdd1`, sinon c'est le site qui
+  tombe ; déposer la clé avant d'interdire les mots de passe ;
+- **la vérification avant l'application** : `ufw status verbose` montre les règles actives ;
+  `sshd -t` contrôle la syntaxe, `sshd -T` affiche la configuration effective. Sous Debian et
+  Ubuntu, `sshd_config` commence par une directive `Include` des fichiers de `sshd_config.d/`,
+  qui sont donc lus en premier, et c'est la **première** valeur rencontrée qui l'emporte : le
+  fichier dédié a priorité ;
+- **une session de secours** ouverte pendant tout le changement, et la console hors bande en
+  dernier recours.
+
+Le pare-feu des machines vient en complément du filtrage réseau de la plateforme (groupes de
+sécurité), qui doit lui aussi fermer 5432 et 9100 depuis Internet. Côté PostgreSQL,
+`pg_hba.conf` n'accepte plus que les adresses de `app1` et `app2`. La
+[page sur Prometheus](/04-supervision-journalisation/13-superviser/03-prometheus/) explique
+pourquoi un exportateur de métriques ne doit jamais être joignable depuis Internet.
+
+<CommonError title="Le pare-feu qui coupe le site">
+  Activer `ufw default deny incoming` sur `bdd1` sans avoir autorisé le port 5432 depuis les
+  serveurs d'application, c'est couper toutes les commandes en une commande. La liste des flux
+  entre serveurs (qui parle à qui, sur quel port) s'écrit **avant** le changement : elle sert
+  aussi à la documentation exigée par le constat n° 12.
+</CommonError>
+
+### Les correctifs
+
+Quatre mois de retard se rattrapent en une fois, serveur par serveur, en commençant par `app2`
+(le site continue de fonctionner sur `app1`), avec une vérification après chaque redémarrage.
+`web1` et `bdd1` n'ont pas encore de remplaçant : leur redémarrage coupe le site quelques
+minutes, et se fait donc dans une fenêtre annoncée, au creux de la nuit. Ensuite, la politique
+du chapitre 8 du livre s'applique : correctifs de sécurité installés automatiquement chaque
+nuit pour les paquets du système, redémarrages regroupés dans une fenêtre hebdomadaire, et
+traitement en urgence des failles activement exploitées signalées par le CERT-FR.
+
+La montée de version de PostgreSQL 15 vers 17 n'est pas urgente : la version 15 reste
+maintenue jusqu'en novembre 2027. Elle est planifiée comme changement normal et réalisée en
+avril, en même temps que la création de la réplique. La version 17 est préférée à la 18, sortie
+en septembre 2025, par prudence : elle a plus d'un an de versions correctives derrière elle.
+
+## Phase 2 : les données (mars à mai)
+
+### Les objectifs d'abord
+
+L'[analyse d'impact](/03-sauvegarde-continuite/10-objectifs-de-reprise/01-rpo-rto-et-analyse-d-impact/)
+est menée en une heure avec la gérante. Une heure d'arrêt en période normale coûte environ
+340 € de chiffre d'affaires (3,0 M€ ÷ 8 760 h), bien davantage un soir de Black Friday. Une
+commande perdue est un client remboursé et mécontent, et les commandes ne peuvent pas être
+ressaisies : le paiement a déjà eu lieu chez le prestataire. Objectifs retenus pour la base
+des commandes : **RPO de 15 minutes, RTO de 4 heures**, et la règle que le site doit pouvoir
+être reconstruit **sans la personne qui l'a installé**.
+
+### La sauvegarde
+
+Elle applique le [chapitre 9](/03-sauvegarde-continuite/09-strategies-de-sauvegarde/01-contre-quoi-se-proteger/)
+sans rien réinventer :
+
+- **archivage continu des journaux de transactions** (WAL) de PostgreSQL, avec
+  `archive_timeout = 300` pour qu'un segment parte au moins toutes les cinq minutes même quand
+  la boutique est calme, et une sauvegarde physique de base chaque nuit. C'est ce qui permet la
+  [restauration à un instant donné](/03-sauvegarde-continuite/09-strategies-de-sauvegarde/02-types-et-bases-de-donnees/),
+  donc la parade à une erreur humaine ;
+- un **export logique** quotidien, qui sert aux tests de restauration automatiques et à la
+  portabilité ;
+- une sauvegarde **restic** chiffrée et dédoublonnée de l'export, de la configuration et des
+  photos du catalogue, avec la [rétention « grand-père, père, fils »](/03-sauvegarde-continuite/09-strategies-de-sauvegarde/04-retention/)
+  du script `sauvegarde.sh` ;
+- le dépôt restic et les archives de journaux sont dans la **deuxième région**, sur un stockage
+  objet avec **verrouillage en mode conformité** pendant 30 jours : c'est la copie hors site et
+  immuable de la [règle 3-2-1-1-0](/03-sauvegarde-continuite/09-strategies-de-sauvegarde/03-regle-3-2-1-et-rancongiciels/).
+  Les identifiants qui écrivent dans ce compartiment ne permettent pas d'en supprimer les
+  objets ;
+- la clé de chiffrement de restic est conservée dans le coffre de mots de passe de
+  l'entreprise **et** sur papier dans le coffre-fort de la gérante.
+
+La tâche nocturne enchaîne trois scripts existants : l'export, `sauvegarde.sh` (chapitre 9),
+puis [`publier_sauvegarde.sh`](/04-supervision-journalisation/13-superviser/03-prometheus/)
+(chapitre 13), qui expose le résultat à la supervision. Le seul script nouveau est celui qui
+les enchaîne :
+
+```bash
+#!/usr/bin/env bash
+# nuit_boutique.sh — tâche nocturne : export de la base, sauvegarde restic, publication du résultat
+# Enchaîne, sans les modifier, sauvegarde.sh (chapitre 9) et publier_sauvegarde.sh (chapitre 13).
+# Usage : nuit_boutique.sh /etc/nginx /srv/boutique/medias   (fichiers à sauvegarder en plus de l'export)
+set -euo pipefail
+
+SCRIPTS="${SCRIPTS:-/opt/exploitation}"
+EXPORTS="${EXPORTS:-/srv/exports}"
+BASE="${BASE:-boutique}"
+[ "$#" -ge 1 ] || { echo "usage : $0 répertoire…" >&2; exit 2; }
+export_fichier="$EXPORTS/$BASE-$(date +%F).dump"
+code=1                                   # échec tant que tout n'a pas réussi
+
+fin() {                                  # toujours exécuté, succès ou échec
+    local taille=0
+    rm -f "$export_fichier.partiel"     # jamais d'export incomplet laissé sur place
+    [ -f "$export_fichier" ] && taille=$(stat -c %s "$export_fichier")
+    "$SCRIPTS/publier_sauvegarde.sh" "$code" "$taille"
+}
+trap fin EXIT
+
+# 1. Export cohérent, au format lu par pg_restore (chapitre 11) ; nom définitif
+#    seulement s'il est complet, pour ne jamais sauvegarder un export tronqué
+pg_dump -Fc -d "$BASE" -f "$export_fichier.partiel"
+mv "$export_fichier.partiel" "$export_fichier"
+
+# 2. Sauvegarde chiffrée, dédoublonnée, rétention GFS et contrôle (chapitre 9)
+"$SCRIPTS/sauvegarde.sh" "$EXPORTS" "$@"
+
+# 3. Exports locaux : 3 jours suffisent, l'historique est dans le dépôt restic
+find "$EXPORTS" -maxdepth 1 -type f -name "$BASE-*.dump" -mtime +2 -delete
+
+code=0
+```
+
+Plusieurs détails sont des leçons des chapitres précédents :
+
+- `set -euo pipefail` arrête tout à la première erreur, et le `trap` publie **quand même** un
+  résultat, un échec dans ce cas : la supervision voit l'échec au lieu de ne rien voir ;
+- l'export est écrit sous un nom temporaire puis renommé : un export interrompu n'est jamais
+  pris pour un export complet ;
+- le nettoyage ne vise que des **fichiers** (`-type f`), au premier niveau (`-maxdepth 1`), au
+  nom précis : il ne peut pas supprimer le répertoire lui-même, erreur fréquente des scripts de
+  nettoyage ;
+- les chemins à sauvegarder sont passés **explicitement** à `sauvegarde.sh` (qui sauvegarde
+  `/etc` et `/srv/app` par défaut) : la liste de ce qui est sauvegardé figure dans un seul
+  fichier, versionné.
+
+Essai sur un système de test (PostgreSQL 16, restic 0.16, base synthétique de 1 500
+commandes), d'abord normal, puis avec une base inexistante pour provoquer un échec ; sorties
+abrégées :
+
+```console
+$ nuit_boutique.sh /srv/test/nginx /srv/test/medias
+…
+Applying Policy: keep 7 daily, 4 weekly, 13 monthly snapshots
+…
+no errors were found
+$ echo $?
+0
+$ grep -v '^#' textfile/sauvegarde.prom
+sauvegarde_succes 1
+sauvegarde_derniere_execution_secondes 1796855999
+sauvegarde_taille_octets 15413
+
+$ BASE=inexistante nuit_boutique.sh /srv/test/nginx /srv/test/medias
+pg_dump: error: connection to server on socket "/tmp/pg29/.s.PGSQL.54329" failed: FATAL:  database "inexistante" does not exist
+$ echo $?
+1
+$ grep '^sauvegarde_succes' textfile/sauvegarde.prom
+sauvegarde_succes 0
+$ ls exports
+boutique-2026-12-09.dump
+```
+
+En cas d'échec, aucune sauvegarde n'est lancée, la métrique passe à 0 et aucun fichier partiel
+ne reste dans le répertoire (le seul export présent est celui, complet, de l'essai réussi). Le
+script passe `shellcheck` sans avertissement, comme les trois scripts qu'il appelle.
+
+<Quiz
+  client:visible
+  question="Le pg_dump échoue à 1 h 10. Que voit la supervision le matin ?"
+  options={[
+    { text: "Rien : le script s'est arrêté avant d'appeler publier_sauvegarde.sh.", correct: false },
+    { text: "sauvegarde_succes à 0, publié par le trap à la sortie du script : l'alerte d'échec de sauvegarde se déclenche.", correct: true },
+    { text: "sauvegarde_succes à 1, puisque la sauvegarde de la veille existe.", correct: false },
+  ]}
+  explanation="trap fin EXIT s'exécute quelle que soit la sortie, y compris sur une erreur arrêtée par set -e ; code vaut encore 1. Et si le script n'était pas lancé du tout (cron arrêté), c'est l'alerte sur l'âge de sauvegarde_derniere_execution_secondes qui le signalerait : il faut les deux."
+/>
+
+### Les tests de restauration
+
+Chaque dimanche, le script `test_restauration.sh`
+([niveau 2](/03-sauvegarde-continuite/11-tests-de-restauration/02-controler-et-restaurer-automatiquement/))
+restaure le dernier export **depuis le dépôt restic**, et non depuis le disque local, qui ne
+prouve rien sur la copie hors site, dans une base jetable d'un serveur de test, puis contrôle
+son contenu. Essai de la chaîne complète :
+
+```console
+$ restic restore latest --target /srv/restau --include /srv/exports
+…
+$ test_restauration.sh /srv/restau/srv/exports/boutique-2026-12-09.dump
+Lignes : 1500 ; donnée la plus récente : il y a 0 h ; commandes sans client : 0
+Test de restauration réussi en 0 s
+$ grep -v '^#' textfile/test_restauration.prom
+test_restauration_succes 1
+test_restauration_duree_secondes 0
+test_restauration_horodatage 1796856005
+```
+
+Une fois par trimestre, un test de
+[niveau 3](/03-sauvegarde-continuite/11-tests-de-restauration/03-restauration-complete-et-suivi/)
+reconstruit tout le site dans un réseau isolé de la deuxième région, à partir des sauvegardes
+et de la documentation seules, **exécuté par le développeur et non par l'administratrice** :
+c'est la seule preuve que le site peut être reconstruit sans elle (constat n° 12).
+
+### Le RPO et le RTO réels
+
+Les fonctions du [calculateur de reprise](/03-sauvegarde-continuite/10-objectifs-de-reprise/02-ce-que-l-on-tient-vraiment/)
+donnent les ordres de grandeur avant le premier test chronométré : détection 15 min, décision
+15 min, préparation 30 min, copie de 60 Go depuis l'autre région sur un lien de 1 Gbit/s
+(100 Mo/s utiles), remise en service des données mesurée à 45 min, vérification 30 min.
+
+<ExerciseBlock title="Calculer" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Durée de la copie de 60 Go à 100 Mo/s, en minutes ?"
+    attendu={10}
+    tolerance={0.1}
+    unite="min"
+    solution="60 000 Mo ÷ 100 Mo/s = 600 s, soit 10 minutes."
+  />
+  <ReponseNumerique
+    client:visible
+    question="RTO estimé, en heures (deux décimales) ?"
+    attendu={2.42}
+    tolerance={0.01}
+    unite="h"
+    indice="Additionnez toutes les étapes, copie comprise."
+    solution="0,25 + 0,25 + 0,5 + 0,17 + 0,75 + 0,5 = 2,42 h, soit 2 h 25 : sous l'objectif de 4 heures."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Pire perte de données, en minutes, avec des journaux archivés au plus toutes les 5 minutes et copiés hors site en 1 minute environ ?"
+    attendu={6}
+    tolerance={0.1}
+    unite="min"
+    indice="Intervalle + durée de la sauvegarde (nulle ici) + délai de copie."
+    solution="5 + 0 + 1 = 6 minutes, sous l'objectif de 15 minutes. Avec un export quotidien de 15 minutes copié hors site en 15 minutes, la perte au pire serait de 24 + 0,25 + 0,25 = 24,5 h."
+  />
+</ExerciseBlock>
+
+Le premier test de niveau 3, en juin, a mesuré **2 h 50** : un secret de l'API de paiement
+manquait dans le coffre, exactement le défaut que décrit la
+[fiche de suivi du chapitre 11](/03-sauvegarde-continuite/11-tests-de-restauration/03-restauration-complete-et-suivi/).
+Corrigé, le test de septembre a mesuré **2 h 15**.
+
+### La réplique
+
+En avril, au moment de la montée de version, une réplique de PostgreSQL est créée dans la
+**zone B**, en réplication **asynchrone**. Pour une boutique, perdre quelques secondes de
+commandes lors d'une panne de zone est acceptable, alors qu'une réplique synchrone unique
+bloquerait toutes les écritures en tombant
+([le piège de la réplique synchrone unique](/06-disponibilite-resilience/21-architectures-haute-disponibilite/03-replication-et-sites/)).
+La bascule est **manuelle**, décidée par un humain selon une fiche réflexe : avec une seule
+administratrice à mi-temps, une bascule automatique mal réglée ferait courir un risque de
+[split-brain](/06-disponibilite-resilience/22-redondance-et-bascule/03-bascule-et-split-brain/)
+plus grand que le gain de quelques minutes. `app2` et un répartiteur de secours passent aussi
+en zone B.
+
+<KeyConcept title="La réplique ne remplace pas la sauvegarde">
+  Elle recopie en quelques secondes un `DELETE` malheureux, une corruption logicielle ou un
+  chiffrement par rançongiciel. Elle protège contre la panne matérielle ou la perte d'une zone ;
+  la sauvegarde protège contre les erreurs et les attaques. Il faut les deux.
+</KeyConcept>

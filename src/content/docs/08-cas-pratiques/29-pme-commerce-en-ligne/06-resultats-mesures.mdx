@@ -1,0 +1,99 @@
+---
+title: Les résultats mesurés
+description: Le bilan de Maison Lainière en décembre 2026, avant et après le plan ; restauration, RPO et RTO, incidents et MTTR, SLI et budget d'erreur, le Black Friday, ce qui n'a pas marché et ce que la PME a choisi de ne pas faire.
+sidebar:
+  order: 6
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import BilanAvantApres from '@/components/interactive/BilanAvantApres';
+
+Le bilan est fait début décembre 2026. Les mesures « avant » sont reconstituées à partir des
+tickets et des journaux du répartiteur de septembre 2025 à janvier 2026 ; les mesures
+« après » couvrent juin à novembre 2026.
+
+| Indicateur | Avant | Après | Méthode |
+|---|---|---|---|
+| Restauration prouvée | Jamais | Chaque semaine (niveau 2), chaque trimestre (niveau 3) | Métriques et fiche de suivi du [chapitre 11](/03-sauvegarde-continuite/11-tests-de-restauration/03-restauration-complete-et-suivi/) |
+| Perte de données au pire (RPO réel) | **Inconnue** si `bdd1` est perdu : l'export est sur le serveur lui-même, et la dernière copie manuelle a un âge quelconque ; 24 h 15 si le serveur survit (erreur humaine) | Environ 6 min (journaux archivés au plus toutes les 5 min) | Calcul (page 2), vérifié par une restauration à un instant donné |
+| RTO mesuré | Inconnu | 2 h 15 (test de septembre) pour un objectif de 4 h | Test de niveau 3 chronométré |
+| Incidents P1-P2 | 5 incidents, 9 h 40 d'interruption cumulée | 4 incidents, 2 h 06 cumulées | Tickets d'incident |
+| MTTR | 116 min | 31,5 min | Durée cumulée ÷ nombre d'incidents, depuis le début de l'impact ([mesurer](/05-gestion-incidents/17-cycle-de-vie-incident/07-mesurer/)) |
+| Pannes découvertes par un client | 4 sur 5 | 0 sur 4 | Champ « source de détection » du ticket |
+| SLI de validation de commande (28 jours au 30 novembre) | Non mesuré | **99,87 %** (58 échecs sur 45 000 requêtes) | Requêtes vers `/commande` non 5xx et servies en moins de 2 s, mesurées au répartiteur |
+| Non-conformités d'accessibilité bloquantes | 9 | 0 (6 non bloquantes restantes, planifiées) | Audit puis contre-audit |
+
+Les 45 000 requêtes comptent toutes celles du tunnel de commande (adresse, livraison,
+récapitulatif, validation), paniers abandonnés compris : chaque commande passée en génère
+plusieurs, et la période inclut le Black Friday.
+
+<ExerciseBlock title="Vérifier le bilan" difficulty={2}>
+  <p>
+    Un bilan se vérifie avant d'être présenté à la direction. Recalculez les indicateurs à
+    partir des données brutes, puis modifiez-les : combien d'échecs faudrait-il pour passer au
+    niveau jaune de la politique de budget d'erreur ?
+  </p>
+  <BilanAvantApres client:visible />
+</ExerciseBlock>
+
+<details>
+  <summary>Réponse</summary>
+
+  Le niveau jaune commence quand il reste 50 % du budget ou moins, soit 112,5 échecs consommés
+  sur 225 : à partir de 113 échecs sur 45 000 requêtes, la politique passe au jaune.
+</details>
+
+<CommonError title="Comparer deux périodes qui ne se ressemblent pas">
+  La période « avant » compte cinq mois, la période « après » six, et l'une contient le Black
+  Friday raté, l'autre le Black Friday réussi. Le MTTR, moyenne par incident, supporte cette
+  différence ; un nombre d'incidents brut, non. Sur quatre ou cinq incidents, une moyenne reste
+  d'ailleurs fragile : on la présente avec la liste des incidents, pas seule.
+</CommonError>
+
+## Le Black Friday 2026
+
+Le vendredi 27 novembre s'est déroulé sans panne : pic mesuré de **41 requêtes dynamiques par
+seconde** entre 20 h et 21 h, 12 % au-dessus de l'estimation de 37, absorbé par les trois
+serveurs ; 95ᵉ centile de la validation de commande à 380 ms. Un incident P2 a eu lieu : le
+prestataire de paiement a répondu lentement pendant 12 minutes ; la page d'état l'a signalé, et
+le retour d'expérience a conduit à afficher un message d'attente explicite sur la page de
+redirection.
+
+<Quiz
+  client:visible
+  question="Avec seulement deux serveurs de 40 req/s, que se serait-il passé si l'un d'eux était tombé à 20 h 30 ?"
+  options={[
+    { text: "Rien : 41 req/s, c'est à peine plus que 40.", correct: false },
+    { text: "Le serveur restant aurait été saturé (102,5 %) : file d'attente, temps de réponse en hausse, puis erreurs sur la validation de commande.", correct: true },
+    { text: "Le serveur de renfort en backup aurait pris le relais sans effet visible.", correct: false },
+  ]}
+  explanation="41 ÷ 40 = 102,5 % : au-delà de 100 %, la file d'attente croît sans limite tant que le pic dure. Le serveur backup n'aurait reçu du trafic qu'une fois les deux autres indisponibles. L'estimation (37) était juste à 12 % près : c'est exactement la marge qu'une capacité calculée « au plus juste » n'a pas."
+/>
+
+## Le budget d'erreur
+
+L'objectif interne est de 99,5 % de validations réussies sur 28 jours glissants. Sur 45 000
+requêtes, le budget est de 0,5 % × 45 000 = **225 échecs** ; 58 ont été consommés, soit
+**25,8 %**. Selon la [politique de budget d'erreur](/06-disponibilite-resilience/24-mesurer-la-disponibilite/04-budget-d-erreur/),
+l'équipe est au niveau **vert**. Ce chiffre est aussi un argument pour la direction : la
+fiabilité obtenue laisse de la marge pour livrer les évolutions du site.
+
+## Ce qui n'a pas marché
+
+- Le premier test de restauration complète a dépassé l'estimation : un secret manquait dans le
+  coffre.
+- L'audit d'accessibilité a montré que deux modules achetés à un éditeur tiers (avis clients,
+  recommandations) ne pouvaient pas être corrigés en interne : leur remplacement est inscrit au
+  plan 2027, et une clause d'accessibilité figure désormais dans tout nouveau contrat de
+  logiciel.
+
+<KeyConcept title="Ce que la PME n'a pas fait, et pourquoi">
+  Pas de base de données en actif-actif, pas de bascule automatique, pas d'astreinte
+  permanente, pas de SIEM. Chacune de ces solutions aurait coûté plus qu'elle n'aurait
+  rapporté, ou ajouté une complexité qu'une équipe d'une personne et demie ne peut pas
+  maîtriser. Un plan d'exploitation se juge à la **réduction du risque obtenue pour les moyens
+  disponibles**, pas au nombre de technologies déployées.
+</KeyConcept>

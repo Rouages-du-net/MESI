@@ -1,0 +1,149 @@
+---
+title: "Questionnaire de révision : fondamentaux et opérations"
+description: Le questionnaire de synthèse du cours, questions 1 à 7 sur les parties I et II du livre (vocabulaire de la maintenance, disponibilité, astreinte, changements, correctifs, CMDB), avec un corrigé expliqué après chaque réponse.
+sidebar:
+  order: 1
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+Ce dernier chapitre sert à vérifier ce qui a été acquis. Il comprend :
+
+- un **questionnaire de révision** de trente questions qui parcourt les huit parties du livre,
+  sur quatre pages (celle-ci, puis
+  [sauvegarde et supervision](/08-cas-pratiques/32-exercices-de-synthese/02-sauvegarde-et-supervision/),
+  [incidents et disponibilité](/08-cas-pratiques/32-exercices-de-synthese/03-incidents-et-disponibilite/),
+  [conformité et cas pratiques](/08-cas-pratiques/32-exercices-de-synthese/04-conformite-et-cas-pratiques/)),
+  avec un bilan à la fin ;
+- un **exercice intégral de mise en situation**, guidé étape par étape : la plateforme de cours
+  en ligne « Savoirs en ligne » ([analyse et architecture](/08-cas-pratiques/32-exercices-de-synthese/05-mise-en-situation-analyse/),
+  puis [supervision, conformité et plan d'action](/08-cas-pratiques/32-exercices-de-synthese/06-mise-en-situation-plan/)) ;
+- une [synthèse finale et des ressources](/08-cas-pratiques/32-exercices-de-synthese/07-synthese-et-ressources/)
+  pour continuer.
+
+<TeacherNote title="Organisation du chapitre (environ 8 h)">
+  <ul>
+    <li>Questionnaire : 1 h en autonomie, puis 30 min de reprise collective des questions les plus
+    manquées (le bilan de la page 4 donne les chapitres à relire).</li>
+    <li>Exercice intégral : une journée de travail dans le livre ; en cours, compter 5 h en binômes
+    ou trinômes (analyse et architecture le matin, supervision, conformité et plan l'après-midi),
+    puis une restitution de 10 min par groupe devant une « direction » jouée par l'enseignant.</li>
+    <li>Synthèse finale : 30 min, à partir de la liste de contrôle de l'exploitant.</li>
+  </ul>
+  Les questions des parties I, II et VII portent sur des chapitres du livre qui ne sont pas encore
+  adaptés dans ce cours : on les cite par leur numéro, sans lien. Les valeurs chiffrées des
+  corrigés sont recalculées par les tests du cours (tests/synthese.test.ts).
+</TeacherNote>
+
+## Mode d'emploi
+
+Pour les questions à choix unique, une seule réponse est correcte. Répondez **avant** de lire le
+corrigé : il s'affiche après votre choix, explique la bonne réponse et dit pourquoi les autres
+sont fausses. Relisez-le même pour les questions réussies, car les mauvaises réponses proposées
+sont souvent des erreurs courantes. Notez les numéros des questions manquées : le
+[bilan](/08-cas-pratiques/32-exercices-de-synthese/04-conformite-et-cas-pratiques/#bilan) en
+tient compte.
+
+<KeyConcept title="Barème indicatif (sur 30)">
+  26 bonnes réponses ou plus : les notions sont acquises. De 20 à 25 : relisez les chapitres des
+  questions manquées. En dessous de 20 : reprenez les synthèses de fin de partie avant de refaire
+  le questionnaire.
+</KeyConcept>
+
+## Partie I : fondamentaux
+
+<ExerciseBlock title="Questions 1 à 4" difficulty={1}>
+  <Quiz
+    client:visible
+    question="Q1. Selon la norme NF EN 13306, la défaillance d'un disque est :"
+    options={[
+      { text: "l'état du disque hors d'usage jusqu'à son remplacement", correct: false },
+      { text: "l'événement par lequel le disque perd l'aptitude à accomplir sa fonction", correct: true },
+      { text: "le remplacement du disque par un disque neuf", correct: false },
+      { text: "la probabilité que le disque tombe en panne dans l'année", correct: false },
+    ]}
+    explanation="La défaillance est un événement ; la panne est l'état qui le suit (réponse A). C'est la même distinction qu'entre le début d'un incident et sa durée. Le remplacement est une action de maintenance, la probabilité de panne relève de la fiabilité. Chapitre 2 du livre."
+  />
+  <Quiz
+    client:visible
+    question="Q2. Modifier une application pour qu'elle fonctionne avec la nouvelle version du système d'exploitation, imposée par la fin de support de l'ancienne, relève, selon l'ISO/IEC/IEEE 14764, de la maintenance :"
+    options={[
+      { text: 'corrective', correct: false },
+      { text: 'perfective', correct: false },
+      { text: 'adaptative', correct: true },
+      { text: 'préventive', correct: false },
+    ]}
+    explanation="Adapter le logiciel à un environnement qui change (système, plateforme, réglementation) est de la maintenance adaptative. La corrective répare un défaut constaté, la perfective améliore le logiciel (performances, ergonomie), la préventive corrige un défaut latent avant qu'il ne se manifeste. Chapitre 2 du livre."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Q3. Un engagement de 99,9 % de disponibilité sur un mois de 30 jours autorise combien de minutes d'indisponibilité ?"
+    attendu={43.2}
+    tolerance={0.1}
+    unite="min"
+    indice="0,1 % de 30 × 24 × 60 minutes."
+    solution="0,1 % × 30 × 24 × 60 = 43,2 min, soit 43 min 12 s. Les erreurs classiques : 4 min 19 s correspond à 99,99 % sur 30 jours, 7 h 12 min à 99 % sur 30 jours, et 8 h 46 min (exactement 8 h 45 min 36 s) à 99,9 % sur une année de 365 jours. Chapitre 4 du livre et chapitre 24 du cours."
+  />
+  <SelectionMultiple
+    client:visible
+    question="Q4. Pour un salarié de droit privé en astreinte, quelles affirmations sont exactes ?"
+    elements={[
+      { text: "L'astreinte sans intervention ne donne droit à aucune contrepartie.", correct: false, pourquoi: "La période d'astreinte elle-même fait l'objet d'une contrepartie, financière ou en repos (article L. 3121-9 du code du travail)." },
+      { text: "Le temps d'intervention est du temps de travail effectif.", correct: true, pourquoi: "C'est le texte même de l'article L. 3121-9 du code du travail." },
+      { text: "La période d'astreinte interrompt toujours le repos quotidien, même sans intervention.", correct: false, pourquoi: "Hors intervention, elle est au contraire prise en compte dans le calcul du repos quotidien et hebdomadaire (article L. 3121-10)." },
+      { text: "Un délai d'intervention de cinq minutes, jour et nuit, est sans risque juridique.", correct: false, pourquoi: "Des contraintes qui empêchent le salarié de vaquer librement à ses occupations exposent à une requalification de l'astreinte en temps de travail effectif." },
+    ]}
+    explanation="Dans le livre, Q4 est une question à choix unique dont la bonne réponse est « le temps d'intervention est du temps de travail effectif ». Chapitres 3 du livre et 17 du cours (page Astreinte)."
+  />
+</ExerciseBlock>
+
+Pour approfondir l'astreinte, voir la page
+[Astreinte](/05-gestion-incidents/17-cycle-de-vie-incident/05-astreinte/) du chapitre 17 ; pour
+le calcul de l'indisponibilité autorisée, le
+[chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/01-que-mesurer/).
+
+## Partie II : opérations de maintenance
+
+<ExerciseBlock title="Questions 5 à 7" difficulty={1}>
+  <Quiz
+    client:visible
+    question="Q5. Un changement standard est :"
+    options={[
+      { text: 'un changement qui passe toujours devant le comité consultatif des changements', correct: false },
+      { text: 'un changement fréquent, à faible risque, suivant une procédure éprouvée, pré-autorisé', correct: true },
+      { text: 'un changement réalisé en urgence pendant un incident', correct: false },
+      { text: 'tout changement réalisé pendant une fenêtre de maintenance', correct: false },
+    ]}
+    explanation="Le changement standard est pré-autorisé parce qu'il est éprouvé : il ne passe pas devant le comité. L'objectif est d'y faire passer le plus de changements possible, pour réserver l'examen aux changements risqués. Le changement en urgence est un changement urgent, pas standard ; la fenêtre de maintenance n'en dit rien. Chapitre 7 du livre."
+  />
+  <Quiz
+    client:visible
+    question="Q6. Deux failles sont publiées le même jour : A, notée 9,8, sur un service interne non exposé ; B, notée 7,5, activement exploitée, sur le serveur web public. Que faire en priorité ?"
+    options={[
+      { text: 'A, car son score CVSS est plus élevé', correct: false },
+      { text: "B, car l'exploitation avérée et l'exposition comptent davantage que le score seul", correct: true },
+      { text: 'les deux à la prochaine fenêtre mensuelle', correct: false },
+      { text: "aucune, tant que l'éditeur n'a pas publié d'exploit", correct: false },
+    ]}
+    explanation="Le score CVSS mesure la sévérité intrinsèque, pas le risque pour vous. L'exploitation avérée (catalogue KEV de l'agence américaine CISA, alertes du CERT-FR), la probabilité d'exploitation (score EPSS) et l'exposition de vos systèmes priment. Attendre un « exploit » publié par l'éditeur n'a pas de sens : les attaquants n'attendent pas. Chapitre 8 du livre."
+  />
+  <Quiz
+    client:visible
+    question="Q7. L'intérêt principal d'une base de gestion des configurations (CMDB) est de :"
+    options={[
+      { text: 'stocker les mots de passe des serveurs', correct: false },
+      { text: "décrire les éléments de configuration et leurs relations, pour évaluer l'impact d'un changement ou d'un incident", correct: true },
+      { text: 'remplacer la supervision', correct: false },
+      { text: 'sauvegarder les fichiers de configuration', correct: false },
+    ]}
+    explanation="La valeur de la CMDB est dans les relations : « qu'est-ce qui dépend de ce que je change ? ». Les secrets vont dans un coffre-fort dédié, les fichiers de configuration dans un dépôt de code et dans les sauvegardes. Chapitre 7 du livre."
+  />
+</ExerciseBlock>
+
+La suite du questionnaire porte sur la
+[sauvegarde et la supervision](/08-cas-pratiques/32-exercices-de-synthese/02-sauvegarde-et-supervision/).

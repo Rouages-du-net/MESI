@@ -55,6 +55,16 @@ const sidebar = [
       chapitre('06-disponibilite-resilience/24-mesurer-la-disponibilite', '24. Mesurer la disponibilité'),
     ],
   },
+  {
+    label: 'VIII. Cas pratiques',
+    items: [
+      { slug: '08-cas-pratiques' },
+      chapitre('08-cas-pratiques/29-pme-commerce-en-ligne', '29. Cas : une PME de commerce en ligne'),
+      chapitre('08-cas-pratiques/30-editeur-saas-sante', '30. Cas : un éditeur SaaS dans la santé'),
+      chapitre('08-cas-pratiques/31-banque-en-ligne', '31. Cas : une banque en ligne'),
+      chapitre('08-cas-pratiques/32-exercices-de-synthese', '32. Exercices de synthèse'),
+    ],
+  },
 ];
 
 export default defineConfig({

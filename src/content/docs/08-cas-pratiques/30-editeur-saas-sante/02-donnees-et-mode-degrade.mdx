@@ -1,0 +1,321 @@
+---
+title: Données hors de l'EEE et mode dégradé
+description: Couper un flux de données de santé hors de l'EEE et organiser la notification, puis concevoir un mode dégradé sur papier, le superviser avec des règles Prometheus testées par promtool, et l'exercer.
+sidebar:
+  order: 2
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+## Les données hors de l'Espace économique européen
+
+Le constat n° 1 est traité en premier, parce qu'il touche à la fois la loi et la certification,
+et qu'il continue de faire des dégâts à chaque erreur applicative. Trois mesures :
+
+1. **Couper le flux.** L'envoi des traces vers l'outil externe est désactivé le jour même, par
+   un changement urgent (chapitre 7 du livre), avec l'accord écrit du directeur technique. On
+   demande au fournisseur la suppression des données reçues.
+2. **Évaluer la violation.** Des données de santé ont été communiquées à un tiers sans base
+   contractuelle adaptée : c'est une divulgation non autorisée, qui peut constituer une
+   **violation de données personnelles** au sens de l'article 4, point 12, du RGPD. En tant que
+   sous-traitant, Soins Connect en informe **ses clients**, responsables du traitement, « dans
+   les meilleurs délais après en avoir pris connaissance » (article 33, paragraphe 2). Ce sont
+   eux qui apprécient le risque et notifient, le cas échéant, la CNIL dans les 72 heures. Pour
+   que chacun puisse décider vite, Soins Connect leur fournit une analyse commune : volume de
+   traces, période, catégories de données, garanties offertes par le fournisseur.
+3. **Remplacer et filtrer.** L'outil est remplacé par une solution auto-hébergée dans la
+   plateforme HDS ([chapitre 15](/04-supervision-journalisation/15-centraliser-journaux-et-traces/01-pourquoi-et-architecture/)),
+   et les traces sont **filtrées** : les identifiants de patients sont remplacés par un
+   identifiant technique avant l'écriture, et les champs de texte libre ne sont jamais copiés
+   dans les messages d'erreur ([chapitre 14](/04-supervision-journalisation/14-journalisation/03-journalisation-structuree/)).
+
+<Diagramme
+  titre="Qui informe qui après la découverte du flux"
+  description="Soins Connect, sous-traitant, coupe le flux et informe dans les meilleurs délais les établissements clients, responsables du traitement. Chaque établissement apprécie le risque, notifie la CNIL dans les 72 heures sauf absence de risque, informe les personnes si le risque est élevé, et inscrit la violation dans son registre."
+  code={`flowchart LR
+    D["Découverte du flux<br/>(lundi 10 h)"] --> C["Soins Connect<br/>coupe le flux"]
+    C --> I["Informe chaque établissement<br/>dans les meilleurs délais"]
+    I --> E["Établissement<br/>(responsable du traitement)<br/>apprécie le risque"]
+    E -->|"risque"| N["Notifie la CNIL<br/>sous 72 h"]
+    E -->|"risque élevé"| P["Informe les personnes"]
+    E --> R["Registre des violations<br/>(dans tous les cas)"]`}
+/>
+
+<Quiz
+  client:visible
+  question="Le flux est découvert un lundi à 10 h. Qui notifie la CNIL ?"
+  options={[
+    { text: "Soins Connect, avant le jeudi 10 h, puisque c'est lui qui a commis l'erreur.", correct: false },
+    { text: "Chaque établissement client, responsable du traitement, dans les 72 heures après en avoir pris connaissance, s'il estime que la violation présente un risque.", correct: true },
+    { text: "Personne : les données n'ont pas été volées, seulement envoyées à un fournisseur.", correct: false },
+  ]}
+  explanation="Le sous-traitant informe le responsable du traitement (art. 33.2) ; le responsable notifie l'autorité (art. 33.1) et documente la violation dans son registre, même s'il ne la notifie pas (art. 33.5). Le délai de 72 heures court pour chaque établissement à partir du moment où il en a connaissance : d'où l'intérêt de l'informer le jour même."
+/>
+
+<CommonError title="Le piège des outils « pour les développeurs »">
+  Suivi d'erreurs, analyse de performance, enregistrement de sessions, outil de tickets,
+  assistant de programmation : chacun peut recevoir des données de production. Un **inventaire
+  des flux sortants** (qui reçoit quoi, où c'est hébergé, sur quel contrat) fait partie de la
+  préparation HDS et du registre des traitements. Le référentiel HDS exige que les données de
+  santé soient stockées exclusivement dans l'EEE, considère un accès à distance depuis un pays
+  tiers comme un transfert, et demande à l'hébergeur d'en informer ses clients.
+</CommonError>
+
+Le filtrage ne fait pas sortir les traces du champ de la certification : remplacer
+l'identifiant d'un patient par un identifiant technique est une **pseudonymisation**, et l'ANS
+rappelle que des données de santé pseudonymisées restent des données de santé à caractère
+personnel. L'outil auto-hébergé reste donc dans le périmètre HDS ; le filtrage limite ce qu'il
+contient.
+
+## Le mode dégradé
+
+C'est la mesure qui protège le plus directement les patients, et la moins technique. Elle relève
+du [plan de continuité](/03-sauvegarde-continuite/12-plans-de-continuite-et-de-reprise/01-vocabulaire-et-demarche/) :
+comment les soignants travaillent-ils quand le logiciel est indisponible ? La réponse a été
+construite **avec** des cadres de santé et des infirmiers de nuit, pas par l'équipe technique
+seule.
+
+- Chaque établissement dispose d'un **poste de secours** (un ordinateur dédié, isolé du reste
+  du réseau de l'établissement) qui reçoit **toutes les heures** une copie chiffrée des plans de
+  soins des 48 heures à venir, au format PDF, et de l'imprimante qui va avec.
+- En cas de panne, l'infirmier de nuit imprime les plans de son unité et note les soins réalisés
+  sur papier ; la saisie différée se fait au retour du service, selon la procédure de reprise.
+- À chaque copie réussie, le poste publie l'horodatage de cette copie. La supervision vérifie
+  qu'aucun poste n'est en retard.
+
+<KeyConcept title="Un mode dégradé périmé est pire que pas de mode dégradé">
+  Un plan de soins imprimé à partir d'une copie de trois jours donne une fausse assurance :
+  traitements arrêtés, nouveaux résidents absents. La fraîcheur des copies se supervise comme un
+  service à part entière, avec sa propre alerte et son propre objectif.
+</KeyConcept>
+
+## Les règles d'alerte
+
+Les règles suivent la méthode du
+[chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/03-regles-d-alerte/) :
+une alerte sur la fraîcheur des copies, une alerte sur l'absence complète de métrique, et une
+alerte sur la consommation du budget d'erreur du plan de soins.
+
+```yaml
+# /etc/prometheus/regles/soins.yml — mode dégradé et objectif de service du plan de soins
+groups:
+  - name: soins-mode-degrade
+    rules:
+      # Chaque poste de secours publie l'horodatage de sa dernière copie réussie
+      # (métrique soins_export_degrade_horodatage, collecteur textfile, chapitre 13).
+      # max_over_time garde la dernière valeur connue pendant 24 h : un poste qui
+      # cesse de publier (éteint, débranché) déclenche aussi l'alerte.
+      - alert: CopieDegradeePerimee
+        expr: time() - max_over_time(soins_export_degrade_horodatage[1d]) > 2 * 3600
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.etablissement }} : copie de secours du plan de soins vieille de plus de 2 h"
+          runbook_url: "https://wiki.exemple.fr/fiches/soins-mode-degrade"
+      - alert: CopieDegradeeAbsente
+        expr: absent(soins_export_degrade_horodatage)
+        for: 30m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Aucun poste de secours ne publie de copie : la collecte elle-même est en panne"
+          runbook_url: "https://wiki.exemple.fr/fiches/soins-mode-degrade"
+  - name: soins-slo
+    rules:
+      - record: job:soins_plan_erreurs:ratio_rate1h
+        expr: |
+          sum(rate(http_requests_total{job="soins",route="/plan-de-soins",code=~"5.."}[1h]))
+            / sum(rate(http_requests_total{job="soins",route="/plan-de-soins"}[1h]))
+      - record: job:soins_plan_erreurs:ratio_rate5m
+        expr: |
+          sum(rate(http_requests_total{job="soins",route="/plan-de-soins",code=~"5.."}[5m]))
+            / sum(rate(http_requests_total{job="soins",route="/plan-de-soins"}[5m]))
+      # SLO 99,9 % sur 28 jours : un taux de consommation de 14,4 épuise
+      # 14,4 h / 672 h ≈ 2,1 % du budget en une heure (chapitre 16)
+      - alert: PlanDeSoinsBudgetConsommationRapide
+        expr: |
+          job:soins_plan_erreurs:ratio_rate1h > (14.4 * 0.001)
+          and
+          job:soins_plan_erreurs:ratio_rate5m > (14.4 * 0.001)
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Plan de soins : plus de 2 % du budget d'erreur consommé en 1 h"
+          runbook_url: "https://wiki.exemple.fr/fiches/soins-erreurs"
+```
+
+Les règles d'enregistrement et l'alerte qui les lit sont dans le **même groupe** : Prometheus
+les évalue dans l'ordre, sans le décalage d'une minute décrit au chapitre 16.
+
+<CommonError title="Une alerte d'absence globale ne voit pas un poste éteint">
+  Avec `time() - soins_export_degrade_horodatage`, un poste de secours qui s'éteint cesse de
+  publier : sa série disparaît, et l'alerte avec elle. `absent()` ne le remarque pas non plus,
+  tant que les 149 autres postes publient. La première version de cette règle avait ce défaut ;
+  `max_over_time(…[1d])` le corrige en gardant la dernière copie connue pendant 24 heures.
+  Au-delà, la série disparaît : un poste éteint depuis plus d'un jour doit aussi apparaître dans
+  le rapport quotidien des postes de secours.
+</CommonError>
+
+### Le fichier de test
+
+Le fichier de test reproduit cinq situations : un EHPAD à jour, un EHPAD dont les copies
+s'arrêtent, un poste qui s'éteint, une heure à 5 % d'erreurs sur le plan de soins, et la
+disparition complète de la métrique.
+
+<details>
+  <summary>Le fichier soins_test.yml</summary>
+
+  ```yaml
+  rule_files:
+    - soins.yml
+  evaluation_interval: 1m
+
+  tests:
+    # 1. Copies : EHPAD A à jour ; EHPAD B n'a plus de copie depuis t = 0 ;
+    #    le poste de l'EHPAD C publie jusqu'à t = 60 min, puis s'éteint.
+    - interval: 1m
+      input_series:
+        - series: 'soins_export_degrade_horodatage{etablissement="ehpad-a"}'
+          values: '0+60x240'
+        - series: 'soins_export_degrade_horodatage{etablissement="ehpad-b"}'
+          values: '0x240'
+        - series: 'soins_export_degrade_horodatage{etablissement="ehpad-c"}'
+          values: '0+60x60'
+      alert_rule_test:
+        - eval_time: 130m          # condition vraie depuis 121 min : encore en attente
+          alertname: CopieDegradeePerimee
+          exp_alerts: []
+        - eval_time: 131m          # 2 h de seuil, dépassé à 121 min, plus 10 min de for
+          alertname: CopieDegradeePerimee
+          exp_alerts:
+            - exp_labels: {severity: critical, etablissement: ehpad-b}
+              exp_annotations:
+                summary: "ehpad-b : copie de secours du plan de soins vieille de plus de 2 h"
+                runbook_url: "https://wiki.exemple.fr/fiches/soins-mode-degrade"
+        - eval_time: 191m          # dernière copie de C à 60 min : seuil dépassé à 181 min
+          alertname: CopieDegradeePerimee
+          exp_alerts:
+            - exp_labels: {severity: critical, etablissement: ehpad-b}
+              exp_annotations:
+                summary: "ehpad-b : copie de secours du plan de soins vieille de plus de 2 h"
+                runbook_url: "https://wiki.exemple.fr/fiches/soins-mode-degrade"
+            - exp_labels: {severity: critical, etablissement: ehpad-c}
+              exp_annotations:
+                summary: "ehpad-c : copie de secours du plan de soins vieille de plus de 2 h"
+                runbook_url: "https://wiki.exemple.fr/fiches/soins-mode-degrade"
+
+    # 2. Plan de soins : 2 h sans erreur, puis 5 % d'erreurs à partir de la 121e minute
+    - interval: 1m
+      input_series:
+        - series: 'soins_export_degrade_horodatage{etablissement="ehpad-a"}'
+          values: '0+60x200'
+        - series: 'http_requests_total{job="soins",route="/plan-de-soins",code="200"}'
+          values: '0+1000x120 120950+950x60'
+        - series: 'http_requests_total{job="soins",route="/plan-de-soins",code="500"}'
+          values: '0x120 50+50x60'
+      alert_rule_test:
+        - eval_time: 139m          # 19 min d'erreurs : seuil franchi à 18 min, alerte en attente
+          alertname: PlanDeSoinsBudgetConsommationRapide
+          exp_alerts: []
+        - eval_time: 140m          # 20 min d'erreurs : déclenchée
+          alertname: PlanDeSoinsBudgetConsommationRapide
+          exp_alerts:
+            - exp_labels: {severity: critical}
+              exp_annotations:
+                summary: "Plan de soins : plus de 2 % du budget d'erreur consommé en 1 h"
+                runbook_url: "https://wiki.exemple.fr/fiches/soins-erreurs"
+
+    # 3. Plus aucun poste ne publie : seule l'alerte d'absence peut le dire
+    - interval: 1m
+      input_series:
+        - series: 'up{job="soins"}'
+          values: '1x60'
+      alert_rule_test:
+        - eval_time: 29m
+          alertname: CopieDegradeeAbsente
+          exp_alerts: []
+        - eval_time: 30m
+          alertname: CopieDegradeeAbsente
+          exp_alerts:
+            - exp_labels: {severity: critical}
+              exp_annotations:
+                summary: "Aucun poste de secours ne publie de copie : la collecte elle-même est en panne"
+                runbook_url: "https://wiki.exemple.fr/fiches/soins-mode-degrade"
+  ```
+</details>
+
+```console
+$ promtool check rules soins.yml
+Checking soins.yml
+  SUCCESS: 5 rules found
+
+$ promtool test rules soins_test.yml
+Unit Testing:  soins_test.yml
+  SUCCESS
+```
+
+Ces sorties sont celles de promtool 2.45 ; le test réussit à chaque exécution (dix essais sur
+dix). Il confirme quatre comportements :
+
+- l'EHPAD A, à jour, ne déclenche rien ;
+- l'EHPAD B déclenche l'alerte **2 h 11** après sa dernière copie, et non 2 h 10 : la condition
+  « plus de 2 heures » est stricte, donc vraie pour la première fois à l'évaluation de 2 h 01,
+  puis les 10 minutes du `for` s'ajoutent. L'EHPAD C, dont le poste s'éteint après la copie de
+  la 60ᵉ minute, est signalé de la même façon, 2 h 11 après cette dernière copie ;
+- avec 5 % d'erreurs, le taux sur une heure dépasse le seuil de 1,44 % (14,4 × 0,1 %) au bout de
+  17,3 minutes (1,44 % × 60 ÷ 5 %) : l'alerte passe en attente à la 18ᵉ minute d'erreurs et se
+  déclenche à la 20ᵉ, après les 2 minutes du `for`. Avec 2 % d'erreurs, il faut 46 minutes
+  (chapitre 16) : plus le taux d'erreur est élevé, plus l'alerte est rapide ;
+- `CopieDegradeeAbsente` couvre le cas où la collecte elle-même a disparu ; sans elle,
+  l'absence de toute métrique ferait taire toutes les alertes (même raisonnement que
+  `TestRestaurationAbsent`, [chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/05-superviser-la-supervision/)).
+
+<ExerciseBlock title="Lire les règles" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Un poste de secours réussit sa dernière copie à 23 h 40, puis son disque tombe en panne. À quelle heure l'alerte CopieDegradeePerimee se déclenche-t-elle ? (Répondez en heures décimales : 1 h 51 = 1,85.)"
+    attendu={1.85}
+    tolerance={0.01}
+    unite="h"
+    indice="Seuil strict de 2 h, évalué chaque minute, puis 10 minutes de for."
+    solution="La condition devient vraie à 1 h 41 (2 h et une minute après 23 h 40), l'alerte passe en attente, puis se déclenche à 1 h 51, soit 1,85 h. Entre 23 h 40 et 1 h 51, si le service tombe, les soignants de cet établissement imprimeront une copie de moins de 2 h 11 : c'est le prix du filtre for."
+  />
+  <SelectionMultiple
+    client:visible
+    question="Lesquelles de ces pannes déclenchent une alerte de ce fichier ?"
+    elements={[
+      { text: "Le poste de secours d'un EHPAD est débranché par l'agent d'entretien", correct: true, pourquoi: "Sa série disparaît, mais max_over_time garde sa dernière copie pendant 24 h : CopieDegradeePerimee se déclenche 2 h 11 après cette copie." },
+      { text: "Le service d'export de Soins Connect tombe : plus aucun poste ne reçoit de copie, mais tous continuent de publier leur dernier horodatage", correct: true, pourquoi: "Tous les horodatages vieillissent : 150 alertes CopieDegradeePerimee, à regrouper dans Alertmanager (chapitre 16)." },
+      { text: "Le serveur Prometheus qui collecte les postes de secours s'arrête", correct: false, pourquoi: "Un Prometheus arrêté n'évalue plus aucune règle : seule l'alerte « homme mort » (Watchdog) du chapitre 16 le révèle." },
+      { text: "Les postes impriment des PDF illisibles depuis une mise à jour", correct: false, pourquoi: "La copie est réussie et l'horodatage à jour : seul l'exercice du mode dégradé, ou un contrôle du contenu, le révèle." },
+    ]}
+    explanation="Une règle d'alerte ne voit que ce qu'on mesure. La fraîcheur des copies se surveille ; leur lisibilité se vérifie par l'exercice."
+  />
+</ExerciseBlock>
+
+## Le mode dégradé s'exerce
+
+Une fois par trimestre, dans un établissement volontaire, l'équipe de nuit simule une panne
+pendant une heure : impression des plans, soins notés sur papier, saisie différée le matin. Les
+deux premiers exercices ont révélé une imprimante sans papier et un poste de secours dont
+personne ne connaissait le mot de passe. Un plan qui n'a jamais été exercé échoue le jour de la
+vraie panne ([chapitre 12](/03-sauvegarde-continuite/12-plans-de-continuite-et-de-reprise/04-exercer-les-plans/)).
+
+<Quiz
+  client:visible
+  question="Un ingénieur propose de remplacer le mode dégradé par une troisième région en actif-actif, « pour ne jamais tomber ». Quel est l'argument décisif contre ?"
+  options={[
+    { text: "Une troisième région coûte trop cher.", correct: false },
+    { text: "Les pannes les plus fréquentes (déploiement défectueux, migration ratée, rançongiciel, panne du réseau de l'EHPAD) touchent toutes les régions ou empêchent l'établissement de les joindre ; seul le mode dégradé couvre toutes les causes.", correct: true },
+    { text: "La réplication entre régions est impossible pour une base PostgreSQL.", correct: false },
+  ]}
+  explanation="Une région de plus réduit le risque de panne d'infrastructure, pas les autres. L'actif-actif sur des plans de soins pose en outre la question de la cohérence des écritures (chapitre 21 : un plan de soins ne peut pas diverger entre deux régions). Les deux ne s'opposent pas, mais le mode dégradé vient en premier, pour un coût bien plus faible."
+/>

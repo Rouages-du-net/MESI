@@ -1,0 +1,128 @@
+---
+title: "Questionnaire : sauvegarde et supervision"
+description: Questions 8 à 15 du questionnaire de synthèse, sur les parties III et IV (règle 3-2-1-1-0, perte de données au pire, réplication, split-brain, centiles, durée de conservation des journaux, métriques de fraîcheur, méthode RED).
+sidebar:
+  order: 2
+---
+
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+## Partie III : sauvegarde et continuité
+
+<ExerciseBlock title="Questions 8 à 11" difficulty={2}>
+  <Quiz
+    client:visible
+    question="Q8. Dans la règle 3-2-1-1-0, les deux derniers chiffres signifient :"
+    options={[
+      { text: 'une copie dans le nuage et zéro copie sur bande', correct: false },
+      { text: 'une copie hors ligne ou immuable, et zéro erreur aux vérifications', correct: true },
+      { text: 'une sauvegarde par jour et zéro perte de données', correct: false },
+      { text: "un site de secours et zéro interruption", correct: false },
+    ]}
+    explanation="Le premier « 1 » ajouté à la règle 3-2-1 est une copie que l'attaquant ne peut ni modifier ni supprimer (hors ligne ou immuable) ; le « 0 » exige des vérifications et des restaurations d'essai sans erreur. Ce sont des repères de bonne pratique, pas une norme. Chapitre 9."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Q9. Une base est exportée chaque nuit ; l'export dure 2 heures et sa copie hors site est faite une heure après la fin. En cas de perte du site, quelle est la perte de données maximale, en heures ?"
+    attendu={27}
+    tolerance={0}
+    unite="h"
+    indice="Le pire moment est juste avant que la copie hors site de l'export suivant soit terminée."
+    solution="L'export de la nuit N capture l'état de la base à son début. Il n'est à l'abri d'une perte du site qu'une fois copié hors site, 2 h + 1 h plus tard. Si le site est perdu juste avant que la copie de la nuit N + 1 soit faite, la dernière copie disponible est celle de la nuit N : 24 + 2 + 1 = 27 heures de données perdues. Répondre 24 h, c'est oublier que la sauvegarde ne protège qu'une fois arrivée hors site."
+  />
+  <SelectionMultiple
+    client:visible
+    question="Q10. Une réplique synchrone d'une base dans un second centre de données protège :"
+    elements={[
+      { text: "contre la suppression accidentelle d'une table", correct: false, pourquoi: "La réplication recopie fidèlement la suppression, en quelques millisecondes." },
+      { text: 'contre le chiffrement des données par un rançongiciel', correct: false, pourquoi: 'Les écritures chiffrées sont répliquées comme les autres.' },
+      { text: 'contre la perte du centre de données principal, sans perte des transactions confirmées', correct: true, pourquoi: "C'est précisément son rôle : une transaction n'est confirmée qu'une fois écrite sur la réplique." },
+      { text: 'contre tout, ce qui rend les sauvegardes inutiles', correct: false, pourquoi: "Les sauvegardes restent indispensables contre les erreurs, les attaques et les corruptions logiques." },
+    ]}
+    explanation="Dans le livre, Q10 est à choix unique (réponse : la perte du site). La réplication protège contre la panne matérielle ou la perte d'un site, pas contre ce qui se réplique. Chapitres 9, 10 et 21."
+  />
+  <Quiz
+    client:visible
+    question="Q11. Lors de la bascule vers un site de secours, pourquoi isoler l'ancien serveur principal avant de promouvoir la réplique ?"
+    options={[
+      { text: "pour économiser de l'énergie", correct: false },
+      { text: 'pour éviter que deux serveurs acceptent des écritures en même temps (split-brain)', correct: true },
+      { text: "parce que la promotion est impossible tant que l'ancien serveur répond", correct: false },
+      { text: 'pour accélérer la copie des données', correct: false },
+    ]}
+    explanation="Si l'ancien principal redémarre et accepte des écritures pendant que la réplique est promue, les deux bases divergent, et réconcilier deux historiques d'écritures est long et parfois impossible. La promotion elle-même est techniquement possible même si l'ancien serveur répond : c'est bien le danger. Chapitres 12 et 22."
+  />
+</ExerciseBlock>
+
+Pour revoir ces notions : la [règle 3-2-1-1-0](/03-sauvegarde-continuite/09-strategies-de-sauvegarde/03-regle-3-2-1-et-rancongiciels/),
+[ce que l'on tient vraiment en RPO et RTO](/03-sauvegarde-continuite/10-objectifs-de-reprise/02-ce-que-l-on-tient-vraiment/),
+[la bascule et le split-brain](/06-disponibilite-resilience/22-redondance-et-bascule/03-bascule-et-split-brain/).
+
+## Partie IV : supervision et journaux
+
+<ExerciseBlock title="Questions 12 à 15" difficulty={2}>
+  <Quiz
+    client:visible
+    contexte={`95 requêtes à 120 ms
+ 5 requêtes à 3 000 ms`}
+    question="Q12. Sur 100 requêtes, 95 prennent 120 ms et 5 prennent 3 000 ms. Quelle mesure décrit le mieux l'expérience des utilisateurs mécontents ?"
+    options={[
+      { text: 'la moyenne, 264 ms', correct: false },
+      { text: 'la médiane, 120 ms', correct: false },
+      { text: 'le 99ᵉ centile, 3 000 ms', correct: true },
+      { text: 'le minimum, 120 ms', correct: false },
+    ]}
+    explanation="La moyenne, (95 × 120 + 5 × 3 000) ÷ 100 = 264 ms, ne décrit aucune requête réelle ; la médiane et le minimum ignorent les requêtes lentes. Le 99ᵉ centile vaut 3 000 ms : il révèle la queue lente. Attention, le 95ᵉ centile ne l'aurait pas montrée : avec la méthode du rang le plus proche, la 95ᵉ valeur triée vaut encore 120 ms. Un centile ne voit une population lente que si elle dépasse la part qu'il laisse de côté (ici 5 % de lentes : visible à partir du 96ᵉ centile). Chapitres 13 et 24."
+  />
+  <Quiz
+    client:visible
+    question="Q13. Pour fixer la durée de conservation des journaux qui tracent les accès à un traitement de données personnelles, la référence en France, pour une entreprise qui n'est ni hébergeur ni fournisseur d'accès, est :"
+    options={[
+      { text: 'un an, imposé à toute entreprise par la LCEN', correct: false },
+      { text: 'dix ans, imposés par le code de commerce', correct: false },
+      { text: "la recommandation de la CNIL : six mois à un an dans le cas général, davantage seulement si c'est justifié", correct: true },
+      { text: 'aucune limite, puisque les journaux servent à la sécurité', correct: false },
+    ]}
+    explanation="La CNIL recommande une durée comprise entre six mois et un an (délibération n° 2021-122 du 14 octobre 2021), une durée plus longue devant être justifiée. L'obligation d'un an prévue par la LCEN et ses décrets d'application vise les fournisseurs d'accès et les hébergeurs de contenus de tiers ; les dix ans du code de commerce visent les pièces comptables, pas les journaux. « Aucune limite » contredit le principe de limitation de la conservation du RGPD. Chapitre 14."
+  />
+  <Quiz
+    client:visible
+    contexte={`sauvegarde_succes 1
+sauvegarde_derniere_execution_timestamp_secondes 1.7712e+09`}
+    question="Q14. Pourquoi publier, en plus de sauvegarde_succes, une métrique qui contient l'horodatage de la dernière exécution ?"
+    options={[
+      { text: 'pour connaître la durée de la sauvegarde', correct: false },
+      { text: "pour détecter qu'aucune sauvegarde n'a plus lieu du tout, cas où la métrique de succès garde sa dernière valeur", correct: true },
+      { text: "parce que Prometheus l'exige", correct: false },
+      { text: 'pour calculer le RTO', correct: false },
+    ]}
+    explanation="Un script qui ne tourne plus ne publie pas d'échec : il laisse en place son dernier succès. Seul l'âge de la dernière exécution (time() − horodatage) révèle l'arrêt. Chapitres 11, 13 et 16."
+  />
+  <Quiz
+    client:visible
+    question="Q15. La méthode RED (débit, erreurs, durée) s'applique d'abord :"
+    options={[
+      { text: 'aux ressources matérielles (processeur, disque)', correct: false },
+      { text: 'aux services qui traitent des requêtes', correct: true },
+      { text: 'aux journaux', correct: false },
+      { text: 'aux sauvegardes', correct: false },
+    ]}
+    explanation="RED (Rate, Errors, Duration) pour les services ; USE (utilisation, saturation, erreurs) pour les ressources. Chapitre 13."
+  />
+</ExerciseBlock>
+
+<CommonError title="Lire « le p95 est bon » comme « tout va bien »">
+  Avec 5 % de requêtes très lentes, le 95ᵉ centile au rang le plus proche peut encore afficher la
+  valeur des requêtes rapides. Choisissez le centile en fonction de la part d'utilisateurs que
+  vous acceptez de ne pas voir, et regardez la distribution
+  ([lire une mesure](/04-supervision-journalisation/13-superviser/02-lire-une-mesure/)).
+</CommonError>
+
+Pour revoir ces notions : [conserver et protéger les journaux](/04-supervision-journalisation/14-journalisation/05-cadre-et-protection/),
+[superviser la supervision](/04-supervision-journalisation/16-analyser-alerter-detecter/05-superviser-la-supervision/).
+
+La suite porte sur les [incidents et la disponibilité](/08-cas-pratiques/32-exercices-de-synthese/03-incidents-et-disponibilite/).

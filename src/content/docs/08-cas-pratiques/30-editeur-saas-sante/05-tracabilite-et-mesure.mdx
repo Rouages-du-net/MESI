@@ -1,0 +1,123 @@
+---
+title: Traçabilité et mesure du service
+description: Des journaux d'accès aux dossiers qui font preuve, des règles de détection simples, puis des SLI et des SLO qui donnent enfin un contenu au SLA de 99,9 %.
+sidebar:
+  order: 5
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import CalculateurIndisponibilite from '@/components/interactive/CalculateurIndisponibilite';
+
+## « Qui a consulté le dossier de ce résident ? »
+
+Dans un logiciel de soins, la question la plus fréquente d'un établissement n'est pas « le
+service a-t-il fonctionné ? » mais « **qui a consulté le dossier de ce résident ?** » : un
+résident connu, un litige familial, un salarié curieux. La traçabilité des accès est donc une
+fonction du produit, et l'exploitation doit en garantir la **valeur de preuve** (chapitre 28 du
+livre). Le constat n° 6 montrait l'inverse : des journaux stockés dans la base de l'application,
+modifiables par un administrateur, et que personne ne lisait.
+
+- Chaque consultation, création ou modification d'un dossier produit un **événement structuré**
+  (qui, quand, quel dossier, quelle action, depuis quel poste), émis par l'application **et
+  non** reconstitué à partir des journaux du serveur web
+  ([chapitre 14](/04-supervision-journalisation/14-journalisation/03-journalisation-structuree/)).
+- Les événements partent **en temps réel** vers le collecteur central
+  ([chapitre 15](/04-supervision-journalisation/15-centraliser-journaux-et-traces/01-pourquoi-et-architecture/)),
+  administré par le RSSI ; les administrateurs de production n'y ont qu'un accès en lecture.
+  L'archive est chaînée et stockée en mode immuable.
+- La **durée de conservation** est fixée **avec les clients**, responsables du traitement. La
+  recommandation de la CNIL sur la journalisation sert de référence (six mois à un an dans le
+  cas général, [chapitre 14](/04-supervision-journalisation/14-journalisation/05-cadre-et-protection/)),
+  et le contrat la précise. Elle n'a aucun rapport avec la durée de conservation du dossier
+  médical lui-même.
+- Les accès des **administrateurs** de Soins Connect aux données de production passent par un
+  bastion, sont nominatifs, tracés eux aussi, et rattachés à un ticket qui en donne le motif. Le
+  référentiel HDS inclut la collecte et la conservation des traces des accès et de leurs motifs
+  dans l'activité 5, et demande que les audits internes portent sur ces traces.
+- Un **rapport mensuel** est mis à la disposition de chaque établissement, et des règles de
+  détection simples signalent les anomalies : un compte qui consulte plus de 200 dossiers en une
+  journée, un accès de nuit à un dossier d'une autre unité que la sienne
+  ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/06-detecter/)).
+
+<SelectionMultiple
+  client:visible
+  question="Lesquelles de ces mesures renforcent la valeur de preuve des journaux d'accès ?"
+  elements={[
+    { text: "Envoyer les événements en temps réel vers un collecteur que les administrateurs de production ne peuvent pas modifier", correct: true, pourquoi: "Celui qui pourrait avoir à se justifier ne peut plus effacer ses traces." },
+    { text: "Chaîner l'archive et la stocker en mode immuable", correct: true, pourquoi: "Toute modification ou suppression devient détectable, ou impossible avant la fin de la rétention." },
+    { text: "Garder les journaux dix ans, au cas où", correct: false, pourquoi: "Une durée sans justification est contraire au principe de limitation de la conservation du RGPD, et n'ajoute rien à la preuve." },
+    { text: "Reconstituer les consultations à partir des journaux du serveur web", correct: false, pourquoi: "Le serveur web voit des URL, pas toujours le dossier ni l'utilisateur réel ; l'événement doit venir de l'application." },
+    { text: "Synchroniser l'heure de tous les serveurs", correct: true, pourquoi: "Une chronologie dont les horodatages divergent se conteste (chapitre 14)." },
+  ]}
+/>
+
+<Quiz
+  client:visible
+  question="Un compte d'infirmière de nuit consulte 260 dossiers entre 23 h et 5 h. Que faire ?"
+  options={[
+    { text: "Bloquer le compte immédiatement : c'est forcément un vol de données.", correct: false },
+    { text: "Rien : les soignants de nuit ont accès à tous les dossiers de leur unité.", correct: false },
+    { text: "Traiter l'alerte comme un incident de sécurité possible : vérifier avec le cadre de santé de l'établissement (remplacement sur plusieurs unités ? compte partagé ? compte compromis ?), et conserver les traces.", correct: true },
+  ]}
+  explanation="Une règle de détection signale une anomalie, pas une faute. L'établissement, responsable du traitement, connaît l'organisation des soins ; l'éditeur apporte les traces. Un compte partagé, fréquent la nuit, est en soi un constat à corriger."
+/>
+
+## Mesurer le service
+
+Le SLA de 99,9 % par mois existait sans mesure (constat n° 7). Les objectifs internes sont
+redéfinis selon le [chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/03-sli-slo-sla/) :
+
+| SLI | SLO (28 jours glissants) | Point de mesure |
+|---|---|---|
+| Part des consultations du plan de soins réussies (non 5xx) et servies en moins d'une seconde | 99,9 % | Répartiteur de charge |
+| Part des enregistrements de soins réussis | 99,9 % | Répartiteur de charge |
+| Fraîcheur du mode dégradé : part des postes de secours à jour (copie de moins de 2 h) | 99 % | Supervision (règle de la page 2) |
+| Latence au 95ᵉ centile du plan de soins à 7 h et à 19 h | moins de 800 ms | Répartiteur de charge |
+
+Le SLA contractuel reste de 99,9 % **par mois civil**, mesuré en temps sur la fonction « plan de
+soins », maintenance annoncée exclue. Le chapitre 24 rappelle que SLO et SLA égaux ne laissent
+aucune marge ; Soins Connect a choisi de ne pas renégocier le SLA, mais de piloter avec un
+[budget d'erreur](/06-disponibilite-resilience/24-mesurer-la-disponibilite/04-budget-d-erreur/),
+une politique de gel stricte et l'alerte au taux de consommation de la page 2.
+
+<CommonError title="Une alerte qui ne mesure qu'une moitié du SLI">
+  Le premier SLI compte comme échec une consultation en erreur **ou** trop lente. L'alerte
+  `PlanDeSoinsBudgetConsommationRapide` ne regarde que les codes 5xx : une lenteur généralisée à
+  7 h consommerait le budget sans la déclencher. Il faut soit une règle d'enregistrement qui
+  compte aussi les réponses de plus d'une seconde (à partir de l'histogramme des durées), soit
+  une seconde alerte sur la latence.
+</CommonError>
+
+<CalculateurIndisponibilite client:visible initial="99,9" />
+
+<ExerciseBlock title="Ce que valait le SLA en mars 2025" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Mars compte 31 jours. Combien de minutes d'indisponibilité le SLA de 99,9 % autorise-t-il ce mois-là (une décimale) ?"
+    attendu={44.6}
+    tolerance={0.05}
+    unite="min"
+    indice="0,1 % de 31 × 24 × 60 minutes."
+    solution="31 × 1 440 = 44 640 minutes ; 0,1 % de 44 640 = 44,6 minutes. Sur un mois de 30 jours, ce serait 43,2 minutes ; sur 28 jours, 40,3 minutes."
+  />
+  <ReponseNumerique
+    client:visible
+    question="La panne nocturne de mars 2025 a duré 2 h 10. Quelle a été la disponibilité du mois, en % (deux décimales) ?"
+    attendu={99.71}
+    tolerance={0.005}
+    unite="%"
+    solution="1 − 130 ÷ 44 640 = 0,99709, soit 99,71 %. Le SLA n'était pas tenu, et personne ne le savait : aucun indicateur ne le mesurait."
+  />
+</ExerciseBlock>
+
+<KeyConcept title="Le budget d'erreur relie l'exploitation et le développement">
+  Avec un SLO égal au SLA, le budget d'erreur est la seule marge. La politique de gel
+  (chapitre 24) dit à l'avance ce qui se passe quand il fond : plus de déploiements non critiques,
+  priorité à la fiabilité. C'est elle qui rend la règle d'alerte utile, en dehors des nuits où
+  elle réveille l'astreinte.
+</KeyConcept>
