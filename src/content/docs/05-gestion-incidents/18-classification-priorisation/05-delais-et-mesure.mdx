@@ -1,0 +1,230 @@
+---
+title: Délais par priorité et ce que l'on mesure vraiment
+description: Délais de prise en charge et de rétablissement, heures ouvrées, jours fériés, pauses, incidents encore ouverts ; pourquoi un taux de respect ne suffit pas.
+sidebar:
+  order: 5
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import CalculateurDelais from '@/components/interactive/CalculateurDelais';
+
+## Des délais cibles par priorité
+
+Chaque priorité s'accompagne de délais cibles. Voici un exemple, à adapter au contrat et aux
+moyens de l'équipe :
+
+| Priorité | Prise en charge | Rétablissement | Décompte | Points de situation |
+|---|---|---|---|---|
+| **P1** | 15 min | 4 h | 24 h/24, 7 j/7 (astreinte) | Toutes les 30 min |
+| **P2** | 1 h | 24 h | 24 h/24, 7 j/7 | Toutes les heures |
+| **P3** | 4 h ouvrées | 3 jours ouvrés (27 h ouvrées) | Heures ouvrées (lundi-vendredi, 9 h-18 h) | À chaque étape |
+| **P4** | 1 jour ouvré (9 h ouvrées) | 5 jours ouvrés (45 h ouvrées) | Heures ouvrées | À la résolution |
+
+Ces chiffres sont des **exemples**, et doivent rester cohérents avec les objectifs de
+disponibilité. Un objectif de 99,9 % sur un mois de 30 jours laisse un budget d'environ
+43 minutes d'indisponibilité
+([chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/04-budget-d-erreur/)) ;
+un seul P1 qui consomme ses 4 heures de délai représente plus de cinq fois ce budget (240 / 43,2
+≈ 5,6). Le délai de rétablissement fixe un **plafond contractuel**, pas un objectif interne.
+
+## Ce que chaque délai doit mesurer vraiment
+
+- **La prise en charge**, c'est le moment où une **personne compétente commence à traiter**
+  l'incident. Ce n'est pas l'accusé de réception automatique envoyé par l'outil : un délai
+  respecté à 100 % grâce à un courriel automatique ne mesure rien.
+- **Le rétablissement**, c'est le moment où le **service fonctionne à nouveau pour les
+  utilisateurs**, éventuellement grâce à un contournement. Ce n'est ni la clôture du ticket (qui
+  attend la confirmation de l'utilisateur), ni la correction définitive (qui relève du
+  problème).
+- **Le point de départ** est à choisir et à écrire. Pour un engagement contractuel, on suit le
+  contrat, qui part souvent de l'ouverture du ticket. Pour piloter, on part du **début de
+  l'impact**, comme le MTTR
+  ([chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/01-vocabulaire/)), sinon on
+  ignore le temps de détection.
+- **Les pauses** (attente d'une réponse de l'utilisateur, d'une pièce, d'une intervention du
+  client) peuvent être retirées du décompte si le contrat le prévoit. Elles doivent être
+  horodatées et justifiées, sinon elles deviennent un moyen de maquiller les dépassements.
+- **Les heures ouvrées** changent tout : un P3 ouvert le **vendredi à 16 h** avec un délai de
+  4 heures ouvrées doit être pris en charge le **lundi à 11 h** (2 h le vendredi, 2 h le lundi),
+  pas le vendredi à 20 h. Et si le lundi est férié, le mardi à 11 h : les jours fériés font
+  partie de la définition des heures ouvrées.
+
+<CommonError title="Ne suivre que les incidents résolus">
+  Un tableau de bord qui calcule les délais à la clôture ne voit un dépassement qu'une fois
+  l'incident terminé. Un P2 ouvert depuis 25 heures a **déjà** dépassé son délai de 24 heures :
+  il doit apparaître maintenant, pendant qu'on peut encore agir.
+</CommonError>
+
+Le calculateur applique ces règles. Les scénarios reprennent les incidents du script ci-dessous ;
+le dernier montre l'effet d'un jour férié (l'Ascension tombe le jeudi 14 mai 2026). Essayez de
+vider le champ des jours fériés, de changer la priorité, ou de déplacer une pause.
+
+<CalculateurDelais client:visible />
+
+## Le script de suivi des délais
+
+Un suivi naïf soustrait l'heure d'ouverture de l'heure de résolution et compare au délai cible.
+Il passe à côté de cinq points : le point de départ (impact ou ticket), les heures ouvrées, les
+jours fériés, les pauses, et les incidents encore ouverts. La version suivante les prend en
+compte. Les pauses sont **ramenées à la durée de l'incident et fusionnées** : sans cette
+précaution, une pause saisie après le rétablissement *allongerait* la durée en décompte
+24 h/24, et deux pauses qui se chevauchent compteraient double.
+
+<details>
+  <summary>Le script delais.py</summary>
+
+  ```python
+  # delais.py : suivi des délais par priorité
+  from datetime import date, datetime, timedelta
+
+  OUVERTURE, FERMETURE = 9, 18          # heures ouvrées : du lundi au vendredi, 9 h - 18 h
+  FERIES = {date(2026, 5, 14), date(2026, 5, 25)}   # à compléter : jours fériés de l'année
+
+  # (prise en charge, rétablissement, mode de décompte) : exemple à adapter
+  OBJECTIFS = {
+      "P1": (timedelta(minutes=15), timedelta(hours=4),  "24/7"),
+      "P2": (timedelta(hours=1),    timedelta(hours=24), "24/7"),
+      "P3": (timedelta(hours=4),    timedelta(hours=27), "ouvré"),   # 3 jours ouvrés de 9 h
+      "P4": (timedelta(hours=9),    timedelta(hours=45), "ouvré"),   # 1 et 5 jours ouvrés
+  }
+
+  def duree_ouvree(debut, fin):
+      """Temps compris dans les plages ouvrées entre debut et fin (0 si fin <= debut)."""
+      total, jour = timedelta(0), debut.replace(hour=0, minute=0, second=0, microsecond=0)
+      while jour < fin:
+          if jour.weekday() < 5 and jour.date() not in FERIES:
+              plage_debut = max(debut, jour.replace(hour=OUVERTURE))
+              plage_fin = min(fin, jour.replace(hour=FERMETURE))
+              if plage_fin > plage_debut:
+                  total += plage_fin - plage_debut
+          jour += timedelta(days=1)
+      return total
+
+  def mesure(debut, fin, mode):
+      if fin <= debut:
+          return timedelta(0)
+      return fin - debut if mode == "24/7" else duree_ouvree(debut, fin)
+
+  def pauses_utiles(pauses, debut, fin):
+      """Pauses ramenées à [debut, fin], vides retirées, chevauchements fusionnés."""
+      coupees = sorted((max(a, debut), min(b, fin)) for a, b in pauses if min(b, fin) > max(a, debut))
+      fusion = []
+      for a, b in coupees:
+          if fusion and a <= fusion[-1][1]:
+              fusion[-1] = (fusion[-1][0], max(fusion[-1][1], b))
+          else:
+              fusion.append((a, b))
+      return fusion
+
+  def duree(debut, fin, mode, pauses=()):
+      d = mesure(debut, fin, mode)
+      for p_debut, p_fin in pauses_utiles(pauses, debut, fin):   # attente du demandeur
+          d -= mesure(p_debut, p_fin, mode)
+      return d
+
+  def hm(t):
+      minutes = int(t.total_seconds() // 60)
+      return f"{minutes // 60} h {minutes % 60:02d}"
+
+  def verifier(inc, maintenant):
+      obj_pec, obj_ret, mode = OBJECTIFS[inc["priorite"]]
+      # Prise en charge : depuis l'ouverture (on ne peut pas réagir avant d'être alerté).
+      pec = duree(inc["ouverture"], inc.get("prise_en_charge") or maintenant, mode)
+      # Rétablissement : depuis le début de l'impact s'il est connu (vision utilisateur).
+      depart = inc.get("debut_impact") or inc["ouverture"]
+      ret = duree(depart, inc.get("retabli") or maintenant, mode, inc.get("pauses", ()))
+      return {
+          "prise en charge": (pec, "ok" if pec <= obj_pec else "DÉPASSÉ",
+                              "" if inc.get("prise_en_charge") else "(en cours)"),
+          "rétablissement": (ret, "ok" if ret <= obj_ret else "DÉPASSÉ",
+                             "" if inc.get("retabli") else "(en cours)"),
+      }
+
+  if __name__ == "__main__":
+      d = datetime
+      incidents = {
+          "INC-201 (P1)": {"priorite": "P1", "debut_impact": d(2026, 2, 16, 10, 12),
+                           "ouverture": d(2026, 2, 16, 10, 30),
+                           "prise_en_charge": d(2026, 2, 16, 10, 40),
+                           "retabli": d(2026, 2, 16, 12, 15)},
+          "INC-202 (P3)": {"priorite": "P3", "ouverture": d(2026, 2, 13, 16, 0),   # vendredi
+                           "prise_en_charge": d(2026, 2, 16, 9, 30),                # lundi
+                           "retabli": d(2026, 2, 18, 11, 0),                        # mercredi
+                           "pauses": [(d(2026, 2, 16, 14, 0), d(2026, 2, 17, 10, 0))]},
+          "INC-203 (P2)": {"priorite": "P2", "ouverture": d(2026, 2, 17, 8, 0),
+                           "prise_en_charge": d(2026, 2, 17, 8, 20)},
+      }
+      maintenant = d(2026, 2, 18, 9, 0)
+      for nom, inc in incidents.items():
+          for etape, (t, etat, note) in verifier(inc, maintenant).items():
+              print(f"{nom}  {etape:15} {hm(t):>8}  {etat} {note}".rstrip())
+  ```
+</details>
+
+```console
+$ python3 delais.py
+INC-201 (P1)  prise en charge   0 h 10  ok
+INC-201 (P1)  rétablissement    2 h 03  ok
+INC-202 (P3)  prise en charge   2 h 30  ok
+INC-202 (P3)  rétablissement   17 h 00  ok
+INC-203 (P2)  prise en charge   0 h 20  ok
+INC-203 (P2)  rétablissement   25 h 00  DÉPASSÉ (en cours)
+```
+
+Vérification à la main :
+
+- **INC-201** : rétablissement de 10:12 (début de l'impact) à 12:15, soit 2 h 03. Mesuré depuis
+  l'ouverture du ticket (10:30), on aurait trouvé 1 h 45 : 18 minutes de panne disparaissaient.
+- **INC-202**, ouvert le vendredi 13 février à 16 h. Prise en charge : 2 h le vendredi
+  (16 h-18 h) et 30 min le lundi, soit 2 h 30 ouvrées, alors que 65 h 30 calendaires se sont
+  écoulées. Rétablissement : 2 h le vendredi, 9 h le lundi, 9 h le mardi et 2 h le mercredi,
+  soit 22 h ouvrées, moins 5 h de pause (4 h le lundi après-midi et 1 h le mardi matin), soit
+  17 h.
+- **INC-203** : toujours ouvert le mercredi 18 à 9 h, 25 heures après son ouverture. Il a
+  dépassé son délai de 24 h ; un suivi qui n'examine que les incidents résolus ne le verrait
+  qu'à sa résolution.
+
+Le script ne traite pas les fuseaux horaires : pour une équipe répartie, on stocke les
+horodatages en UTC et on définit les heures ouvrées dans le fuseau du contrat.
+
+<ExerciseBlock title="Calculer une échéance" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Un P3 est ouvert le jeudi 19 février 2026 à 16 h 30. Son délai de rétablissement est de 3 jours ouvrés (27 h ouvrées, lundi-vendredi, 9 h-18 h, aucun jour férié). À quelle heure, le mardi 24 février, tombe l'échéance ? Répondez en heures décimales (16,5 pour 16 h 30)."
+    attendu={16.5}
+    tolerance={0.01}
+    unite="h"
+    indice="Comptez les heures ouvrées du jeudi soir, du vendredi et du lundi, puis ce qu'il reste à décompter le mardi à partir de 9 h."
+    solution="Jeudi 16 h 30-18 h : 1 h 30. Vendredi : 9 h (total 10 h 30). Lundi : 9 h (total 19 h 30). Il reste 7 h 30 le mardi à partir de 9 h : échéance le mardi à 16 h 30. En calendaire, 27 h auraient mené au vendredi à 19 h 30."
+  />
+</ExerciseBlock>
+
+## Le taux de respect ne suffit pas
+
+« 96 % des P1 dans les délais » dit que 4 % ne l'ont pas été, pas **de combien**. Deux équipes
+traitent chacune 25 P1 dans le mois ; 24 sont rétablis entre 1 h et 2 h 55, avec une médiane de
+2 h. Le 25<sup>e</sup> est rétabli en 4 h 05 dans la première équipe, en 3 jours dans la seconde.
+Les deux affichent 96 % et la même médiane ; seul le **pire cas** les distingue.
+
+<KeyConcept title="Taux, distribution et analyse de chaque dépassement">
+  On complète toujours le taux de respect par la **distribution des durées** (médiane, pire cas)
+  et par l'**analyse individuelle de chaque dépassement**. Plus généralement, dès qu'un
+  indicateur devient un objectif sur lequel on juge les équipes, il incite à améliorer
+  l'indicateur plutôt que le service (loi de Goodhart) : clore trop tôt, abaisser les priorités,
+  multiplier les pauses.
+</KeyConcept>
+
+<Quiz
+  client:visible
+  question="Après la fixation d'une prime liée au taux de respect des délais P2, le taux passe de 88 % à 99 % en deux mois. Quel signal faut-il vérifier en premier ?"
+  options={[
+    { text: "Aucun : l'équipe s'est améliorée.", correct: false },
+    { text: "L'évolution des reclassements à la baisse, des pauses et des réouvertures de tickets clos, à côté de la distribution des durées.", correct: true },
+    { text: "Le nombre d'appels au centre de support.", correct: false },
+  ]}
+  explanation="Une amélioration aussi rapide peut être réelle, mais il faut écarter les effets de bord : abaissements de priorité juste avant l'échéance, pauses plus nombreuses, tickets clos trop tôt puis rouverts. Si ces signaux sont stables et que les durées baissent vraiment, tant mieux."
+/>

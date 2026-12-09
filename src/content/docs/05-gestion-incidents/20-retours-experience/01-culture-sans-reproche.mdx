@@ -1,0 +1,139 @@
+---
+title: Une culture sans reproche
+description: Analyser les conditions qui ont rendu l'erreur possible plutôt que chercher un coupable, distinguer l'erreur honnête de la faute, et décider à l'avance quels incidents méritent un retour d'expérience.
+sidebar:
+  order: 1
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import ExerciceBlameFacteur from '@/components/interactive/ExerciceBlameFacteur';
+
+Un incident coûte cher. Le **retour d'expérience** (REX, ou *post-mortem*, ou *post-incident
+review*) permet d'en tirer quelque chose : comprendre ce qui s'est passé, puis changer ce qui
+doit l'être pour que cela ne se reproduise pas, ou dure moins longtemps. Mal conduit, il
+devient un tribunal, et les incidents suivants sont cachés.
+
+<TeacherNote title="Organisation du chapitre (environ 3 h 30)">
+  <ul>
+    <li>Culture sans reproche et déclencheurs : 30 min, avec l'exercice « blâme ou facteur contributif ».</li>
+    <li>Chronologie : 30 min, avec le reconstructeur ; faire comparer la fusion naïve et la fusion en UTC.</li>
+    <li>Analyse (5 pourquoi, fromage suisse) : 40 min, en petits groupes sur l'incident fil rouge.</li>
+    <li>Réunion et document : 30 min ; on peut jouer la réunion à partir de la chronologie.</li>
+    <li>Actions et partage : 30 min, avec l'évaluateur d'actions et le suivi mensuel ; faire lire un REX public en amont.</li>
+    <li>Exercice complet de A à Z : 1 h, en trinômes (responsable, expert, communication).</li>
+  </ul>
+  Le chapitre s'appuie sur l'incident fil rouge **INC-2026-02-16-001** des chapitres
+  [17](/05-gestion-incidents/17-cycle-de-vie-incident/01-vocabulaire/) et
+  [19](/05-gestion-incidents/19-communication/01-principes-et-publics/) : le portail client de
+  TechCorp, indisponible le lundi 16 février 2026 de 10:30 à 11:45 (heure de Paris).
+</TeacherNote>
+
+## Chercher les conditions, pas le coupable
+
+Le principe **sans reproche** (*blameless*) consiste à analyser les systèmes, les outils et
+l'organisation qui ont rendu l'erreur possible, plutôt que de chercher qui l'a commise.
+
+```text
+❌ « Jean a redémarré le mauvais serveur. »
+
+✅ « La procédure de redémarrage désigne les serveurs par leur adresse IP ; les deux
+     serveurs ont des adresses qui ne diffèrent que d'un chiffre, et la commande ne
+     demande aucune confirmation. »
+```
+
+La seconde phrase ouvre trois pistes d'action (nommer les serveurs, demander une
+confirmation, revoir la procédure). La première n'en ouvre qu'une : remplacer Jean, ce qui
+laisse en place la procédure ambiguë et l'outil sans garde-fou. Le suivant commettra la même
+erreur.
+
+### Une question de fiabilité, pas de gentillesse
+
+L'information qui permet de comprendre un incident est détenue par ceux qui l'ont vécu : ce
+qu'ils ont vu, ce qu'ils ont cru, et pourquoi telle action leur a semblé raisonnable. Si
+raconter son erreur expose à une sanction, cette information disparaît : les incidents sont
+réparés en silence, les incidents évités de justesse ne sont jamais signalés, et
+l'organisation perd ses meilleurs signaux d'alerte.
+
+<KeyConcept title="Sans reproche ne veut pas dire sans responsabilité">
+  Sidney Dekker parle de **culture juste** (*Just Culture*, 2007) : on distingue l'**erreur
+  honnête**, que n'importe qui aurait pu commettre dans les mêmes conditions, de la
+  **négligence grave** ou de l'**acte délibéré**, qui relèvent d'un autre traitement. La
+  quasi-totalité des incidents d'exploitation sont de la première catégorie. La
+  responsabilité qui reste à chacun : raconter ce qui s'est passé et participer aux
+  améliorations. Le billet de John Allspaw, *Blameless PostMortems and a Just Culture*
+  (Etsy, 2012), a largement diffusé ces idées dans les équipes d'exploitation.
+</KeyConcept>
+
+### Les signes qui ne trompent pas
+
+Une culture sans reproche se reconnaît à des faits observables :
+
+- le document de REX n'associe **aucun nom** à une erreur : on parle de rôles (« l'astreinte »,
+  « l'ingénieur de déploiement ») ;
+- la question posée est « comment cela a-t-il pu arriver ? », pas « qui a fait ça ? » ;
+- la direction ne se sert pas des REX dans les entretiens d'évaluation ;
+- les personnes déclarent spontanément leurs erreurs et les incidents évités de justesse.
+
+<ExerciceBlameFacteur client:visible />
+
+<CommonError title="« Aurait dû »">
+  « L'astreinte aurait dû penser au déploiement », « il aurait fallu vérifier » : ces
+  formulations jugent une décision avec ce que l'on sait **après coup**. C'est le **biais du
+  recul** (*hindsight bias*). La question utile est l'inverse : avec ce que la personne voyait à
+  ce moment-là, pourquoi cette action lui a-t-elle paru raisonnable ? Et qu'est-ce qui aurait
+  mis la bonne information sous ses yeux ?
+</CommonError>
+
+## Quand faire un REX
+
+Tous les incidents ne méritent pas une réunion. Les critères doivent être **écrits à
+l'avance**, pour que la décision ne dépende ni de l'humeur ni de l'envie d'oublier. Les
+déclencheurs suivants s'inspirent de ceux que décrit l'ouvrage *Site Reliability Engineering*
+de Google (chapitre « Postmortem Culture »), complétés de pratiques courantes :
+
+| Déclencheur | Pourquoi |
+|---|---|
+| Tout incident majeur (P1, et P2 selon les règles locales, [chapitre 18](/05-gestion-incidents/18-classification-priorisation/01-categoriser/)) | L'impact justifie l'effort |
+| Toute perte de données, quelle que soit la priorité | Souvent irréversible |
+| Toute intervention manuelle d'urgence en production (retour arrière, bascule, restauration) | Les gestes d'urgence révèlent les procédures fragiles |
+| Un délai de rétablissement supérieur à un seuil fixé | Quelque chose a ralenti la réponse |
+| Une panne détectée par les utilisateurs plutôt que par la supervision | Un trou dans la détection ([partie IV](/04-supervision-journalisation/)) |
+| Tout incident de sécurité | Obligations de notification, risque de récidive |
+| À la demande de n'importe quel membre de l'équipe : incident évité de justesse, incident mineur mais répété | Les signaux faibles coûtent moins cher à analyser que la panne qu'ils annoncent |
+
+Le REX a lieu **dans les jours qui suivent**, idéalement sous **5 jours ouvrés**, quand les
+souvenirs sont frais et avant que la routine reprenne le dessus. Pour l'incident fil rouge du
+lundi 16 février, la réunion se tient le mercredi 18. Les incidents mineurs peuvent faire
+l'objet d'un **REX léger** : quelques lignes dans le ticket, sans réunion.
+
+<ExerciseBlock title="Faut-il un REX ?" difficulty={1}>
+  <SelectionMultiple
+    client:visible
+    question="Lesquels de ces événements déclenchent un REX avec les critères ci-dessus ?"
+    elements={[
+      { text: "Le portail fil rouge : P1, 1 h 15 d'indisponibilité, retour arrière en urgence.", correct: true, pourquoi: "Incident majeur, intervention d'urgence en production, et premier signal venu d'un utilisateur : trois critères." },
+      { text: "Un disque à 85 % traité par le ticket habituel, sans impact.", correct: false, pourquoi: "Événement normal, traité par la procédure prévue : pas de REX." },
+      { text: "Un administrateur s'aperçoit, avant de valider, qu'il allait supprimer la mauvaise base de production.", correct: true, pourquoi: "Incident évité de justesse : n'importe qui peut demander un REX, et c'est le moins cher de tous." },
+      { text: "Un P3 sans perte de données, rétabli dans les délais, mais c'est le cinquième du mois sur le même service.", correct: true, pourquoi: "Incident mineur mais répété : il signale un problème (au sens ITIL) non traité." },
+      { text: "Une restauration d'un fichier demandée par un utilisateur, réalisée en 20 minutes.", correct: false, pourquoi: "Demande de service normale, pas une intervention d'urgence sur un incident." },
+    ]}
+    explanation="Les critères écrits évitent deux dérives : faire un REX pour tout (personne n'a le temps, ils deviennent des formalités) et n'en faire que pour les pannes spectaculaires (on rate les signaux faibles)."
+  />
+</ExerciseBlock>
+
+<Quiz
+  client:visible
+  question="Lors d'un REX, la directrice demande qui a lancé la commande fautive, « pour le dossier ». Quelle réponse de l'animateur est la plus juste ?"
+  options={[
+    { text: "Donner le nom : la transparence l'exige.", correct: false },
+    { text: "Refuser de répondre et clore la réunion.", correct: false },
+    { text: "Rappeler que le REX décrit des rôles et des conditions, que le nom n'aide pas à éviter la récidive, et proposer de regarder pourquoi la commande était facile à lancer par erreur.", correct: true },
+    { text: "Inscrire le nom dans une annexe confidentielle.", correct: false },
+  ]}
+  explanation="Un nom dans le dossier, c'est la garantie que la prochaine erreur ne sera pas racontée. La règle doit avoir été posée et validée par la direction avant : elle protège l'information, pas les personnes. La faute délibérée ou la négligence grave relèvent d'un autre processus, distinct du REX."
+/>

@@ -1,0 +1,295 @@
+---
+title: "Exercice complet : gérer un incident de A à Z"
+description: Une application de gestion de projets ralentit puis tombe après un déploiement ; priorité, rôles, messages, choix des actions, mesures et budget d'erreur, puis préparation du retour d'expérience.
+sidebar:
+  order: 6
+---
+
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+**Situation** (fictive). Vous êtes d'astreinte, en heures ouvrées, pour une application de
+gestion de projets en ligne utilisée par environ 2 000 clients. Elle figure dans la liste des
+services critiques. Son objectif de disponibilité (SLO) est de **99,9 % sur le mois**. Toutes
+les heures sont à Paris.
+
+<TeacherNote title="Déroulement (1 h)">
+  En trinômes, chacun prenant un rôle de la question 2. Questions 1 à 4 en temps limité
+  (20 min) : la pression fait partie de l'exercice. Questions 5 et 6 individuellement, puis
+  mise en commun. Question 7 en groupe, en reprenant l'évaluateur d'actions de la page 5 pour
+  relire les actions proposées.
+</TeacherNote>
+
+```text
+08:55  Déploiement de la version 4.12 : nouvelle vue « tâches de mon équipe ».
+09:10  Journaux applicatifs : WARNING Database query slow: 4.5s
+09:12  ERROR Database connection timeout
+09:15  ERROR Database connection pool exhausted (100/100)
+       Les pages mettent 10 à 15 s à s'afficher, beaucoup finissent en erreur.
+09:18  Un client écrit au support : « l'application ne répond plus ».
+       Le ticket reste dans la file du support.
+09:25  Alerte : temps de réponse p95 > 2 s depuis 10 min. Vous recevez l'alerte.
+09:27  Vous prenez en charge.
+09:30  Base de données : processeur à 95 %, 100 connexions sur 100.
+09:35  Requête la plus coûteuse (8 s, plus de 1 000 exécutions par minute) :
+         SELECT * FROM tasks
+         WHERE project_id IN (SELECT id FROM projects WHERE archived = false)
+           AND assignee_id IN (SELECT user_id FROM team_members WHERE team_id = 123);
+```
+
+Un collègue propose quatre actions :
+
+- (a) passer `max_connections` de 100 à 200 dans PostgreSQL et redémarrer la base ;
+- (b) terminer toutes les requêtes actives depuis plus de 10 secondes avec `pg_terminate_backend` ;
+- (c) revenir à la version 4.11 ;
+- (d) créer des index sur les colonnes de la requête.
+
+## 1. Priorité
+
+<ExerciseBlock title="Qualifier l'incident" difficulty={1}>
+  <Quiz
+    client:visible
+    question="Quelle priorité retenez-vous, avec la matrice impact × urgence du chapitre 18 ?"
+    options={[
+      { text: "P3 : l'application répond encore, lentement.", correct: false },
+      { text: "P2 : service critique dégradé.", correct: false },
+      { text: "P1, incident majeur : service critique inutilisable pour la majorité des utilisateurs, sans contournement.", correct: true },
+      { text: "Impossible à dire avant d'avoir la cause.", correct: false },
+    ]}
+    explanation="Des pages à 10-15 s qui finissent souvent en erreur rendent le service inutilisable : impact élevé. Aucun contournement pour les clients : urgence élevée. La priorité se fixe sur l'impact observé, pas sur la cause, encore inconnue."
+  />
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé de la question 1</summary>
+
+  **P1, incident majeur**, avec la matrice du
+  [chapitre 18](/05-gestion-incidents/18-classification-priorisation/01-categoriser/) : impact
+  élevé (service critique inutilisable pour la majorité), urgence élevée (aucun contournement).
+  Aucune donnée n'est exposée ni perdue à ce stade : pas de notification réglementaire, mais
+  on pose quand même la question, et on la reposera si la situation change.
+</details>
+
+## 2. Rôles
+
+Vous êtes trois disponibles : vous, un développeur, la responsable du support.
+
+<details>
+  <summary>Corrigé de la question 2</summary>
+
+  - **Vous : responsable de l'incident.** Vous coordonnez et décidez, sans taper de commandes.
+  - **Le développeur : expert.** Il prépare le retour arrière et examine la requête.
+  - **La responsable du support : communication** (page de statut, clients, direction). Elle
+    fait aussi remonter les signalements des clients.
+  - **Le scribe**, c'est le canal dédié, où chacun écrit ce qu'il fait et à quelle heure.
+  - Si l'incident dure, vous demandez un renfort (DBA).
+</details>
+
+## 3. Premier message
+
+Rédigez le premier message aux clients, à envoyer **avant 09:42** (15 minutes après la prise
+en charge).
+
+<details>
+  <summary>Corrigé de la question 3</summary>
+
+  ```text
+  Objet : [INCIDENT EN COURS] Application très lente ou inaccessible
+
+  Bonjour,
+
+  Depuis 9 h 15 environ, l'application est très lente et beaucoup de pages
+  finissent en erreur. Tous les utilisateurs sont concernés.
+
+  Nos équipes sont mobilisées et une piste est à l'étude. Vos données
+  enregistrées ne sont pas en cause.
+
+  Prochaine information : 10 h 10 au plus tard, sur notre page de statut.
+
+  Nous vous prions de nous excuser pour la gêne occasionnée.
+  ```
+
+  - Ni base de données ni version citées : jargon, et cause non confirmée.
+  - « Vos données ne sont pas en cause » n'est écrit que parce que rien n'indique le contraire.
+  - Prochain point environ 30 minutes plus tard : c'est la cadence des P1
+    ([chapitre 19](/05-gestion-incidents/19-communication/01-principes-et-publics/)).
+  - « 9 h 15 » est l'heure connue à ce moment-là (erreurs massives). L'analyse fera remonter
+    le début à 09:10 : le message de rétablissement donnera l'heure corrigée, sans que le
+    premier message soit faux pour autant.
+</details>
+
+## 4. Les actions proposées
+
+<ExerciseBlock title="Trier les quatre actions" difficulty={2}>
+  <Quiz
+    client:visible
+    question="Laquelle faites-vous en premier ?"
+    options={[
+      { text: "(a) doubler max_connections", correct: false },
+      { text: "(b) terminer toutes les requêtes de plus de 10 s", correct: false },
+      { text: "(c) revenir à la version 4.11", correct: true },
+      { text: "(d) créer des index", correct: false },
+    ]}
+    explanation="Un changement a précédé l'incident de 15 minutes et introduit une nouvelle requête : c'est le suspect principal. Le retour arrière est rapide, connu et réversible. On atténue d'abord, on comprend ensuite."
+  />
+  <SelectionMultiple
+    client:visible
+    question="Lesquelles faut-il éviter pendant l'incident ?"
+    elements={[
+      { text: "(a) doubler max_connections et redémarrer", correct: true, pourquoi: "La base est saturée en processeur : deux fois plus de requêtes lentes en parallèle aggravent la saturation. Et le redémarrage coupe tout et vide les caches." },
+      { text: "(b) terminer toutes les requêtes de plus de 10 s", correct: true, pourquoi: "Coupe aussi des traitements légitimes, et l'application relance aussitôt les requêtes fautives : quelques secondes de répit. À la rigueur, de façon ciblée (voir le corrigé)." },
+      { text: "(c) revenir à la version 4.11", correct: false, pourquoi: "C'est l'action à faire en premier." },
+      { text: "(d) créer des index", correct: false, pourquoi: "Pas « à éviter » mais à reporter : c'est peut-être la correction définitive, qui relève de la gestion du problème." },
+    ]}
+    explanation="Les actions qui agissent sur la base pendant qu'elle est saturée ont toutes le même défaut : elles ajoutent de la charge ou de la coupure à un système déjà au bord de la rupture."
+  />
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé de la question 4</summary>
+
+  - **(c) le retour arrière, en premier.** Si la version 4.12 avait comporté un drapeau de
+    fonctionnalité, désactiver la nouvelle vue aurait été encore plus rapide.
+  - **(a) à éviter.** Doubler les connexions double les requêtes lentes en parallèle sur un
+    processeur déjà à 95 %. Et `max_connections` ne se change qu'au redémarrage de PostgreSQL :
+    coupure totale et caches vidés.
+  - **(b) à éviter, ou seulement de façon ciblée.** Si le retour arrière tarde, on peut terminer
+    uniquement les sessions qui exécutent la requête fautive, en le notant dans le canal :
+
+    ```sql
+    SELECT pg_terminate_backend(pid)
+    FROM pg_stat_activity
+    WHERE backend_type = 'client backend'
+      AND state = 'active'
+      AND query LIKE 'SELECT * FROM tasks%team_members%';
+    ```
+
+  - **(d) à reporter.** Créer un index sur une base saturée la charge encore plus, et un
+    `CREATE INDEX` ordinaire bloque les écritures sur la table : on utilisera
+    `CREATE INDEX CONCURRENTLY`, après analyse et test en préproduction.
+
+  Pour la correction définitive, on part du plan d'exécution (`EXPLAIN (ANALYZE, BUFFERS)`) sur
+  des données représentatives. Réécrire les `IN (sous-requête)` en jointures ne garantit aucun
+  gain (PostgreSQL les transforme souvent lui-même en semi-jointures) et peut dupliquer des
+  lignes. Les index utiles portent plus probablement sur `tasks(assignee_id)`,
+  `tasks(project_id)` et `team_members(team_id, user_id)` que sur la colonne booléenne
+  `projects.archived`, peu sélective. Seul le plan le dira.
+</details>
+
+## 5. Les mesures
+
+Le retour arrière est décidé à 09:42 et terminé à 09:50 ; à 09:55, les temps de réponse sont
+revenus à la normale. Vous surveillez jusqu'à 10:10, puis déclarez le rétablissement.
+
+<ExerciseBlock title="Calculer" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Temps de détection, en minutes (début de l'impact retenu : 09:10) ?"
+    attendu={15}
+    tolerance={0}
+    unite="min"
+    indice="La détection, c'est l'alerte qui atteint l'équipe, pas le ticket resté dans la file du support."
+    solution="09:10 → 09:25 : 15 minutes. Le signalement client de 09:18 était disponible 7 minutes plus tôt mais n'a pas atteint l'astreinte : c'est un facteur contributif à analyser."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Temps de prise en charge, en minutes ?"
+    attendu={2}
+    tolerance={0}
+    unite="min"
+    solution="Alerte à 09:25, prise en charge à 09:27 : 2 minutes."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Durée de l'incident, en minutes ?"
+    attendu={45}
+    tolerance={0}
+    unite="min"
+    indice="10:10 est la fin de la surveillance, pas du rétablissement."
+    solution="09:10 → 09:55 : 45 minutes. Le service fonctionne de nouveau à 09:55 ; la surveillance jusqu'à 10:10 sert à le confirmer. En partant de 09:15 (erreurs massives), on trouve 40 minutes : les deux se défendent, à condition d'écrire lequel on retient."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Part du budget d'erreur mensuel consommée (mois de 30 jours, 45 min d'indisponibilité totale), en % ?"
+    attendu={104.2}
+    tolerance={0.5}
+    unite="%"
+    indice="Budget = 0,1 % de 30 jours, en minutes."
+    solution="Budget : 30 × 24 × 60 × 0,001 = 43,2 min. 45 ÷ 43,2 ≈ 104 % (40 ÷ 43,2 ≈ 93 % en partant de 09:15). Un seul incident consomme environ tout le budget du mois. Le calcul exact dépend de la définition du SLO (une dégradation partielle compte-t-elle entièrement ?), à écrire avant l'incident (chapitre 24)."
+  />
+</ExerciseBlock>
+
+<CommonError title="Confondre fin de l'incident et fin de la surveillance">
+  Déclarer le rétablissement à 10:10 et mesurer jusque-là ajouterait 15 minutes qui ne
+  correspondent à aucune gêne pour les utilisateurs. Inversement, mesurer depuis l'alerte
+  (09:25) ferait disparaître 15 minutes de panne réelle. On mesure **du début de l'impact au
+  rétablissement**, établis par les journaux et les métriques.
+</CommonError>
+
+## 6. Message de rétablissement
+
+<details>
+  <summary>Corrigé de la question 6</summary>
+
+  ```text
+  Objet : [RÉTABLI] Application de gestion de projets
+
+  Bonjour,
+
+  L'application fonctionne normalement depuis 9 h 55. Entre 9 h 10 et 9 h 55,
+  elle a été très lente puis en grande partie inaccessible.
+
+  Cause identifiée à ce stade : la mise à jour installée ce matin a introduit
+  une fonction trop coûteuse pour notre base de données. Nous sommes revenus
+  à la version précédente ; la nouvelle vue « tâches de mon équipe » est
+  donc temporairement indisponible.
+
+  Aucune donnée n'a été perdue. Un compte rendu détaillé vous sera adressé
+  dans les cinq jours ouvrés.
+
+  Nous vous prions de nous excuser pour cette interruption.
+  ```
+
+  « Dans les cinq jours ouvrés » plutôt que « d'ici la fin de la semaine » : la promesse
+  reste tenable quel que soit le jour de l'incident, et correspond au délai du rapport écrit
+  pour un P1 (chapitre 19).
+</details>
+
+## 7. Préparer le REX
+
+L'incident remplit plusieurs critères de REX (page 1) : P1, intervention d'urgence en
+production, budget d'erreur consommé. Listez les facteurs contributifs, barrière par barrière,
+puis proposez trois actions avec type, responsable et critère de vérification.
+
+<details>
+  <summary>Corrigé de la question 7</summary>
+
+  **Facteurs contributifs :**
+
+  - **Revue de code** : pas de vérification du plan d'exécution des nouvelles requêtes ;
+  - **Tests** : la préproduction contient peu de données, la requête y est donc rapide ;
+  - **Déploiement** : nouvelle fonction activée pour tous d'un coup, sans drapeau de
+    fonctionnalité ;
+  - **Détection** : alerte p95 avec une fenêtre de 10 min ; premier signalement client resté
+    7 minutes dans la file du support, faute de lien entre support et astreinte pendant un
+    incident naissant ;
+  - **Ce qui a bien marché** : retour arrière disponible et rapide (8 min), décision prise
+    7 min après l'identification de la requête.
+
+  **Actions :**
+
+  | Action | Type | Responsable | Vérification |
+  |---|---|---|---|
+  | Nouvelles fonctions livrées derrière un drapeau, activées progressivement | Limiter l'impact | Responsable du développement | Les trois prochaines fonctions livrées le sont avec un drapeau |
+  | Préproduction alimentée avec un volume de données représentatif (anonymisé), et contrôle automatique des requêtes de plus de 500 ms dans les tests | Garde-fou | Responsable QA | Rejouer la version 4.12 : le contrôle doit la bloquer |
+  | Alerte sur les requêtes lentes en production (durée moyenne et nombre) avec une fenêtre de 3 min | Détecter | Responsable de l'exploitation | Exercice : requête lente simulée détectée en moins de 5 min |
+  | Le support alerte l'astreinte dès deux signalements similaires en 10 min | Détecter | Responsable du support | Exercice d'astreinte : deux faux tickets déclenchent l'appel |
+
+  Chaque action a **un seul** responsable : la quatrième était, dans une première version,
+  confiée conjointement à l'exploitation et au support ; séparée en deux, chacune a un
+  porteur. Il manque encore les échéances : fixez-les en réunion, sur des jours ouvrés.
+</details>

@@ -1,0 +1,152 @@
+---
+title: "Analyser : au-delà des 5 pourquoi"
+description: Les limites des 5 pourquoi, le modèle du fromage suisse, les familles de questions qui font apparaître plusieurs facteurs contributifs, et pourquoi « erreur humaine » est un point de départ.
+sidebar:
+  order: 3
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+## Les 5 pourquoi et leurs limites
+
+La méthode des **5 pourquoi**, issue du système de production de Toyota, consiste à demander
+« pourquoi ? » jusqu'à atteindre une cause sur laquelle agir. Elle est simple et utile pour
+démarrer. Appliquée à l'incident fil rouge :
+
+```text
+1. Pourquoi le portail était-il indisponible ?  Les processus ont saturé la mémoire.
+2. Pourquoi ?                                   Une fuite mémoire dans la version 2.3.1.
+3. Pourquoi cette fuite ?                       Les connexions à la base n'étaient pas libérées.
+4. Pourquoi est-elle arrivée en production ?    Les tests d'endurance étaient trop courts.
+5. Pourquoi n'a-t-on rien vu venir ?            Aucune alerte sur la croissance de la mémoire.
+```
+
+Relisez la cinquième ligne : elle ne découle pas de la quatrième. C'est une **autre chaîne**.
+Et d'autres questions manquent : pourquoi l'astreinte n'a-t-elle pas pensé au déploiement du
+matin ? Pourquoi la nouvelle version a-t-elle été déployée sur tous les serveurs à la fois ?
+
+La méthode a trois limites connues :
+
+1. **Elle suppose une chaîne unique.** Un incident a presque toujours plusieurs causes qui se
+   combinent ; en suivre une seule, c'est ignorer les autres.
+2. **Le résultat dépend de qui pose les questions.** Un développeur arrivera aux tests, un
+   administrateur à la supervision, un responsable au budget : deux groupes trouvent deux
+   « causes racines » pour le même incident.
+3. **Elle s'arrête souvent sur une personne.** « Pourquoi la commande était-elle fausse ?
+   Parce que l'ingénieur s'est trompé. » La chaîne semble finie, alors que c'est là que
+   l'analyse devrait commencer.
+
+Il n'y a pas *une* cause racine, mais plusieurs **facteurs contributifs**.
+
+## Le modèle du fromage suisse
+
+Le psychologue James Reason a décrit les accidents comme le franchissement de **plusieurs
+barrières** successives (*Human Error*, 1990), une idée qu'il a ensuite popularisée sous
+l'image du **fromage suisse**. Chaque barrière de protection (revue, test, déploiement
+progressif, alerte, procédure) est une tranche, avec des trous : ses faiblesses. Un accident
+survient quand les trous de plusieurs tranches s'alignent. Reason distingue :
+
+- les **défaillances actives** : l'action qui déclenche l'incident, au plus près du système ;
+- les **conditions latentes** : les faiblesses présentes depuis longtemps, qui attendaient une
+  occasion.
+
+<Diagramme
+  titre="Les barrières franchies par l'incident fil rouge"
+  description="Le défaut (connexions non libérées) traverse successivement la revue de code (pas de point sur les connexions), les tests d'endurance (1 h à charge réduite), le déploiement (tous les serveurs d'un coup), la supervision (pas d'alerte sur la mémoire) et la procédure d'astreinte (pas de question sur les changements), jusqu'à l'indisponibilité de 1 h 15."
+  code={`flowchart LR
+    D[Défaut introduit<br/>connexions non libérées] --> B1
+    B1[Revue de code<br/>pas de point sur les connexions] --> B2
+    B2[Tests d'endurance<br/>1 h à charge réduite] --> B3
+    B3[Déploiement<br/>tous les serveurs d'un coup] --> B4
+    B4[Supervision<br/>pas d'alerte sur la mémoire] --> B5
+    B5[Procédure d'astreinte<br/>pas de question sur les changements] --> I[Indisponibilité<br/>1 h 15]`}
+/>
+
+Chaque tranche franchie est un facteur contributif, et chacune est un **levier** : il suffit
+qu'une seule tienne pour que l'incident n'ait pas lieu ou soit beaucoup plus court.
+
+- Un **déploiement progressif** (un serveur d'abord, voir
+  [chapitre 22](/06-disponibilite-resilience/22-redondance-et-bascule/04-deployer-sans-interruption/))
+  aurait limité l'impact à un quart des utilisateurs, le temps de voir la mémoire grimper.
+- Une **alerte sur la croissance de la mémoire** qui se déclenche en moins de 15 minutes
+  aurait sonné vers 09:00, une heure et demie avant la panne de 10:30.
+- Un **test d'endurance** plus long aurait vu la fuite : en production, la mémoire a mis
+  1 h 50 à saturer (08:40 → 10:30). À un quart de la charge, et si la fuite croît avec le
+  nombre de requêtes, il faudrait environ 4 × 1 h 50 = **7 h 20**. Un test d'une heure ne
+  pouvait rien voir ; un test de 8 h, si.
+
+<ExerciseBlock title="Le bon test d'endurance" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Une autre application sature sa mémoire 3 h après chaque déploiement en production. La préproduction reçoit 20 % de la charge réelle. En supposant que la fuite est proportionnelle au nombre de requêtes, combien d'heures doit durer au minimum le test d'endurance pour atteindre la saturation ?"
+    attendu={15}
+    tolerance={0.1}
+    unite="h"
+    indice="À un cinquième de la charge, la fuite progresse cinq fois moins vite."
+    solution="3 h ÷ 0,2 = 15 h. Un test d'endurance se dimensionne à partir du comportement observé, pas d'une durée habituelle. On peut aussi raccourcir le test en mesurant la pente (mémoire par heure et par requête) plutôt qu'en attendant la saturation."
+  />
+</ExerciseBlock>
+
+## Des familles de questions plutôt qu'une chaîne
+
+Pour faire apparaître les facteurs, on parcourt des familles de questions :
+
+| Famille | Questions |
+|---|---|
+| **Technique** | Quel composant a cédé ? Quelles barrières techniques n'ont pas fonctionné ? |
+| **Détection** | Quand le premier signal était-il disponible ? Pourquoi n'a-t-il pas déclenché d'alerte ? |
+| **Réponse** | Qu'est-ce qui a ralenti le diagnostic ? Les bonnes personnes ont-elles été jointes vite ? |
+| **Changements** | Quels changements récents ? Comment ont-ils été testés, déployés, annoncés ? |
+| **Procédures et outils** | La procédure existait-elle, était-elle juste, était-elle trouvable ? |
+| **Organisation** | Charge de travail, pression de délai, connaissances concentrées sur une personne ? |
+
+D'autres outils existent, comme le **diagramme d'Ishikawa** (en arête de poisson), qui classe
+les causes par familles. L'outil compte moins que l'état d'esprit : chercher **plusieurs**
+facteurs, et ne jamais s'arrêter à « erreur humaine ».
+
+<KeyConcept title="L'erreur humaine est un point de départ">
+  Constater qu'une personne s'est trompée ne clôt pas l'analyse : cela l'ouvre. Pourquoi
+  cette erreur était-elle **facile à commettre** (interface, procédure, fatigue, pression) et
+  **difficile à détecter** (pas de confirmation, pas de relecture, pas d'alerte) ? Ce sont ces
+  conditions que l'on peut changer.
+</KeyConcept>
+
+<ExerciseBlock title="Classer les facteurs du fil rouge" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    question="Parmi ces facteurs de l'incident fil rouge, lesquels sont des conditions latentes (présentes avant le 16 février, indépendamment du geste du jour) ?"
+    elements={[
+      { text: "Aucune règle d'alerte sur la mémoire.", correct: true, pourquoi: "Faiblesse ancienne de la supervision, qui attendait une fuite." },
+      { text: "La procédure d'astreinte ne demande pas de vérifier les changements récents.", correct: true, pourquoi: "Condition latente de la réponse : elle a pesé sur la décision de 10:50." },
+      { text: "Le déploiement de la version 2.3.1 à 08:40.", correct: false, pourquoi: "C'est l'action déclenchante (défaillance active), au plus près de l'incident." },
+      { text: "Les tests d'endurance d'une heure à un quart de la charge.", correct: true, pourquoi: "Barrière trouée depuis longtemps : elle n'aurait détecté aucune fuite lente." },
+      { text: "La chaîne de déploiement met à jour tous les serveurs en même temps.", correct: true, pourquoi: "Pratique installée, qui transforme tout défaut en panne totale." },
+    ]}
+    explanation="L'action déclenchante est presque toujours visible et proche d'une personne ; les conditions latentes sont dispersées et anciennes. Ce sont elles qui offrent le plus de leviers, et elles serviront au prochain incident, quel qu'il soit."
+  />
+</ExerciseBlock>
+
+<CommonError title="Choisir la cause racine par vote">
+  Quand deux groupes trouvent deux « causes racines », la tentation est de trancher. Il n'y a
+  rien à trancher : les deux sont des facteurs contributifs, et chacun mérite peut-être une
+  action. Ce qui se discute, c'est l'**ordre** des actions, selon leur efficacité et leur coût
+  (page 5).
+</CommonError>
+
+<Quiz
+  client:visible
+  question="Dans le fil rouge, quelle question, posée dès la prise en charge à 10:38, avait le plus de chances de raccourcir l'incident ?"
+  options={[
+    { text: "« Qui a déployé ce matin ? »", correct: false },
+    { text: "« Qu'est-ce qui a changé récemment ? »", correct: true },
+    { text: "« Faut-il ajouter de la mémoire aux serveurs ? »", correct: false },
+    { text: "« Le fournisseur d'hébergement a-t-il un incident ? »", correct: false },
+  ]}
+  explanation="Le déploiement de 08:40 était le suspect principal. Posée vers 10:40, la question aurait sans doute conduit au retour arrière bien avant le lien établi à 11:15, soit environ une demi-heure gagnée. La formulation compte : « qui » cherche une personne, « qu'est-ce qui » cherche un changement."
+/>

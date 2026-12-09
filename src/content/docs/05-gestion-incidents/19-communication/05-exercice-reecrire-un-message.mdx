@@ -1,0 +1,99 @@
+---
+title: "Exercice : réécrire un message"
+description: Relever les défauts d'un premier message envoyé dans la précipitation, le réécrire, et vérifier la réécriture avec un relecteur aux règles transparentes.
+sidebar:
+  order: 5
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import RelecteurMessage from '@/components/interactive/RelecteurMessage';
+
+Une société fictive exploite une application de réservation. À 14 h 10, l'application cesse
+de répondre pour tous les utilisateurs. Voici le premier message envoyé aux clients :
+
+```text
+Objet : Problème
+
+Suite à un souci sur le cluster Kubernetes de notre hébergeur, l'appli
+est down. Nos ingés sont dessus, ça devrait être réglé d'ici 30 min.
+Désolé !!
+```
+
+<ExerciseBlock title="Relever les défauts" difficulty={1}>
+  <SelectionMultiple
+    client:visible
+    question="Quels défauts relevez-vous ?"
+    elements={[
+      { text: "L'objet ne dit ni le service ni l'état", correct: true },
+      { text: "Le jargon : « cluster Kubernetes », « down »", correct: true },
+      { text: "Une cause affirmée et attribuée publiquement à un fournisseur, avant tout diagnostic", correct: true },
+      { text: "Un délai de résolution promis sans base", correct: true },
+      { text: "Ni heure de début, ni périmètre, ni contournement, ni prochain point", correct: true },
+      { text: "Le ton familier : « appli », « ingés », « sont dessus », « Désolé !! »", correct: true },
+      { text: "Le message est trop court : un premier message doit expliquer la cause en détail", correct: false, pourquoi: "Un premier message est court par nature. Ce qui manque, ce sont l'effet, l'heure, le contournement et le prochain point, pas la cause, qu'on ne connaît pas encore." },
+    ]}
+    explanation="Six défauts, dont deux absences : ce que le lecteur peut faire en attendant, et quand il aura des nouvelles."
+  />
+</ExerciseBlock>
+
+## Réécrire, puis faire relire
+
+Réécrivez le message dans le relecteur (effacez, ou modifiez le texte), puis comparez avec la
+proposition de correction. Le relecteur applique des règles simples, listées sous l'outil :
+une liste de mots de jargon, des tournures de promesse ou de spéculation, la présence d'une
+heure de prochain point… Chaque constat est expliqué.
+
+<RelecteurMessage client:visible />
+
+<details>
+  <summary>Une proposition de correction</summary>
+
+  ```text
+  Objet : [INCIDENT EN COURS] Application de réservation indisponible
+
+  Bonjour,
+
+  Depuis 14 h 10, l'application de réservation est indisponible pour
+  l'ensemble des utilisateurs. Nos équipes et notre hébergeur sont mobilisés ;
+  la cause est en cours d'analyse.
+
+  Les réservations déjà confirmées ne sont pas concernées. En cas d'urgence,
+  notre équipe reste joignable au 01 00 00 00 00 (numéro fictif).
+
+  Prochaine information à 14 h 45 au plus tard, ici et sur notre page de statut.
+
+  Nous vous prions de nous excuser pour la gêne occasionnée.
+  ```
+
+  L'hébergeur est mentionné comme partenaire mobilisé, pas comme coupable. « Les réservations
+  déjà confirmées ne sont pas concernées » suppose qu'on l'a vérifié ; sinon, on écrit « nous
+  vérifions l'état des réservations en cours ». Collez cette proposition dans le relecteur : elle
+  ne déclenche aucune règle. Cochez ensuite « public réparti sur plusieurs fuseaux horaires » :
+  pour une clientèle internationale, il faudrait préciser « 14 h 10 (heure de Paris) ».
+</details>
+
+<ExerciseBlock title="Les limites du relecteur" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    question="Lesquels de ces messages passeraient le relecteur sans défaut, tout en restant mauvais ?"
+    elements={[
+      { text: "Un message impeccable dans la forme qui annonce « tous les utilisateurs sont concernés » alors que seuls ceux d'une région le sont", correct: true, pourquoi: "Les règles vérifient des formulations, pas les faits. Seul le responsable de l'incident peut valider le périmètre." },
+      { text: "« L'application est indisponible depuis 14 h 10 à cause d'un problème. Prochaine information à 14 h 45. »", correct: true, pourquoi: "« À cause d'un problème » n'apprend rien, mais aucune règle ne le détecte : la règle sur la faute rejetée cherche un fournisseur dans la phrase." },
+      { text: "« C'est la faute de notre hébergeur. »", correct: false, pourquoi: "Détecté : un fournisseur et un mot de cause dans la même phrase." },
+      { text: "« Ce sera réglé d'ici 30 min. »", correct: false, pourquoi: "Détecté : « d'ici » suivi d'une durée." },
+    ]}
+    explanation="Un outil de relecture attrape les erreurs de forme, rapidement et sans se lasser ; il ne sait rien de l'incident. La validation des faits par une personne reste indispensable."
+  />
+</ExerciseBlock>
+
+<TeacherNote title="Prolongement">
+  <p>
+    Faire rédiger par groupes la série complète des messages d'un incident imaginé par un autre
+    groupe (début, deux mises à jour dont une sans nouvelle, rétablissement), en respectant une
+    cadence P1, puis faire contrôler les heures d'envoi dans le planificateur de la page 2 et le
+    texte dans le relecteur. Le compte rendu aux clients se rédige après le retour d'expérience
+    du <a href="/05-gestion-incidents/20-retours-experience/01-culture-sans-reproche/">chapitre 20</a>.
+  </p>
+</TeacherNote>

@@ -1,0 +1,103 @@
+---
+title: Atténuer d'abord, escalader tôt
+description: Rétablir avant de comprendre, les actions d'atténuation de la plus sûre à la plus risquée, préserver les traces, et les deux sens de l'escalade.
+sidebar:
+  order: 4
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+## Rétablir avant de comprendre
+
+Pendant un incident, l'objectif est de **rétablir le service**, pas de comprendre la panne.
+Les deux vont souvent ensemble, mais pas toujours : on peut rétablir sans comprendre (retour à
+la version précédente), et comprendre peut prendre des heures.
+
+Dans le fil rouge, l'équipe a redémarré les serveurs à 10:50 sans se demander ce qui avait
+changé. Le service est retombé cinq minutes plus tard. Le lien avec le déploiement de 08:40
+n'a été fait qu'à 11:15. Si la question « qu'est-ce qui a changé ? » avait été posée dès la
+déclaration, à 10:40, le retour arrière aurait pu être décidé **35 minutes plus tôt**.
+
+Les actions d'**atténuation** (*mitigation*), de la plus sûre à la plus risquée :
+
+| Action | Quand l'envisager | Précaution |
+|---|---|---|
+| **Revenir à la version précédente** (*rollback*) | Un déploiement ou un changement de configuration a précédé l'incident | Vérifier la compatibilité avec les données (migration de schéma) |
+| **Désactiver une fonctionnalité** (*feature flag*) | La panne vient d'une fonctionnalité précise | Prévoir les drapeaux au déploiement, pas pendant l'incident |
+| **Basculer** vers un site ou un serveur de secours | Un composant ou un site entier est en panne | Bascule testée ([chapitres 22](/06-disponibilite-resilience/22-redondance-et-bascule/03-bascule-et-split-brain/) et [23](/06-disponibilite-resilience/23-tests-de-resilience/01-principes/)) ; attention au retour |
+| **Délester** (limiter le trafic, page d'attente) | Surcharge | Prévenir les utilisateurs ; un service partiel vaut mieux qu'une panne totale |
+| **Ajouter de la capacité** | Saturation progressive et identifiée | Inutile contre une fuite ou une boucle : on ne fait que retarder |
+| **Redémarrer** | Processus bloqué, mémoire saturée | Ne règle rien si la cause persiste ; conserver les traces avant |
+
+<KeyConcept title="Préserver les traces avant d'agir">
+  Quand cela prend peu de temps : copier les journaux qui vont tourner, prendre un vidage
+  mémoire (*dump*) si l'outil le permet, noter l'état des connexions. Un redémarrage efface
+  souvent la seule preuve de ce qui s'est passé. Pour un incident de sécurité, la règle devient
+  impérative ([page 6](/05-gestion-incidents/17-cycle-de-vie-incident/06-securite-et-notifications/)).
+</KeyConcept>
+
+<CommonError title="Le correctif à chaud">
+  L'équipe trouve le bogue, écrit un correctif en dix minutes et le déploie directement en
+  production pour « gagner du temps ». Ce correctif n'a été ni relu ni testé ; de temps en
+  temps, il aggrave la situation. Le retour à une version connue est presque toujours plus sûr
+  qu'un correctif écrit sous pression. La correction suit le circuit normal des changements,
+  une fois le service rétabli.
+</CommonError>
+
+<Quiz
+  client:visible
+  contexte={`08:40  déploiement de la version 2.3.1
+10:30  premières erreurs 502 ; la mémoire des serveurs d'application est saturée
+10:40  incident majeur déclaré`}
+  question="Quelle action proposez-vous en premier ?"
+  options={[
+    { text: "Ajouter de la mémoire aux serveurs.", correct: false },
+    { text: "Redémarrer les serveurs, puis surveiller.", correct: false },
+    { text: "Revenir à la version 2.3.0, après avoir vérifié qu'aucune migration de schéma ne l'empêche.", correct: true },
+  ]}
+  explanation="Un changement précède l'incident et la mémoire sature : une fuite introduite par la nouvelle version est l'hypothèse la plus probable. Ajouter de la mémoire ou redémarrer ne ferait que retarder la rechute (c'est ce qui s'est passé à 10:55). Avant de redémarrer quoi que ce soit, copier les journaux et, si possible, un vidage mémoire : ils serviront à corriger la fuite."
+/>
+
+## Escalader
+
+Escalader, c'est faire appel à quelqu'un d'autre. Il y a deux sens.
+
+| | Escalade **fonctionnelle** | Escalade **hiérarchique** |
+|---|---|---|
+| **Vers qui** | Plus compétent sur le sujet : niveau 2 ou 3, autre équipe, éditeur, hébergeur | Plus haut dans l'organisation : responsable d'équipe, direction |
+| **Pour quoi** | Une expertise ou un accès | Une décision, des moyens, un arbitrage, ou informer |
+| **Exemples** | Le support transmet à l'équipe système ; l'équipe système ouvre un ticket chez l'hébergeur | Couper le service pour limiter une fuite de données ? Rappeler une personne en congé ? |
+| **Déclencheur** | Compétence ou droits insuffisants ; délai de diagnostic dépassé | Impact métier élevé, décision au-delà du niveau de l'équipe, délai de rétablissement dépassé |
+
+Les deux se combinent souvent : un P1 non rétabli au bout de deux heures déclenche à la fois
+l'appel d'un expert supplémentaire et l'information de la direction.
+
+**Règles pratiques :**
+
+- **Escalader tôt.** Des délais fixés par priorité (par exemple : P1 sans piste au bout de
+  30 min, on appelle le niveau suivant) évitent que chacun attende d'avoir épuisé ses idées.
+- **Escalader avec un dossier** : symptômes, horodatages, ce qui a été essayé, ce qu'on attend
+  de la personne appelée.
+- **Ouvrir le ticket fournisseur immédiatement** quand un fournisseur peut être en cause, en
+  parallèle du diagnostic interne. Ses délais de prise en charge dépendent du niveau de
+  contrat ; mieux vaut un ticket fermé pour rien qu'un ticket ouvert une heure trop tard.
+- **L'escalade n'est pas un transfert de responsabilité.** Le responsable de l'incident reste
+  le même ; l'expert appelé rejoint l'équipe.
+
+<ExerciseBlock title="Fonctionnelle ou hiérarchique ?" difficulty={1}>
+  <SelectionMultiple
+    client:visible
+    question="Lesquelles de ces escalades sont hiérarchiques ?"
+    elements={[
+      { text: "Demander à la direction s'il faut couper le portail pour stopper une fuite de données", correct: true, pourquoi: "C'est une décision métier lourde, qui dépasse l'équipe." },
+      { text: "Appeler l'administrateur de bases de données d'astreinte", correct: false, pourquoi: "C'est une expertise : escalade fonctionnelle." },
+      { text: "Ouvrir un ticket de priorité maximale chez l'hébergeur", correct: false, pourquoi: "Accès et expertise d'un tiers : escalade fonctionnelle." },
+      { text: "Informer la responsable du service qu'un P1 n'est pas rétabli après deux heures", correct: true, pourquoi: "Informer et obtenir des moyens : escalade hiérarchique." },
+    ]}
+    explanation="La question à se poser : ai-je besoin de quelqu'un qui sait ou peut faire (fonctionnelle), ou de quelqu'un qui peut décider ou doit savoir (hiérarchique) ?"
+  />
+</ExerciseBlock>

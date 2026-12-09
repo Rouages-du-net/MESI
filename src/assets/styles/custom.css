@@ -680,3 +680,72 @@
   align-items: center;
   gap: 0.3rem;
 }
+
+/* Partie V, chapitre 17 : trieur de situations */
+.tri-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.tri-situation {
+  display: block;
+  margin-bottom: 0.35rem;
+}
+
+/* Chapitre 18 (classification et priorisation) : champs date-heure des outils */
+.outil input[type='datetime-local'] {
+  padding: 0.3rem 0.45rem;
+  border: 1px solid var(--sl-color-gray-4);
+  border-radius: 4px;
+  background: var(--sl-color-black);
+  color: var(--sl-color-white);
+  font: inherit;
+  max-width: 100%;
+  color-scheme: light dark;
+}
+
+/* Partie V, chapitre 19 : constats de relecture, message composé, page de statut */
+.constats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+}
+.constats li {
+  padding: 0.4rem 0.7rem;
+  border-left: 4px solid #f59e0b;
+  border-radius: 4px;
+  background: var(--sl-color-gray-6);
+}
+.constats li.constat-defaut {
+  border-left-color: var(--error-text);
+}
+.message-genere,
+.page-statut {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 6px;
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+}
+.page-statut {
+  white-space: normal;
+}
+.page-statut p,
+.page-statut ul {
+  margin: 0 0 0.4rem;
+}
+.page-statut-titre {
+  font-weight: 600;
+}
+.page-statut-panne {
+  background: var(--error-bg);
+  outline: 1px solid var(--error-text);
+}

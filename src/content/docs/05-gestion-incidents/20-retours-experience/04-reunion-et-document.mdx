@@ -1,0 +1,173 @@
+---
+title: La réunion et le document de REX
+description: Qui inviter, un agenda d'une heure et demie, les règles et les questions de l'animateur, puis le document de REX de l'incident fil rouge commenté, avec un impact chiffré et discutable.
+sidebar:
+  order: 4
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+## Animer la réunion
+
+**Participants** : les personnes qui ont participé à l'incident, un représentant du métier
+touché, et un **animateur** qui n'a pas joué de rôle central dans l'incident. Évitez que
+l'animateur soit le supérieur hiérarchique direct des intervenants : sa présence suffit
+souvent à freiner la parole.
+
+### Un agenda d'une heure et demie
+
+| Partie | Sujet | Durée |
+|---|---|---:|
+| Introduction | Objectif et règles | 5 min |
+| Faits | Relecture de la chronologie, préparée à l'avance | 20 min |
+| Faits | Questions de clarification | 10 min |
+| Analyse | Facteurs contributifs | 20 min |
+| Analyse | Ce qui a bien fonctionné | 5 min |
+| Actions | Propositions d'actions | 15 min |
+| Actions | Choix, responsables, échéances | 10 min |
+| Clôture | Synthèse et suite | 5 min |
+| | **Total** | **90 min** |
+
+Les faits occupent un tiers du temps : tant que tout le monde ne partage pas la même
+chronologie, l'analyse tourne à la confrontation de souvenirs.
+
+### Les règles, rappelées en ouverture
+
+1. On analyse des systèmes et des décisions, pas des personnes.
+2. On s'appuie sur des faits (journaux, horodatages), pas sur des impressions.
+3. Chaque participant s'exprime ; l'animateur sollicite ceux qui parlent peu.
+4. Les décisions de l'époque se jugent avec les informations de l'époque, sans le biais du
+   recul : « avec ce que tu voyais à ce moment-là, qu'est-ce qui t'a fait choisir cette
+   action ? »
+5. On repart avec des actions précises, chacune portée par un responsable, avec une échéance.
+
+**Questions utiles à l'animateur** : « Qu'est-ce que tu voyais à ce moment-là ? »,
+« Qu'est-ce qui t'aurait aidé à décider plus vite ? », « Quelqu'un a-t-il vu un signal plus
+tôt ? », « Qu'est-ce qui nous a sauvés ? ». Ce qui a bien marché mérite d'être préservé :
+une barrière qui a tenu est aussi un résultat.
+
+<Quiz
+  client:visible
+  question="Pendant la relecture de la chronologie, le développeur du module dit : « Franchement, n'importe qui aurait vu que c'était le déploiement. » Que fait l'animateur ?"
+  options={[
+    { text: "Il laisse passer : c'est un avis personnel.", correct: false },
+    { text: "Il recadre vers les faits : qu'est-ce qui, à 10:50, montrait le lien avec le déploiement, et où était-ce visible ?", correct: true },
+    { text: "Il demande à l'astreinte de se justifier.", correct: false },
+    { text: "Il passe directement aux actions pour éviter le conflit.", correct: false },
+  ]}
+  explanation="C'est le biais du recul : le lien est évident pour qui connaît la fin. Ramener la discussion à ce qui était visible (l'information n'était que dans l'outil de déploiement) transforme le reproche en facteur contributif, et en action (afficher les déploiements récents dans le tableau de bord d'astreinte)."
+/>
+
+## Le document de REX
+
+Voici le document de l'incident fil rouge, tel qu'il pourrait être diffusé. Les données sont
+fictives.
+
+```markdown
+# RETOUR D'EXPÉRIENCE - INC-2026-02-16-001 (exemple fictif)
+
+Réunion : mercredi 18/02/2026, 1 h 30 - Animatrice : responsable qualité (non impliquée)
+Participants : astreinte, ingénieur de déploiement, DBA, développeur du module,
+responsable support, représentante du service clients
+
+## 1. Résumé
+Le lundi 16/02, le portail client a été indisponible de 10:30 à 11:45 (heure de Paris,
+1 h 15) pour environ 500 utilisateurs. La version 2.3.1, déployée à 08:40, ne libérait pas
+ses connexions à la base : la mémoire des serveurs s'est remplie jusqu'à l'arrêt
+des processus. Le service a été rétabli par retour à la version 2.3.0.
+
+## 2. Impact
+- Utilisateurs : environ 500, commandes en ligne impossibles pendant 1 h 15
+  (dont 5 min de répit après le redémarrage de 10:50)
+- Chiffre d'affaires différé ou perdu : environ 15 000 € (12 000 €/h en moyenne
+  le lundi matin × 1,25 h ; une partie des commandes a été passée par téléphone)
+- Temps passé par les équipes : environ 20 heures-personnes (incident et REX)
+- Données : aucune perte constatée
+- Délais : rétablissement en 1 h 15 pour un délai P1 de 4 h ; mais l'incident consomme
+  à lui seul près de deux fois le budget d'erreur mensuel du portail (objectif 99,9 % :
+  40 min 19 s en février, mois de 28 jours)
+
+## 3. Chronologie (heure de Paris, UTC+1)
+| Heure | Système | Équipe |
+|-------|---------|--------|
+| 08:40 | Déploiement 2.3.1 sur les 4 serveurs | Tests de fumée OK |
+| 08:45 | La mémoire croît de façon continue | Aucune alerte (pas de règle mémoire) |
+| 10:30 | Processus arrêtés faute de mémoire, erreurs 502 | - |
+| 10:32 | - | Premier signalement d'un utilisateur au support |
+| 10:36 | Alerte de la sonde externe | Ticket ouvert |
+| 10:38 | - | Prise en charge ; incident majeur déclaré à 10:40 |
+| 10:45 | - | Premier message aux clients |
+| 10:50 | Redémarrage : service rétabli | Hypothèse : saturation ponctuelle |
+| 10:55 | Nouvelle saturation | - |
+| 11:00 | - | Escalade vers le développement et la DBA |
+| 11:15 | - | La DBA signale des centaines de connexions inactives : lien avec la 2.3.1 |
+| 11:20 | - | Décision de retour arrière |
+| 11:45 | Version 2.3.0 en place, sondes au vert | Rétablissement confirmé |
+
+## 4. Facteurs contributifs
+- Revue de code : pas de point de contrôle sur la libération des ressources
+- Tests : endurance d'1 h en préproduction, à environ un quart de la charge réelle ;
+  la saturation y aurait demandé plus de 7 h
+- Déploiement : les 4 serveurs mis à jour en même temps, sans étape progressive
+- Supervision : aucune alerte sur la mémoire ; la sonde externe a détecté la panne
+  6 min après son début, après un utilisateur
+- Réponse : la procédure d'astreinte ne demande pas de vérifier les changements
+  récents ; l'information du déploiement n'était visible que dans l'outil de CI
+
+## 5. Ce qui a bien fonctionné
+- Déclaration rapide de l'incident majeur et rôles clairs
+- Premier message 15 min après le début, mises à jour à l'heure annoncée
+- Retour arrière disponible et rapide (25 min entre la décision et le rétablissement)
+
+## 6. Actions
+| N° | Action | Type | Responsable | Échéance | Vérification |
+|----|--------|------|-------------|----------|--------------|
+| A1 | Corriger la fuite (version 2.3.2) | Correction | Responsable du développement | jeu. 19/02 | Mémoire stable 24 h après déploiement |
+| A2 | Alerte sur la croissance de la mémoire | Détection | Responsable de l'exploitation | mer. 25/02 | Fuite simulée en préproduction détectée en moins de 15 min |
+| A3 | Test d'endurance de 8 h à charge réaliste, bloquant avant mise en production | Prévention | Responsable QA | ven. 13/03 | Rejouer la 2.3.1 : le test doit la bloquer |
+| A4 | Déploiement progressif : 1 serveur, 30 min d'observation, puis les autres | Limitation | Responsable DevOps | mar. 31/03 | Étape visible et respectée sur les prochains déploiements |
+| A5 | Afficher les déploiements des dernières 24 h dans le tableau de bord d'astreinte, et ajouter la question « qu'est-ce qui a changé ? » à la procédure | Réponse | Responsable de l'exploitation | ven. 27/02 | Testé lors d'un exercice d'astreinte |
+
+## 7. Enseignements
+- Une fuite lente se détecte par sa tendance, pas par un seuil fixe
+- « Qu'est-ce qui a changé ? » doit être la première question de l'astreinte
+- Le retour arrière rapide a limité les dégâts : il faut le préserver
+```
+
+Quelques points de méthode visibles dans ce document :
+
+- **Aucun nom** n'est associé à une erreur : les acteurs sont désignés par leur rôle.
+- **L'impact chiffré dit comment il est calculé** (chiffre d'affaires horaire moyen × durée),
+  pour que chacun puisse le discuter. On évite les chiffres invérifiables.
+- **Chaque action a un type, un responsable unique, une échéance (un jour ouvré) et un
+  critère de vérification** qui teste l'effet, pas seulement la réalisation.
+- **La chronologie indique son fuseau**, et les deux colonnes séparent le système et l'équipe.
+
+<KeyConcept title="Respecter le délai P1 ne vaut pas succès">
+  1 h 15 pour un délai P1 de 4 h : le contrat est tenu. Mais le portail a un objectif de
+  99,9 %, soit 0,1 % × 28 jours × 24 h × 60 min = **40,32 min** de budget d'erreur en février.
+  Les 75 minutes de l'incident en consomment **186 %** ; même en retirant les 5 minutes de
+  répit de 10:50, il en reste 174 %. Le délai contractuel est un plafond, l'objectif de
+  disponibilité dit ce que les utilisateurs attendent ([chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/04-budget-d-erreur/)).
+</KeyConcept>
+
+<ExerciseBlock title="Chiffrer l'impact" difficulty={1}>
+  <ReponseNumerique
+    client:visible
+    question="Le même incident aurait eu lieu un samedi après-midi, où le portail réalise en moyenne 4 800 € de chiffre d'affaires par heure. Quel montant le REX indiquerait-il pour 1 h 15 d'indisponibilité ?"
+    attendu={6000}
+    tolerance={1}
+    unite="€"
+    solution="4 800 € × 1,25 h = 6 000 €. On écrit le calcul à côté du résultat, et l'on précise qu'il s'agit d'un chiffre d'affaires différé ou perdu : une partie des clients revient plus tard ou commande par un autre canal."
+  />
+</ExerciseBlock>
+
+<CommonError title="Un REX qui ne contient que la cause technique">
+  « Fuite mémoire dans la 2.3.1, corrigée en 2.3.2 » : tout est vrai, et rien n'empêchera la
+  prochaine fuite d'aller en production sans être vue. La correction (A1) traite **cet**
+  incident ; les actions A2 à A5 traitent les barrières, donc **les suivants**.
+</CommonError>

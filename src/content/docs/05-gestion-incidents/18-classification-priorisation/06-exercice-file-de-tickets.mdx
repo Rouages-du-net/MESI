@@ -1,0 +1,75 @@
+---
+title: "Exercice : prioriser une file de tickets"
+description: Huit tickets à qualifier avec les critères et la matrice du chapitre, puis un reclassement et un calcul de délai.
+sidebar:
+  order: 6
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import ExercicePriorisation from '@/components/interactive/ExercicePriorisation';
+
+**Situation.** Vous êtes chargé de qualifier les tickets de la semaine dans le centre de support
+de TechCorp. Le portail client, le site marchand et la paie figurent dans la liste des services
+critiques. Les critères d'impact et d'urgence, la matrice et les délais sont ceux du chapitre
+([page 2](/05-gestion-incidents/18-classification-priorisation/02-impact-urgence-matrice/) et
+[page 5](/05-gestion-incidents/18-classification-priorisation/05-delais-et-mesure/)).
+
+<TeacherNote title="Déroulement (30 min)">
+  Chaque binôme qualifie la file sans outil (10 min), puis vérifie avec l'exercice interactif.
+  La mise en commun porte sur les tickets où plusieurs réponses sont défendables (T1, T2, T4,
+  T5) : l'objectif n'est pas l'unanimité, mais que chaque choix soit justifié par un fait et que
+  tout écart à la grille soit écrit. Les questions 2 et 3 se traitent ensuite individuellement.
+</TeacherNote>
+
+## 1. Qualifier la file
+
+<ExercicePriorisation client:visible />
+
+## 2. Le ticket T1 évolue
+
+<ExerciseBlock title="Reclasser" difficulty={2}>
+  <Quiz
+    client:visible
+    contexte={`T1, portail client, qualifié P2 à 10:05 (30 % des connexions en erreur).
+10:40  les erreurs touchent 70 % des connexions, et la proportion augmente.`}
+    question="Que faites-vous ?"
+    options={[
+      { text: "Rien : la priorité a été fixée à la qualification.", correct: false },
+      { text: "Relever en P1 : impact élevé (service critique inutilisable pour la majorité), urgence élevée (l'impact s'étend) ; noter l'heure et le motif, déclencher la procédure d'incident majeur.", correct: true },
+      { text: "Attendre 30 minutes de stabilité avant de changer la priorité.", correct: false },
+    ]}
+    explanation="On relève sans hésiter ; c'est l'abaissement qui demande 30 minutes de stabilité. Pour la mesure du rétablissement, l'incident comptera comme un P1 depuis son début (10:00 environ), selon la règle de la plus haute priorité atteinte."
+  />
+</ExerciseBlock>
+
+## 3. Le disque du vendredi soir
+
+<ExerciseBlock title="Échéance en heures ouvrées" difficulty={2}>
+  <p>
+    Reprenez T5 avec un RAID 5 au lieu d'un RAID 6 : la grappe n'a plus aucune redondance.
+    Impact faible, urgence élevée : P3 par la grille. Le ticket est ouvert le vendredi
+    20 février 2026 à 17 h.
+  </p>
+  <ReponseNumerique
+    client:visible
+    question="Avec le délai de rétablissement P3 (27 h ouvrées, lundi-vendredi, 9 h-18 h), combien de jours calendaires le serveur de sauvegarde peut-il rester sans redondance, au pire ?"
+    attendu={5}
+    tolerance={0}
+    unite="jours"
+    indice="Vendredi 17 h-18 h, puis lundi, mardi : où en est-on le mercredi matin ?"
+    solution="Vendredi : 1 h. Lundi et mardi : 18 h (total 19 h). Il reste 8 h le mercredi : échéance le mercredi 25 février à 17 h, soit 5 jours calendaires après l'ouverture. C'est long pour un serveur de sauvegarde sans redondance : c'est l'argument d'un plancher local (« perte de toute redondance : au moins P2 », ou un remplacement planifié avant le lundi), à écrire dans les règles plutôt qu'à décider dans l'urgence."
+  />
+</ExerciseBlock>
+
+## 4. Pour aller plus loin
+
+- Reprenez les tickets T3 et T8 avec la matrice interactive de la
+  [page 2](/05-gestion-incidents/18-classification-priorisation/02-impact-urgence-matrice/) :
+  quel fait faudrait-il changer pour qu'ils descendent en P2 ?
+- Dans votre organisation (ou votre lieu de stage), la liste des services critiques existe-t-elle ?
+  Qui l'a validée ? Est-elle la même que celle du plan de continuité ?
+- La communication autour d'un P1 suit ses propres règles : c'est l'objet du
+  [chapitre 19](/05-gestion-incidents/19-communication/01-principes-et-publics/).

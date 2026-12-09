@@ -1,0 +1,120 @@
+---
+title: Catégoriser les incidents
+description: La catégorie dit ce qui est touché, la priorité dans quel ordre on s'en occupe ; un catalogue court à deux niveaux, et la frontière entre incident et demande de service.
+sidebar:
+  order: 1
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Une équipe reçoit plus d'incidents qu'elle ne peut en traiter à la fois. **Prioriser**, c'est
+décider dans quel ordre, et avec quels moyens. Sans règles écrites, la priorité dépend de
+l'humeur, de l'heure, et surtout de la personne qui appelle. Ce chapitre construit des règles
+**simples, observables et défendables** : on doit pouvoir expliquer à un utilisateur pourquoi
+son ticket passe après un autre.
+
+Le [chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/01-vocabulaire/) a décrit le
+cycle de vie d'un incident ; la qualification en est la deuxième étape. Ce chapitre en détaille
+les deux décisions : la **catégorie** et la **priorité**.
+
+<TeacherNote title="Organisation du chapitre (environ 4 h)">
+  <ul>
+    <li>Catégoriser : 20 min, avec le catalogue de l'établissement s'il existe.</li>
+    <li>Impact, urgence et matrice : 1 h, avec la matrice interactive ; faire varier un seul critère à la fois.</li>
+    <li>Gravité, incident majeur et reclassement : 40 min, avec le simulateur de reclassement.</li>
+    <li>Pièges et outillage : 40 min ; le score pondéré se discute en groupe avant de lire la critique.</li>
+    <li>Délais et mesure : 45 min, avec le calculateur ; insister sur les heures ouvrées et les pauses.</li>
+    <li>Exercice final (file de tickets) : 30 min en binômes, puis mise en commun des désaccords.</li>
+  </ul>
+  Les scripts Python des pages 4 et 5 ont été exécutés (Python 3.13) : les sorties montrées sont
+  les leurs. Les valeurs chiffrées des pages sont recalculées par les tests du cours.
+</TeacherNote>
+
+## Catégorie et priorité : deux questions différentes
+
+<KeyConcept title="Ce qui est touché, et dans quel ordre">
+  La **catégorie** décrit *ce qui* est touché (réseau, application, poste de travail…). La
+  **priorité** décrit *dans quel ordre* on s'en occupe. Les deux sont indépendantes : une panne
+  réseau peut être P1 (le lien Internet du siège) ou P4 (une prise murale d'une salle de réunion).
+</KeyConcept>
+
+La catégorie sert surtout **après coup** :
+
+- **orienter** le ticket vers la bonne équipe dès la qualification ;
+- **repérer les incidents répétés** sur un même composant (dix incidents « certificats » en un
+  an appellent une gestion automatisée des renouvellements) ;
+- **alimenter la gestion des problèmes**, qui cherche les causes communes.
+
+## Un catalogue court, à deux niveaux
+
+<Diagramme
+  titre="Les cinq catégories de premier niveau d'un catalogue d'incidents"
+  code={`flowchart TB
+    A[Incidents] --> B[Infrastructure<br/>serveurs, stockage, sauvegarde]
+    A --> C[Application<br/>web, API, mobile, progiciel]
+    A --> D[Réseau<br/>connectivité, VPN, DNS, certificats]
+    A --> E[Sécurité<br/>compromission, logiciel malveillant, fuite]
+    A --> F[Poste de travail<br/>matériel, logiciel, impression]`}
+/>
+
+Exemple de catalogue (extrait) :
+
+| Niveau 1 | Niveau 2 |
+|---|---|
+| 1. Infrastructure | 1.1 Serveurs · 1.2 Bases de données · 1.3 Stockage · 1.4 Sauvegarde |
+| 2. Applications | 2.1 Web · 2.2 API · 2.3 Mobile |
+| 3. Réseau | 3.1 Connectivité (Internet, inter-sites) · 3.2 Services (DNS, certificats, pare-feu) |
+| 4. Sécurité | 4.1 Compromission · 4.2 Logiciel malveillant · 4.3 Fuite de données · 4.4 Déni de service |
+| 5. Poste de travail | 5.1 Matériel · 5.2 Logiciels |
+
+<CommonError title="Le catalogue de 150 valeurs">
+  Au-delà de deux niveaux et d'une trentaine de valeurs, les personnes qui qualifient choisissent
+  au hasard, ou prennent toujours « Autre ». Les statistiques par catégorie deviennent alors
+  fausses sans que personne s'en aperçoive. Un bon indicateur de santé du catalogue : la part des
+  tickets classés « Autre ». Si elle grandit, il faut revoir les catégories, pas les personnes.
+</CommonError>
+
+La catégorie choisie à l'ouverture est souvent **provisoire** : un « problème réseau » signalé
+par un utilisateur se révèle être un certificat expiré, ou une base saturée. On la corrige à la
+résolution, quand la cause est connue ; ce sont les catégories corrigées qui servent aux
+statistiques.
+
+## Incident ou demande de service ?
+
+Un mot de passe oublié ou des droits insuffisants figurent souvent dans ce type de catalogue. Ils
+relèvent en général de la **demande de service** : rien n'est en panne, l'utilisateur demande
+quelque chose de prévu (réinitialisation, ouverture d'un accès), avec ses propres délais et
+souvent une validation. Ils deviennent des incidents si **le mécanisme lui-même est en panne** :
+le portail de réinitialisation ne répond plus, l'annuaire refuse toutes les connexions.
+
+<ExerciseBlock title="Trier les tickets du matin" difficulty={1}>
+  <SelectionMultiple
+    client:visible
+    question="Lesquels de ces tickets sont des incidents (et non des demandes de service) ?"
+    elements={[
+      { text: "« J'ai oublié mon mot de passe »", correct: false, pourquoi: "Demande de service : la réinitialisation est un service prévu, rien n'est en panne." },
+      { text: "« Le portail de réinitialisation des mots de passe affiche une erreur 500 »", correct: true, pourquoi: "Le mécanisme lui-même est en panne : c'est un incident, qui touche potentiellement tout le monde." },
+      { text: "« Je voudrais accéder au dossier partagé de la comptabilité »", correct: false, pourquoi: "Demande d'accès, avec validation par le responsable du dossier." },
+      { text: "« Depuis ce matin, plus personne du service achats n'ouvre le dossier partagé qui marchait hier »", correct: true, pourquoi: "Un service qui fonctionnait ne fonctionne plus : incident." },
+      { text: "« Merci d'installer le logiciel de cartographie sur mon poste »", correct: false, pourquoi: "Demande de service (installation prévue au catalogue)." },
+    ]}
+    explanation="Un incident est une interruption ou une dégradation non prévue d'un service ; une demande de service porte sur quelque chose de prévu au catalogue. La frontière compte : les deux ne suivent ni les mêmes délais ni les mêmes indicateurs."
+  />
+</ExerciseBlock>
+
+<Quiz
+  client:visible
+  question="Le lien Internet d'une agence de 3 personnes tombe un samedi, agence fermée. Quelle affirmation est juste ?"
+  options={[
+    { text: "Catégorie Réseau, donc priorité élevée : le réseau est critique.", correct: false },
+    { text: "Catégorie Réseau ; la priorité se décide séparément, avec l'impact et l'urgence (ici faibles jusqu'à lundi).", correct: true },
+    { text: "Ce n'est pas un incident puisque personne n'est gêné.", correct: false },
+  ]}
+  explanation="La catégorie ne dit rien de la priorité. C'est bien un incident (le service est interrompu), mais personne n'est gêné avant lundi : l'urgence est faible, à condition que le lien soit rétabli avant l'ouverture. La page suivante montre comment combiner impact et urgence."
+/>

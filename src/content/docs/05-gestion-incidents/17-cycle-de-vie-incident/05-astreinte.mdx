@@ -1,0 +1,129 @@
+---
+title: L'astreinte
+description: Primaire, secondaire et escalade automatique, rotation et charge, peu d'alertes mais justes, et le cadre légal français de l'astreinte.
+sidebar:
+  order: 5
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+Le chapitre 3 du livre présente le principe des astreintes. Cette page détaille ce qui fait
+qu'une astreinte fonctionne, ou épuise ceux qui la tiennent.
+
+## Organisation
+
+- **Primaire et secondaire.** La personne d'astreinte primaire reçoit les alertes ; si elle
+  n'a pas accusé réception au bout d'un délai fixé (par exemple 10 min), l'alerte passe au
+  secondaire, puis au responsable. Cette **escalade automatique** est prévue dans les outils
+  d'astreinte (PagerDuty, Opsgenie, Grafana OnCall) et dans les fonctions d'escalade des outils
+  de supervision comme Zabbix.
+- **Rotation.** Une semaine par personne est le rythme le plus courant, avec une passation à
+  heure fixe en journée (par exemple le lundi à 10 h, pas à minuit).
+- **Périmètre.** Chaque astreinte couvre une liste de services connue, avec pour chacun les
+  procédures et les contacts (éditeurs, hébergeurs, responsables métier).
+- **Moyens.** Accès distant testé depuis le domicile, téléphone, copie hors ligne des
+  procédures.
+
+<Diagramme
+  titre="Escalade automatique d'une alerte non acquittée"
+  code={`flowchart LR
+    A[Alerte critique] --> P[Primaire]
+    P -->|acquitte| OK[Prise en charge]
+    P -->|pas d'accusé<br/>après 10 min| S[Secondaire]
+    S -->|acquitte| OK
+    S -->|pas d'accusé<br/>après 10 min| R[Responsable]
+    R --> OK`}
+/>
+
+<ExerciseBlock title="Ce que coûte une escalade" difficulty={1}>
+  <ReponseNumerique
+    client:visible
+    question="Délai d'escalade : 10 min. À 3 h, le primaire ne se réveille pas ; le secondaire acquitte 4 minutes après avoir été appelé. Combien de minutes s'écoulent entre l'alerte et la prise en charge ?"
+    attendu={14}
+    tolerance={0}
+    unite="min"
+    indice="Le secondaire n'est appelé qu'une fois le délai du primaire écoulé."
+    solution="10 + 4 = 14 minutes. C'est tout l'intérêt du secondaire : sans lui, l'alerte aurait attendu le réveil du primaire. C'est aussi une limite : sur un service à 99,99 % par mois, le budget entier est d'environ 4 min 20 s (30 jours × 24 h × 60 min × 0,01 % = 4,32 min). Un tel objectif ne se tient pas avec une prise en charge humaine la nuit : il demande une bascule automatique (chapitre 22)."
+  />
+
+  <ReponseNumerique
+    client:visible
+    question="Rotation d'une semaine sur trois personnes : combien de semaines d'astreinte par an pour chacune ?"
+    attendu={17.3}
+    tolerance={0.4}
+    unite="semaines"
+    solution="52 ÷ 3 ≈ 17,3 semaines, soit une semaine sur trois toute l'année. Avec six personnes, 52 ÷ 6 ≈ 8,7, soit environ 9 semaines. En dessous de quatre ou cinq personnes, la charge pèse lourd sur la vie personnelle : c'est un argument pour mutualiser l'astreinte entre équipes, ou réduire son périmètre."
+  />
+</ExerciseBlock>
+
+## Peu d'alertes, mais des alertes justes
+
+Une astreinte qui sonne dix fois par nuit épuise, puis fait ignorer les alertes, y compris la
+bonne. Quelques règles :
+
+- toute alerte qui réveille quelqu'un doit demander une **action humaine immédiate** ; sinon,
+  elle attend le matin ;
+- chaque alerte inutile est **corrigée** (seuil, durée, suppression) dans la semaine ;
+- on suit le **nombre d'alertes par astreinte** et le **nombre de nuits interrompues**.
+  L'ouvrage *Site Reliability Engineering* de Google retient au plus deux incidents par
+  période d'astreinte de 12 heures, pour laisser le temps de bien traiter chacun et d'en tirer
+  des leçons ;
+- après une nuit d'intervention, la personne récupère, ce qui est aussi une obligation légale.
+
+La [revue des alertes](/04-supervision-journalisation/16-analyser-alerter-detecter/04-alertmanager-et-fatigue/)
+du chapitre 16 est l'outil de cette discipline.
+
+## Le cadre légal en France
+
+Pour les salariés de droit privé, l'astreinte est encadrée par le Code du travail (articles
+L. 3121-9 à L. 3121-12). Les modalités précises dépendent de la convention collective et des
+accords d'entreprise, à consulter avec les ressources humaines.
+
+| Point | Ce que dit le texte |
+|---|---|
+| **Définition** (art. L. 3121-9) | Période pendant laquelle le salarié, sans être sur son lieu de travail et sans être à la disposition permanente et immédiate de l'employeur, doit être en mesure d'intervenir pour accomplir un travail au service de l'entreprise |
+| **Intervention** (art. L. 3121-9) | Temps de travail effectif ; selon la jurisprudence, le trajet pour se rendre sur le lieu d'intervention en fait partie. Elle se paie ou se récupère comme tel, heures supplémentaires comprises le cas échéant |
+| **Contrepartie** (art. L. 3121-9) | L'astreinte elle-même donne droit à une contrepartie, financière ou en repos, même sans intervention |
+| **Repos** (art. L. 3121-10) | Hors interventions, la période d'astreinte compte dans le repos quotidien (11 heures consécutives) et hebdomadaire. Une intervention de nuit interrompt le repos : on organise la reprise du lendemain pour que le salarié bénéficie de son repos quotidien |
+| **Information** | Le salarié connaît sa programmation dans un délai raisonnable ; à défaut d'accord, la partie réglementaire du Code fixe quinze jours, réductibles en cas de circonstances exceptionnelles sans descendre sous un jour franc |
+| **Mise en place** (art. L. 3121-11 et L. 3121-12) | Par accord d'entreprise ou de branche ; à défaut, par l'employeur après avis du comité social et économique (CSE) et information de l'inspection du travail |
+
+Une astreinte trop contraignante peut **changer de nature**. La Cour de justice de l'Union
+européenne a jugé (arrêt *Matzak*, 2018, puis deux arrêts du 9 mars 2021) qu'une période
+d'astreinte peut être requalifiée en temps de travail si ses contraintes affectent
+objectivement et très significativement la faculté du salarié de gérer librement son temps,
+par exemple avec un délai d'intervention de quelques minutes. Exiger d'être devant son écran
+en cinq minutes, de jour comme de nuit, relève de ce risque.
+
+Les agents publics relèvent de règles propres à leur fonction publique, et les salariés au
+forfait en jours ont des modalités particulières. Dans tous les cas, les ressources humaines
+valident l'organisation avant sa mise en place.
+
+<CommonError title="« Garde ton téléphone allumé, au cas où »">
+  Sans planning ni contrepartie, ce n'est pas une organisation : c'est une astreinte de fait,
+  non payée, qui pose un problème juridique et finit par user les équipes. Soit le service a
+  besoin d'une astreinte et on l'organise, soit il n'en a pas besoin et personne n'est appelé
+  hors des heures prévues.
+</CommonError>
+
+<Quiz
+  client:visible
+  question="Une technicienne d'astreinte est appelée de 2 h à 3 h 30 du matin. Que doit prévoir l'organisation ?"
+  options={[
+    { text: "Rien : le temps d'astreinte compte déjà comme repos.", correct: false },
+    { text: "Payer l'heure et demie d'intervention ; l'astreinte de la nuit suffit à compenser le reste.", correct: false },
+    { text: "Compter l'intervention (trajet compris s'il y en a un) comme temps de travail effectif, et décaler sa reprise pour qu'elle bénéficie de son repos quotidien.", correct: true },
+  ]}
+  explanation="Hors intervention, l'astreinte compte dans le repos ; l'intervention, elle, est du travail effectif et interrompt le repos. Les modalités (récupération, majoration) dépendent de l'accord applicable."
+/>
+
+<KeyConcept title="Une astreinte se mesure">
+  Alertes par semaine, nuits interrompues, part des alertes suivies d'une action : ces trois
+  chiffres, revus chaque mois, disent si l'astreinte est soutenable. S'ils se dégradent, on
+  corrige les alertes et les causes, pas la résistance des personnes.
+</KeyConcept>

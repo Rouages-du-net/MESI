@@ -1,0 +1,217 @@
+---
+title: Le cycle de vie et le ticket
+description: Les statuts d'un incident, les six activités qui le font avancer, le ticket du fil rouge et ses trois horaires, puis les questions et commandes d'un premier diagnostic.
+sidebar:
+  order: 2
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+## Les statuts
+
+Quel que soit l'outil (GLPI, Jira Service Management, ServiceNow, voire un tableur), un
+incident passe par une suite de **statuts**. Les noms varient, la logique reste la même.
+
+<Diagramme
+  titre="Statuts d'un incident, de l'ouverture à la clôture"
+  code={`stateDiagram-v2
+    state "Pris en charge" as PEC
+    state "En attente" as ATT
+    state "Résolu" as RES
+    [*] --> Nouveau : alerte ou signalement
+    Nouveau --> PEC : une personne s'en occupe
+    PEC --> ATT : attente d'un tiers
+    ATT --> PEC : réponse reçue
+    PEC --> RES : service rétabli
+    RES --> PEC : l'utilisateur signale que ça ne marche pas
+    RES --> Clos : confirmation ou délai écoulé
+    Clos --> [*]`}
+/>
+
+**Résolu** n'est pas **clos** : entre les deux, l'utilisateur peut signaler que le service ne
+fonctionne toujours pas, et l'incident revient en cours de traitement sans perdre son
+historique.
+
+## Les six activités
+
+1. **Détection.** Par la supervision (sonde externe, seuil, détection d'anomalie, voir la
+   [partie IV](/04-supervision-journalisation/)), par un utilisateur, ou par l'équipe au
+   détour d'une autre tâche. Le but : que la supervision détecte avant les utilisateurs, au
+   moins pour les services critiques.
+2. **Enregistrement.** On ouvre un ticket, même pour un incident réglé en deux minutes : sans
+   trace, ni statistiques, ni repérage des incidents répétés, ni retour d'expérience. Pour un
+   incident majeur, une ligne suffit au début, on complète au fil de l'eau.
+3. **Qualification et priorisation.** Est-ce bien un incident, et pas une demande ? Quel
+   service, combien d'utilisateurs, existe-t-il un contournement ? On en déduit une priorité
+   ([chapitre 18](/05-gestion-incidents/18-classification-priorisation/01-categoriser/)) et, si
+   les critères sont remplis, on déclare un
+   [incident majeur](/05-gestion-incidents/17-cycle-de-vie-incident/03-declarer-et-organiser/).
+4. **Diagnostic.** On cherche **de quoi** le service a besoin pour fonctionner à nouveau, ce
+   qui n'est pas toujours **pourquoi** il est tombé. Si l'équipe ne trouve pas, elle
+   [escalade](/05-gestion-incidents/17-cycle-de-vie-incident/04-attenuer-et-escalader/).
+5. **Rétablissement.** Le service fonctionne à nouveau, par une correction ou par un
+   contournement. On le **vérifie** avec les moyens qui ont détecté la panne (la sonde repasse
+   au vert, le taux d'erreur revient à la normale), et si possible avec un utilisateur. Un
+   contournement appelle l'ouverture d'un **problème**.
+6. **Clôture.** L'utilisateur confirme, ou un délai convenu s'écoule (par exemple trois jours
+   ouvrés sans réponse). On complète le ticket : chronologie, cause si elle est connue,
+   solution, liens vers le problème et le retour d'expérience.
+
+L'objectif de délai de **détection** dépend de la **criticité du service**, pas de la
+priorité de l'incident : on ne connaît pas encore la priorité d'un incident qu'on n'a pas
+détecté.
+
+| Criticité du service | Détection visée | Moyen |
+|---|---|---|
+| Critique (vente en ligne, production, paie) | Moins de 5 min | Sonde externe toutes les minutes, alerte sur les symptômes visibles (erreurs, latence) |
+| Important (outils internes du quotidien) | Moins de 15 min | Supervision des ressources et des journaux |
+| Standard (outils d'appoint) | Dans la journée | Supervision de base, signalements des utilisateurs |
+
+## Le ticket du fil rouge
+
+Voici le ticket de l'incident INC-2026-02-16-001 à sa clôture. Les données sont fictives.
+
+```markdown
+# INCIDENT INC-2026-02-16-001
+
+## Informations générales
+- Ouvert le : lundi 16/02/2026 à 10:36 (alerte de la sonde HTTP externe)
+- Premier signalement : 10:32, courriel d'un utilisateur au support
+- Début de l'impact : 10:30 (premières erreurs 502 dans les journaux du répartiteur)
+- Statut : CLOS (le 16/02 à 16:00, après confirmation du métier)
+- Responsable de l'incident : Admin A (astreinte de la semaine)
+
+## Description
+- Symptôme : portail client inaccessible (erreur 502 Bad Gateway)
+- Impact : tous les utilisateurs connectés (environ 500)
+- Service touché : portail client (service critique)
+- Contournement pour les utilisateurs : aucun
+
+## Qualification
+- Priorité : P1 (impact élevé, urgence élevée), incident majeur déclaré à 10:40
+- Catégorie : Application > Portail client > Indisponibilité
+
+## Chronologie (résumé, détail dans le REX)
+| Heure | Événement |
+|-------|-----------|
+| 08:40 | Déploiement de la version 2.3.1 du portail |
+| 10:30 | Début des erreurs 502 (processus arrêtés faute de mémoire) |
+| 10:50 | Redémarrage : service rétabli 5 min, puis rechute |
+| 11:15 | Lien établi avec la version 2.3.1 |
+| 11:45 | Retour à la version 2.3.0 terminé, service rétabli et vérifié |
+
+## Cause (à ce stade)
+Fuite mémoire introduite par la version 2.3.1 : les connexions à la base de données
+ne sont pas libérées. Problème PRB-2026-014 ouvert pour la correction.
+
+## Solution appliquée
+Contournement : retour à la version 2.3.0. Correction attendue en 2.3.2.
+
+## Suites
+- Retour d'expérience planifié le 18/02 (voir chapitre 20)
+- Durée jusqu'au rétablissement définitif : 1 h 15 (10:30 - 11:45),
+  dont environ 5 min de répit après le redémarrage de 10:50
+```
+
+Trois horaires distincts apparaissent en tête : **début de l'impact** (10:30), **premier
+signalement** (10:32), **ouverture du ticket** (10:36). Ils ne coïncident presque jamais, et
+l'écart entre eux est précisément ce que mesurent les
+[indicateurs](/05-gestion-incidents/17-cycle-de-vie-incident/07-mesurer/).
+
+<KeyConcept title="Le début de l'impact se reconstitue après coup">
+  Personne ne sait à 10:30 que l'incident commence. Le début de l'impact se retrouve ensuite
+  dans les journaux (première erreur 502 du répartiteur) ou sur les métriques. C'est pourtant
+  lui, et non l'ouverture du ticket, qui marque le début de ce que les utilisateurs ont subi.
+</KeyConcept>
+
+<ExerciseBlock title="Lire le ticket" difficulty={1}>
+  <ReponseNumerique
+    client:visible
+    question="Combien de minutes la sonde externe a-t-elle mis à donner l'alerte, depuis le début de l'impact ?"
+    attendu={6}
+    tolerance={0}
+    unite="min"
+    indice="Comparez l'heure d'ouverture du ticket (alerte de la sonde) et le début de l'impact."
+    solution="10:36 − 10:30 = 6 minutes, au-delà des 5 minutes visées pour un service critique. Un utilisateur a été plus rapide (10:32), mais son courriel est resté 4 minutes dans la boîte du support sans ouvrir de ticket : la détection réelle date de 10:32, la prise en compte de 10:36. Deux pistes pour le retour d'expérience : une sonde plus fréquente ou un seuil plus court, et un circuit qui transforme vite un signalement en ticket."
+  />
+
+  <Quiz
+    client:visible
+    question="Le ticket indique 1 h 15 entre 10:30 et 11:45. Combien de temps le portail a-t-il réellement été indisponible ?"
+    options={[
+      { text: "1 h 15 exactement.", correct: false },
+      { text: "Environ 1 h 10 : le redémarrage de 10:50 a rendu le service pendant 5 minutes.", correct: true },
+      { text: "55 minutes : de 10:50 à 11:45.", correct: false },
+    ]}
+    explanation="De 10:30 à 10:50 (20 min) puis de 10:55 à 11:45 (50 min) : 70 minutes d'indisponibilité. Le délai de rétablissement d'un incident se mesure jusqu'au rétablissement définitif (1 h 15) ; le calcul de disponibilité du chapitre 24 compte les minutes réellement perdues (1 h 10). Les deux chiffres sont justes, à condition de dire lequel on donne."
+  />
+</ExerciseBlock>
+
+## Le premier diagnostic
+
+Avant de taper la moindre commande, cinq questions orientent la recherche :
+
+```markdown
+- [ ] Depuis quand exactement ? (horodatage du premier symptôme, pas de l'alerte)
+- [ ] Qui est touché ? Tout le monde, un site, un type de client, un navigateur ?
+- [ ] Qu'est-ce qui a changé ? Déploiement, configuration, certificat, fournisseur,
+      volume de trafic, date (fin de mois, changement d'heure)
+- [ ] Qu'est-ce qui marche encore ? (une page statique, l'API, l'interface d'administration)
+- [ ] Est-ce déjà arrivé ? (base de connaissances, tickets précédents, erreurs connues)
+```
+
+La troisième question est la plus rentable : une grande partie des incidents suit un
+changement, et le [chapitre 22](/06-disponibilite-resilience/22-redondance-et-bascule/04-deployer-sans-interruption/)
+montre comment rendre le retour arrière rapide. Dans le fil rouge, le déploiement de 08:40
+précède de presque deux heures les premières erreurs : une fuite mémoire met du temps à
+saturer, et c'est ce délai qui a masqué le lien.
+
+Sur un serveur Linux, quelques commandes non interactives donnent une première image ; leur
+sortie se copie dans le canal de l'incident.
+
+```bash
+# Charge, mémoire, disques
+uptime                                  # charge moyenne sur 1, 5 et 15 min
+free -m                                 # mémoire et swap, en Mo
+df -h                                   # occupation des systèmes de fichiers
+ps aux --sort=-%mem | head -n 10        # processus les plus gourmands en mémoire (avec l'en-tête)
+journalctl -k --since "1 hour ago" | grep -i -E "oom|killed process"   # arrêts faute de mémoire
+
+# Journaux du service
+journalctl -u nginx --since "30 min ago" --no-pager | tail -n 50
+awk '$9 == 502' /var/log/nginx/access.log | wc -l   # réponses 502 (format combined : statut en 9e champ)
+
+# Réseau
+ss -tlnp                                # ports en écoute et processus associés
+curl -sS -o /dev/null -w "%{http_code} %{time_total}s\n" https://portail.exemple.fr/sante
+```
+
+Côté PostgreSQL, les requêtes les plus coûteuses se lisent dans `psql` :
+
+```sql
+-- Extension pg_stat_statements ; la colonne s'appelle total_exec_time
+-- depuis PostgreSQL 13, total_time avant
+SELECT left(query, 60) AS requete, calls, round(total_exec_time) AS ms_total
+FROM pg_stat_statements
+ORDER BY total_exec_time DESC
+LIMIT 10;
+```
+
+<CommonError title="Compter « 502 » n'importe où dans la ligne">
+  `grep -c " 502 " access.log` compte aussi les réponses réussies dont la **taille** vaut
+  502 octets (`" 200 502 "`). Le statut se lit dans son champ : `awk '$9 == 502'` pour le
+  format `combined` de nginx. La
+  [page 1 du chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/)
+  détaille l'extraction par champ et ses pièges.
+</CommonError>
+
+Ces commandes ne remplacent pas une procédure écrite propre à chaque service (*runbook*,
+chapitre 3 du livre). Elles servent quand il n'y en a pas, ou quand la procédure ne
+correspond pas à ce qu'on observe. La
+[méthode d'investigation](/04-supervision-journalisation/16-analyser-alerter-detecter/02-methode-d-investigation/)
+du chapitre 16 les replace dans une démarche complète.

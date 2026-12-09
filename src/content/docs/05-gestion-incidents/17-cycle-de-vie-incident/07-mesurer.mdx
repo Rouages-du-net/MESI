@@ -1,0 +1,150 @@
+---
+title: Mesurer MTTD, MTTA, MTTR
+description: Décomposer le temps de rétablissement, calculer les indicateurs sur un mois d'incidents, et éviter les trois pièges qui les faussent (point de départ, moyenne, incident encore ouvert).
+sidebar:
+  order: 7
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import CalculateurIndicateursIncidents from '@/components/interactive/CalculateurIndicateursIncidents';
+
+## Trois intervalles
+
+Le [chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/02-mtbf-mttr/)
+définit le **MTTR** comme le temps moyen de rétablissement du service : la durée
+d'indisponibilité totale divisée par le nombre de pannes. Ce temps se décompose en étapes,
+chacune mesurable.
+
+```text
+  début de    détection     prise en      service
+  l'impact    (alerte ou    charge        rétabli
+              signalement)
+     │            │            │              │
+     ├────────────┼────────────┼──────────────┤
+     │◄── MTTD ──►│◄── MTTA ──►│              │
+     │◄──────────────── MTTR ────────────────►│
+```
+
+| Sigle | En anglais | Mesure | Leviers |
+|---|---|---|---|
+| **MTTD** | *Mean Time To Detect* | Du début de l'impact à la détection | Alertes sur les symptômes vus par l'utilisateur, sondes externes ([partie IV](/04-supervision-journalisation/13-superviser/05-grafana-verifications-sondes/)) |
+| **MTTA** | *Mean Time To Acknowledge* | De la détection à la prise en charge par une personne | Astreinte organisée, alertes peu nombreuses et fiables, escalade automatique |
+| **MTTR** | *Mean Time To Restore* | Du début de l'impact au rétablissement du service | Tout ce qui précède, plus procédures écrites, retour arrière rapide, bascule automatique |
+
+<KeyConcept title="Vérifier la définition avant de comparer">
+  Ces sigles n'ont pas de définition normalisée. Certains outils calculent le MTTR depuis
+  l'ouverture du ticket, d'autres jusqu'à la clôture ; le « R » signifie *Repair*, *Recover*,
+  *Restore*, *Resolve* ou *Respond* selon les auteurs. Dans ce cours, le MTTR part du **début
+  de l'impact** et s'arrête au **rétablissement du service**, ce qui le rend cohérent avec le
+  calcul de disponibilité du chapitre 24.
+</KeyConcept>
+
+## Un mois d'incidents
+
+Le journal fictif de mars 2026 compte cinq incidents. Le calculateur le charge par défaut ;
+modifiez-le, ou collez le vôtre.
+
+<CalculateurIndicateursIncidents client:visible />
+
+| Incident | Impact | Détection | Prise en charge | Rétablissement | MTTD | MTTA | Durée |
+|---|---|---|---|---|---|---|---|
+| INC-101 (lundi 2) | 09:10 | 09:25 | 09:29 | 10:05 | 15 | 4 | 55 |
+| INC-102 (lundi 9) | 14:00 | 14:02 | 14:05 | 14:20 | 2 | 3 | 20 |
+| INC-103 (samedi 14) | 03:12 | 03:14 | 03:31 | 04:40 | 2 | 17 | 88 |
+| INC-104 (jeudi 19) | 11:00 | 11:40 | 11:45 | 12:10 | 40 | 5 | 70 |
+| INC-105 (vendredi 27) | 16:30 | 16:31 | 16:33 | 16:38 | 1 | 2 | 8 |
+| **Moyenne** | | | | | **12** | **6,2** | **48,2** |
+
+Ce que l'on en tire :
+
+- **Le MTTD de 12 minutes est tiré par un seul incident** : INC-104, 40 minutes, signalé par
+  un utilisateur. Sans lui, le MTTD serait de 5 minutes. C'est le cas à analyser : quel
+  symptôme la supervision n'a-t-elle pas vu ?
+- **Le MTTA de 6,2 minutes cache une nuit** : INC-103, 17 minutes de prise en charge à 3 h du
+  matin. C'est normal pour une astreinte à domicile, mais incompatible avec un objectif de
+  99,99 % par mois (environ 4 min 20 s de panne permise), comme le montre la
+  [page 5](/05-gestion-incidents/17-cycle-de-vie-incident/05-astreinte/).
+- **Mesuré depuis la détection, le temps moyen tombe à 36,2 minutes**, soit 12 minutes de
+  moins : exactement le MTTD. Un outil qui part de l'ouverture du ticket présente un chiffre
+  flatteur, qui ignore le temps pendant lequel les utilisateurs subissaient la panne sans que
+  personne ne le sache.
+- **Avec cinq incidents, une moyenne est fragile** : la médiane vaut 55 minutes, la pire
+  valeur 88 minutes. On les donne ensemble.
+
+<CommonError title="Trois façons de fausser le MTTR sans le vouloir">
+  <ul>
+    <li><strong>Le point de départ</strong> : partir de l'ouverture du ticket retire le MTTD
+    de chaque incident. Passez le calculateur sur « détection » pour voir l'écart.</li>
+    <li><strong>La moyenne seule</strong> : un incident de 8 heures parmi dix incidents de
+    10 minutes donne une moyenne de plus de 50 minutes, qui ne décrit aucun d'eux.</li>
+    <li><strong>L'incident encore ouvert</strong> : l'exclure du calcul retire précisément le
+    plus long. Chargez « Mars, avec un incident encore ouvert » : exclu, le MTTR reste à
+    48,2 minutes ; compté jusqu'au 31 mars à 23:59, il passe à 200 minutes et la médiane à
+    62,5 minutes. Les deux chiffres se publient avec une mention de l'incident ouvert.</li>
+  </ul>
+</CommonError>
+
+D'autres indicateurs complètent ceux-ci : part des incidents détectés par la supervision avant
+les utilisateurs, incidents répétés (qui signalent un problème non traité), charge
+d'astreinte. Le [retour d'expérience](/05-gestion-incidents/20-retours-experience/01-culture-sans-reproche/)
+dit ensuite **pourquoi** chaque intervalle a duré ce qu'il a duré.
+
+<CommonError title="Piloter au seul nombre d'incidents">
+  Si l'équipe est jugée sur le nombre d'incidents, elle en déclarera moins : exactement le
+  contraire du seuil bas recommandé à la
+  [page 3](/05-gestion-incidents/17-cycle-de-vie-incident/03-declarer-et-organiser/). Un
+  nombre d'incidents qui augmente après une campagne de sensibilisation est souvent une bonne
+  nouvelle : les incidents existaient déjà, on les voit désormais.
+</CommonError>
+
+## Exercices
+
+<ExerciseBlock title="Lire les indicateurs" difficulty={2}>
+  Une équipe présente, pour le trimestre, un « temps moyen de résolution » de 25 minutes,
+  calculé par l'outil de tickets entre l'ouverture et le passage au statut « Résolu ». Sur la
+  même période, 60 % des incidents ont été signalés par des utilisateurs, en moyenne
+  35 minutes après le début des symptômes.
+
+  <ReponseNumerique
+    client:visible
+    question="Quelle durée moyenne les utilisateurs ont-ils subie par incident, au minimum, sur l'ensemble du trimestre ?"
+    attendu={46}
+    tolerance={0.5}
+    unite="min"
+    indice="Seuls 60 % des incidents ont un délai de signalement connu ; répartissez-le sur tous les incidents."
+    solution="25 + 0,6 × 35 = 46 minutes au moins. C'est un minimum : il manque encore le délai de détection des incidents vus par la supervision, et le temps entre le courriel de l'utilisateur et l'ouverture du ticket. Pour les incidents signalés par un utilisateur, la durée subie approche l'heure (25 + 35), si leur traitement dure autant que la moyenne. Le chiffre de 25 minutes mesure le temps passé par l'équipe, pas le temps subi par les utilisateurs."
+  />
+
+  <Quiz
+    client:visible
+    question="Quelle action prioritaire proposez-vous ?"
+    options={[
+      { text: "Accélérer le traitement : renforcer l'astreinte et les procédures.", correct: false },
+      { text: "Améliorer la détection : des alertes sur les symptômes que les utilisateurs ont vus avant la supervision.", correct: true },
+      { text: "Changer d'outil de tickets.", correct: false },
+    ]}
+    explanation="Le traitement (25 min) pèse moins que la détection manquée (35 min pour 60 % des incidents). Chaque incident signalé par un utilisateur est une alerte à écrire. L'indicateur à suivre est le MTTR depuis le début de l'impact, accompagné de la part des incidents détectés par la supervision."
+  />
+</ExerciseBlock>
+
+<ExerciseBlock title="Votre propre journal" difficulty={3}>
+  Reprenez dix incidents récents d'un outil de tickets (en formation : ceux d'un projet de
+  groupe, ou le journal fourni par l'enseignant). Pour chacun, retrouvez le début de l'impact
+  dans les journaux ou les métriques, puis calculez MTTD, MTTA et MTTR avec le calculateur.
+  Quel intervalle domine ? Quel incident analyseriez-vous en premier, et pourquoi ?
+</ExerciseBlock>
+
+<TeacherNote title="Prolongement">
+  <p>
+    Faire comparer, pour le même journal, le chiffre « depuis l'impact » et le chiffre
+    « depuis la détection », puis rédiger la phrase qui accompagnerait chacun dans un rapport
+    mensuel. L'objectif est que les étudiants ne publient jamais un MTTR sans sa définition.
+    Le fil rouge reprend au <a href="/05-gestion-incidents/18-classification-priorisation/01-categoriser/">chapitre 18</a>
+    avec la priorisation de l'incident.
+  </p>
+</TeacherNote>

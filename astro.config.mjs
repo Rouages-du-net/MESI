@@ -36,6 +36,16 @@ const sidebar = [
     ],
   },
   {
+    label: 'V. Gestion des incidents',
+    items: [
+      { slug: '05-gestion-incidents' },
+      chapitre('05-gestion-incidents/17-cycle-de-vie-incident', "17. Cycle de vie d'un incident"),
+      chapitre('05-gestion-incidents/18-classification-priorisation', '18. Classification et priorisation'),
+      chapitre('05-gestion-incidents/19-communication', "19. Communication pendant et après l'incident"),
+      chapitre('05-gestion-incidents/20-retours-experience', "20. Retours d'expérience"),
+    ],
+  },
+  {
     label: 'VI. Disponibilité et résilience',
     items: [
       { slug: '06-disponibilite-resilience' },

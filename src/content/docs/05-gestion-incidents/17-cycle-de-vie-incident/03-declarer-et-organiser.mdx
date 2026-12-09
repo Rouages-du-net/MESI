@@ -1,0 +1,169 @@
+---
+title: Déclarer, et s'organiser pour un incident majeur
+description: Un seuil de déclaration bas, des critères d'incident majeur écrits à l'avance, les rôles hérités du commandement des interventions, le canal dédié et la passation de relais.
+sidebar:
+  order: 3
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import Quiz from '@/components/interactive/Quiz';
+import DecisionIncidentMajeur from '@/components/interactive/DecisionIncidentMajeur';
+
+## Dans le doute, on déclare
+
+Déclarer un incident qui se révèle bénin coûte quelques minutes. Ne pas déclarer un incident
+réel coûte bien plus : personne ne coordonne, chacun cherche dans son coin, la direction
+l'apprend par un client. On peut toujours abaisser la priorité ou clore en « fausse alerte »,
+et personne ne doit être critiqué pour l'avoir fait.
+
+Les signes qui doivent déclencher une déclaration, même sans certitude :
+
+- plusieurs utilisateurs signalent le même symptôme en peu de temps ;
+- une alerte sur un symptôme visible (taux d'erreur, latence) persiste plus de quelques minutes ;
+- on envisage une action risquée en production (redémarrage d'une base, bascule) ;
+- on ne comprend pas ce qu'on observe au bout de 15 à 30 minutes ;
+- un soupçon d'incident de sécurité, même vague.
+
+## L'incident majeur
+
+Un **incident majeur** est un incident dont l'impact justifie une organisation particulière :
+un responsable désigné, un canal dédié, une communication régulière et un retour d'expérience
+obligatoire. La plupart des organisations le réservent aux P1, et parfois à certains P2
+([chapitre 18](/05-gestion-incidents/18-classification-priorisation/01-categoriser/)). Les
+critères sont **écrits à l'avance** et vérifiables sans débat, par exemple :
+
+| Critère | Exemple de seuil |
+|---|---|
+| Service critique indisponible ou inutilisable | Portail client, paiement, production, paie |
+| Utilisateurs touchés | Plus de la moitié des utilisateurs d'un service, ou un site entier |
+| Données | Perte, corruption ou exposition de données, même partielle |
+| Sécurité | Compromission avérée ou fortement suspectée |
+| Durée | Incident P2 non rétabli après 2 h |
+| Image | Incident visible publiquement (presse, réseaux sociaux) |
+
+<Diagramme
+  titre="Du signalement à la déclaration d'un incident majeur"
+  code={`flowchart TD
+    A[Alerte ou signalement] --> B{Symptôme réel<br/>et persistant ?}
+    B -->|Non, fausse alerte| C[Noter et corriger l'alerte]
+    B -->|Oui ou doute| D[Ouvrir un incident]
+    D --> E{Un critère d'incident<br/>majeur est rempli ?}
+    E -->|Non| F[Traitement courant<br/>selon la priorité]
+    E -->|Oui ou doute| G[Déclarer un incident majeur]
+    G --> H[Nommer le responsable<br/>ouvrir le canal dédié<br/>premier message sous 15 min]
+    F -->|aggravation| G`}
+/>
+
+L'outil applique ces critères et les délais d'escalade d'exemple de la
+[page 4](/05-gestion-incidents/17-cycle-de-vie-incident/04-attenuer-et-escalader/). Essayez le
+fil rouge à 10:40 puis à 11:00, et faites varier le temps écoulé d'un incident P2.
+
+<DecisionIncidentMajeur client:visible />
+
+<CommonError title="Attendre d'être sûr">
+  L'astreinte voit monter les erreurs, hésite à « déranger tout le monde pour rien », tente
+  encore une ou deux choses. Quarante minutes plus tard, l'incident est majeur depuis
+  longtemps, mais rien n'a été organisé. La déclaration n'est pas un aveu d'échec : c'est la
+  mise en place d'une organisation.
+</CommonError>
+
+## Les rôles
+
+Quand plusieurs personnes interviennent, le risque principal n'est plus technique : c'est la
+**confusion**. Deux personnes redémarrent le même service en même temps, une troisième
+applique un correctif que personne n'a validé, la direction appelle l'ingénieur en plein
+diagnostic pour savoir « où on en est ».
+
+Les pompiers ont rencontré ce problème bien avant l'informatique. Le **système de commandement
+des interventions** (*Incident Command System*, ICS) est né aux États-Unis dans les années
+1970, après des feux de forêt en Californie où plusieurs services intervenaient sans
+coordination. Ses principes ont été repris par les équipes d'exploitation, notamment dans
+l'ouvrage *Site Reliability Engineering* de Google (2016) et dans la documentation de réponse
+aux incidents publiée en accès libre par PagerDuty : **un responsable unique, des rôles
+distincts, peu de personnes rattachées à chaque rôle**.
+
+| Rôle | Mission | Ce qu'il ne fait pas |
+|---|---|---|
+| **Responsable de l'incident** (*incident commander*) | Coordonne, fixe les priorités, décide (retour arrière, bascule, escalade), répartit le travail | Il ne tape pas de commandes : s'il plonge dans le diagnostic, plus personne ne voit l'ensemble |
+| **Responsable de la communication** | Rédige et envoie les messages (utilisateurs, direction, clients) au rythme convenu ; filtre les sollicitations | Il n'annonce rien qui n'ait été validé par le responsable de l'incident |
+| **Scribe** | Tient la chronologie horodatée : constats, hypothèses, actions, décisions | Il ne trie pas : il note aussi les fausses pistes, précieuses pour le retour d'expérience |
+| **Experts** | Diagnostiquent et agissent sur leur domaine (réseau, base, application, fournisseur) | Ils n'agissent pas en production sans l'annoncer dans le canal |
+| **Liaison avec le métier** (si besoin) | Fait remonter l'impact réel, valide le rétablissement | |
+
+<KeyConcept title="Le cumul à éviter">
+  Dans une petite équipe, une même personne tient plusieurs rôles. Responsable de l'incident
+  et communication : ça fonctionne. Responsable de l'incident et expert principal : celui qui a
+  les mains dans le moteur ne voit plus la route. Dès qu'une deuxième personne arrive, on
+  sépare ces deux rôles.
+</KeyConcept>
+
+## Le canal dédié
+
+Un incident majeur a son propre **canal de discussion**, nommé d'après le ticket (par exemple
+`#inc-2026-02-16-portail`), et si besoin une visioconférence ouverte en permanence. Ses règles :
+
+- un canal par incident, ouvert dès la déclaration, lien vers le ticket épinglé ;
+- tout ce qui touche la production y est annoncé **avant** d'être fait (« je redémarre app-02 ») ;
+- les décisions y sont écrites, même prises à l'oral ;
+- les curieux lisent sans écrire ; les questions de la direction passent par le responsable de
+  la communication ([chapitre 19](/05-gestion-incidents/19-communication/01-principes-et-publics/)) ;
+- le canal est archivé, pas supprimé : il servira au retour d'expérience.
+
+<CommonError title="Un canal de secours qui dépend de ce qui est tombé">
+  Si la messagerie dépend du réseau ou de l'annuaire en panne, il faut un canal de secours
+  connu d'avance : pont téléphonique, liste de numéros imprimée, messagerie externe. Lors de
+  la panne de Facebook du 4 octobre 2021, les outils internes dépendaient de l'infrastructure
+  tombée, ce qui a compliqué le diagnostic et jusqu'à l'accès physique aux centres de données.
+</CommonError>
+
+## Passer le relais
+
+Au-delà de trois ou quatre heures, ou en pleine nuit, on **passe le relais**, en particulier
+pour le rôle de responsable de l'incident. La passation est explicite, jamais un simple
+départ :
+
+```markdown
+PASSATION - INC-2026-03-07-004 - samedi 07/03 à 02:00
+- Sortant : Admin B ; entrant : Admin C (prend la responsabilité à 02:00)
+- Situation : service de paiement dégradé (15 % d'erreurs), stable depuis 01:20
+- Ce qu'on sait : erreurs liées au fournisseur de paiement, ticket fournisseur n° 88412
+- Ce qu'on a essayé : bascule vers le second point d'accès (sans effet)
+- En cours : attente du rappel du fournisseur (promis avant 03:00)
+- Prochaine communication : 02:30 (page de statut)
+- Décisions en suspens : désactiver le paiement par carte si erreurs > 30 %
+```
+
+Le sortant reste joignable quinze minutes, puis part se reposer.
+
+<ExerciseBlock title="Organiser la réponse" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    contexte={`10:40, fil rouge. Présents : Admin A (astreinte), Admin D (développeur
+du portail), la responsable du support. La directrice commerciale appelle Admin A
+toutes les cinq minutes.`}
+    question="Quelles décisions sont bonnes ?"
+    elements={[
+      { text: "Admin A devient responsable de l'incident et laisse le diagnostic à Admin D", correct: true },
+      { text: "La responsable du support prend la communication et répond à la directrice commerciale", correct: true },
+      { text: "Ouvrir #inc-2026-02-16-portail et y épingler le ticket", correct: true },
+      { text: "Admin A diagnostique lui-même, il connaît mieux les serveurs", correct: false, pourquoi: "Plus personne ne verrait l'ensemble ; Admin D est là pour le diagnostic." },
+      { text: "Attendre 11:00 pour déclarer l'incident majeur, au cas où ça repartirait", correct: false, pourquoi: "Portail critique, tous les utilisateurs touchés : deux critères remplis, on déclare maintenant." },
+    ]}
+    explanation="Trois personnes suffisent pour séparer coordination, diagnostic et communication. Le scribe peut être tenu par le responsable de l'incident au début, à condition que tout passe par le canal."
+  />
+
+  <Quiz
+    client:visible
+    question="À 01:55, Admin B, responsable de l'incident depuis 22 h, écrit « je vais me coucher, Admin C est au courant » et se déconnecte. Quel est le défaut ?"
+    options={[
+      { text: "Aucun, Admin C est prévenu.", correct: false },
+      { text: "La passation n'est pas explicite : rien ne dit ce qui est su, essayé, en attente ni décidé, et Admin B n'est plus joignable.", correct: true },
+      { text: "Admin B aurait dû rester jusqu'à la fin de l'incident.", correct: false },
+    ]}
+    explanation="Passer le relais est souhaitable après quatre heures ; c'est la forme qui manque. La fiche de passation transmet la situation, et le sortant reste joignable un quart d'heure."
+  />
+</ExerciseBlock>

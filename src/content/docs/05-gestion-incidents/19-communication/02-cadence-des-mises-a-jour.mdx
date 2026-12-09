@@ -1,0 +1,103 @@
+---
+title: La cadence des mises à jour
+description: Annoncer l'heure du prochain point et la tenir, même sans nouvelle ; la cadence selon la priorité ; espacer les points en le disant ; un planificateur et un contrôle des messages envoyés.
+sidebar:
+  order: 2
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import PlanificateurCadence from '@/components/interactive/PlanificateurCadence';
+
+## À l'heure dite, même sans nouvelle
+
+Chaque message annonce l'heure du suivant. Cette mise à jour annoncée doit partir **à l'heure
+dite, même s'il n'y a rien de nouveau** :
+
+> Pas de changement depuis 11 h. Nous poursuivons le diagnostic. Prochain point à 11 h 30.
+
+C'est un bon message : il montre que l'incident est suivi. Le silence au-delà de l'heure
+annoncée, lui, est interprété comme de l'abandon ou de la panique, et déclenche exactement
+les appels que le message devait éviter.
+
+<KeyConcept title="Annoncer une heure, pas une durée de résolution">
+  « Prochain point à 11 h 15 » est une promesse que l'équipe peut tenir : il suffit d'écrire.
+  « Ce sera réglé dans 20 minutes » dépend de ce qu'on ne sait pas encore. La première
+  rassure ; la seconde sera dépassée, et citée.
+</KeyConcept>
+
+## La cadence selon la priorité
+
+Une convention courante, à adapter à l'organisation et à inscrire dans la procédure
+d'incident (les priorités sont celles du
+[chapitre 18](/05-gestion-incidents/18-classification-priorisation/01-categoriser/)) :
+
+| Priorité | Premier message | Mises à jour | Message de fin |
+|---|---|---|---|
+| **P1** | Sous 15 min | Toutes les 30 min | Au rétablissement, puis rapport écrit sous 5 jours ouvrés |
+| **P2** | Sous 30 min | Toutes les heures | Au rétablissement |
+| **P3** | À la prise en charge | À chaque étape importante | À la résolution |
+| **P4** | Accusé de réception | — | À la résolution |
+
+Les délais courent à partir de la **déclaration** de l'incident. Dans le fil rouge, l'incident
+majeur est déclaré à 10 h 40 : le premier message doit partir avant 10 h 55. Il part à
+10 h 45, annonce un point à 11 h 15, qui annonce lui-même 11 h 45 ; le service est rétabli à
+11 h 45, et le message de rétablissement remplace la troisième mise à jour. Trois messages en
+tout. Le rapport écrit est dû au plus tard 5 jours ouvrés après le lundi 16 février, soit le
+lundi 23 février ; TechCorp l'annonce pour le vendredi 20.
+
+<Diagramme
+  titre="Les messages du fil rouge : chacun annonce l'heure du suivant"
+  code={`flowchart LR
+    D[10 h 40<br/>incident majeur<br/>déclaré] --> M1[10 h 45<br/>premier message<br/>« prochain point 11 h 15 »]
+    M1 --> M2[11 h 15<br/>mise à jour<br/>« prochain point 11 h 45 »]
+    M2 --> M3[11 h 45<br/>rétablissement<br/>« compte rendu d'ici le 20 »]
+    M3 --> CR[20 février<br/>compte rendu<br/>aux clients]`}
+/>
+
+## Espacer les points, en le disant
+
+Quand l'incident se stabilise sur une longue durée (attente d'une pièce, restauration de
+plusieurs heures), des points toutes les 30 minutes sans rien à dire usent tout le monde. On
+peut les espacer, **à condition de l'annoncer et de l'expliquer** :
+
+> La restauration des données est en cours et durera plusieurs heures. Prochain point à 13 h 30,
+> ou avant si la situation change.
+
+Un P1 déclaré à 9 h 50, premier message à 10 h, rétabli à 16 h 30 demande 14 messages avec des
+points toutes les 30 minutes. Si l'on annonce à 12 h une restauration longue avec un point
+toutes les 90 minutes, il n'en faut plus que 8. Essayez dans le planificateur.
+
+<PlanificateurCadence client:visible />
+
+<CommonError title="Le message de fin oublié">
+  Le service revient, l'équipe souffle, et personne ne prévient. Les utilisateurs continuent
+  d'appliquer le contournement, le support continue d'annoncer la panne, la page de statut
+  reste rouge. Le message de rétablissement fait partie de l'incident : il le clôt, du point de
+  vue de ceux qui l'ont subi.
+</CommonError>
+
+<ExerciseBlock title="Planifier" difficulty={1}>
+  <ReponseNumerique
+    client:visible
+    question="Un incident P2 est déclaré à 10 h 40 ; le premier message part à la limite, et le service est rétabli à 13 h. Combien de messages, message de fin compris ?"
+    attendu={3}
+    tolerance={0}
+    indice="Premier message au plus tard à 11 h 10, puis un point toutes les heures tant que le service n'est pas rétabli."
+    solution="11 h 10 (premier message, prochain point 12 h 10), 12 h 10 (mise à jour, prochain point 13 h 10), puis le message de fin à 13 h, avant l'heure annoncée. Soit 3 messages."
+  />
+  <Quiz
+    client:visible
+    question="Dans le contrôle des messages, l'exemple « une autre équipe, le même jour » envoie son deuxième message à 11 h 42 au lieu de 11 h 30. Quel est le défaut le plus visible pour les clients ?"
+    options={[
+      { text: "Le premier message, parti 25 minutes après la déclaration", correct: false },
+      { text: "Les 12 minutes de silence après l'heure annoncée", correct: true },
+      { text: "Le message de fin envoyé à 13 h 10", correct: false },
+    ]}
+    explanation="Les clients ignorent l'heure de déclaration, mais ils ont lu « prochain point à 11 h 30 ». À 11 h 31, ils rafraîchissent ; à 11 h 35, ils appellent. Le retard du premier message est aussi un défaut, mais il ne se voit que de l'intérieur. Le message de 12 h 42, sans prochain point, est le troisième défaut de la série."
+  />
+</ExerciseBlock>
