@@ -1,0 +1,150 @@
+---
+title: Pourquoi centraliser, et comment
+description: Ce qu'apporte un système central de journaux, ce qu'il n'apporte pas tout seul, et les étages d'une chaîne de journalisation.
+sidebar:
+  order: 1
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Le [chapitre 14](/04-supervision-journalisation/14-journalisation/01-evenements-et-syslog/) a mis de l'ordre sur
+chaque machine : des journaux structurés, horodatés en UTC, transférés hors du serveur. Reste à
+les **réunir** en un endroit où l'on peut les chercher, les corréler, les conserver la durée
+voulue et les protéger.
+
+Ce chapitre couvre l'architecture d'une chaîne de journalisation et son dimensionnement. Il
+présente ensuite trois familles d'outils : la pile Elastic et son dérivé OpenSearch, Loki avec
+Grafana, les offres commerciales. Viennent enfin les traces distribuées avec OpenTelemetry, et
+le passage d'un simple puits de journaux à un outil de détection de sécurité.
+
+Les exemples ont été exécutés sur une plate-forme de test : Elasticsearch, Kibana et Filebeat
+en version 9.5.7, Loki 3.7, Grafana Alloy 1.22, le collecteur OpenTelemetry 0.166, avec des
+journaux synthétiques d'une heure (une application de commandes qui sature sa base entre 10 h 10
+et 10 h 18). Les versions évoluent vite : prenez la dernière version stable au moment de
+l'installation et vérifiez la documentation correspondante.
+
+<TeacherNote title="Organisation du chapitre (environ 5 h)">
+  <ul>
+    <li>Pourquoi centraliser, architecture : 30 min.</li>
+    <li>Dimensionnement : 45 min, autour du calculateur.</li>
+    <li>Pile Elastic : 1 h 30 ; idéalement en travaux pratiques sur une machine de laboratoire (Docker Compose de la page 3).</li>
+    <li>Loki et choix d'un outil : 45 min, avec le simulateur de cardinalité.</li>
+    <li>Traces et OpenTelemetry : 45 min.</li>
+    <li>SIEM et exercice de synthèse : 45 min.</li>
+  </ul>
+</TeacherNote>
+
+## Ce qu'apporte la centralisation
+
+Sans centralisation, chercher l'origine d'une erreur signifie se connecter à chaque serveur,
+retrouver le bon fichier, aligner des heures notées différemment, et recommencer pour chaque
+hypothèse. Avec une dizaine de machines, c'est lent ; avec des conteneurs qui disparaissent après
+quelques minutes, c'est impossible, car leurs journaux disparaissent avec eux.
+
+Un système central apporte :
+
+- **une recherche unique** sur toutes les sources, sur une période choisie ;
+- **la corrélation** : retrouver tous les événements d'une même requête, d'un même utilisateur,
+  d'une même adresse ;
+- **la conservation maîtrisée** : une durée par catégorie de journaux, appliquée
+  automatiquement ;
+- **la protection** : une copie hors de portée de l'attaquant qui a compromis un serveur ;
+- **la détection** : des règles qui tournent en permanence sur l'ensemble des journaux
+  ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/) et page 6).
+
+<KeyConcept title="Centraliser ne rend pas la corrélation automatique">
+  Elle n'est **possible** que si trois conditions sont réunies : des horloges synchronisées et
+  des horodatages avec fuseau, un identifiant de corrélation propagé d'un composant à l'autre,
+  et des **noms de champs communs** à toutes les sources. Réunir des journaux disparates dans un
+  même outil donne seulement un plus gros tas de journaux disparates.
+</KeyConcept>
+
+<Quiz
+  client:visible
+  contexte={`web01  07/Dec/2026:11:10:00 +0100  "POST /api/commandes" 502
+app03  2026-12-07T10:10:00.412Z  ERROR  user=4512  timeout database
+db01   Dec  7 10:10:01 postgres[812]: FATAL: too many connections`}
+  question="Ces trois lignes, réunies dans un outil central, décrivent-elles le même incident ?"
+  options={[
+    { text: "Non : les heures sont différentes (11:10, 10:10, 10:10).", correct: false },
+    { text: "Probablement, mais il faut convertir les heures : 11:10 +0100 est 10:10 UTC. Sans identifiant de corrélation commun, on ne peut pas relier la requête 502 à l'erreur de l'application avec certitude.", correct: true },
+    { text: "Oui, c'est certain, puisqu'elles sont dans le même outil.", correct: false },
+  ]}
+  explanation="La ligne nginx est en heure locale avec fuseau, celle de l'application en UTC, celle de PostgreSQL au format syslog sans fuseau ni année : il faut savoir comment le serveur db01 est réglé. Les trois noms de champs (user, user_id, aucun) diffèrent aussi. Un horodatage ISO 8601 en UTC partout, un trace.id propagé et des noms de champs communs (ECS ou conventions OpenTelemetry) rendraient la corrélation immédiate."
+/>
+
+## Les étages d'une chaîne de journalisation
+
+Quels que soient les produits, une chaîne de journalisation comporte les mêmes étages.
+
+<Diagramme
+  titre="Chaîne de journalisation : sources, collecte, transport chiffré, tampon, traitement, stockage, exploitation"
+  code={`flowchart LR
+    subgraph Sources
+        A1[Serveurs<br/>journald, fichiers]
+        A2[Applications<br/>JSON, OTLP]
+        A3[Équipements réseau<br/>syslog]
+    end
+    subgraph Collecte
+        B[Agents<br/>Filebeat, Alloy,<br/>rsyslog, collecteur OTel]
+    end
+    subgraph Transport
+        C[Tampon<br/>file d'attente,<br/>Kafka]
+    end
+    subgraph Traitement
+        D[Découpage, enrichissement,<br/>normalisation, filtrage]
+    end
+    subgraph Stockage
+        E[(Index chaud<br/>puis tiède, archive)]
+    end
+    subgraph Exploitation
+        F[Recherche, tableaux de bord,<br/>alertes, détection]
+    end
+    A1 --> B
+    A2 --> B
+    A3 --> B
+    B -->|TLS| C --> D --> E --> F`}
+/>
+
+| Étage | Rôle | Points d'attention |
+|---|---|---|
+| **Collecte** | Lire les journaux là où ils naissent et les envoyer | Un agent par machine ou par nœud ; il mémorise sa position de lecture pour ne rien perdre ni dupliquer après un redémarrage ou une rotation |
+| **Transport** | Acheminer, de façon fiable et chiffrée | TLS et authentification ; reprise après coupure |
+| **Tampon** | Absorber les pics et les indisponibilités de l'aval | La file de l'agent suffit pour de petits volumes ; un bus de messages (Kafka par exemple) découple producteurs et consommateurs pour les gros volumes |
+| **Traitement** | Découper le texte en champs, convertir les types, ajouter du contexte, supprimer ce qui ne doit pas être conservé | C'est ici qu'on impose le schéma commun ; le plus tôt est le mieux |
+| **Stockage** | Indexer et conserver | Coût, durée de conservation par catégorie, sauvegarde |
+| **Exploitation** | Chercher, visualiser, alerter | Droits d'accès par rôle ; journalisation des consultations |
+
+Pour un grand parc ou plusieurs sites, on ajoute des **collecteurs intermédiaires** (un par site
+ou par zone) qui reçoivent les journaux des machines proches et les retransmettent au stockage
+central. Le guide de l'ANSSI recommande de hiérarchiser ainsi les serveurs du système de
+journalisation (R11) et de construire un service de collecte résilient (R10). Un collecteur
+intermédiaire limite le nombre de flux qui traversent les pare-feu et sert de tampon local si le
+lien vers le site central est coupé.
+
+<CommonError title="Consulter les journaux sans laisser de trace">
+  Les journaux centralisés contiennent des données personnelles et des informations utiles à un
+  attaquant. Leur consultation se fait avec des comptes nominatifs, des droits par rôle, et elle
+  est elle-même journalisée : qui a cherché quoi, quand.
+</CommonError>
+
+<ExerciseBlock title="À vous" difficulty={1}>
+  <SelectionMultiple
+    client:visible
+    question="Une entreprise a trois sites reliés par des liens parfois coupés. À quoi sert un collecteur intermédiaire sur chaque site ?"
+    elements={[
+      { text: "Garder les journaux en tampon pendant une coupure du lien vers le site central", correct: true },
+      { text: "Réduire le nombre de flux qui traversent les pare-feu entre sites", correct: true },
+      { text: "Remplacer le stockage central", correct: false, pourquoi: "Il retransmet ; il ne conserve que le temps nécessaire." },
+      { text: "Appliquer au plus tôt le schéma commun (découpage, normalisation)", correct: true, pourquoi: "C'est possible, et souvent utile : le traitement se répartit." },
+      { text: "Se passer de TLS sur le réseau interne du site", correct: false, pourquoi: "Le transport reste chiffré et authentifié, y compris sur le site." },
+    ]}
+    explanation="Le collecteur intermédiaire rend la chaîne plus résiliente et plus simple à filtrer. Il doit lui-même être supervisé : s'il tombe, tout un site cesse d'envoyer (chapitre 16)."
+  />
+</ExerciseBlock>

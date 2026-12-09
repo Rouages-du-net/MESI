@@ -1,0 +1,353 @@
+---
+title: Écrire et tester des règles d'alerte
+description: Alerter sur les symptômes, choisir une sévérité, écrire les règles Prometheus de la boutique, les tester avec promtool et alerter sur la consommation du budget d'erreur.
+sidebar:
+  order: 3
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import SimulateurRegleAlerte from '@/components/interactive/SimulateurRegleAlerte';
+
+## Alerter sur les symptômes, pas sur les causes
+
+Une alerte qui réveille quelqu'un à 3 heures du matin doit répondre « oui » à trois questions :
+
+1. **Les utilisateurs souffrent-ils, ou vont-ils souffrir très bientôt ?** Les symptômes
+   (erreurs, lenteur, indisponibilité vue de l'extérieur) passent ce test. Les causes (processeur
+   à 90 %, un nœud sur trois arrêté) souvent non : un processeur à 90 % qui sert bien les
+   utilisateurs est un serveur bien dimensionné.
+2. **Faut-il agir maintenant ?** Un disque qui sera plein dans trois semaines mérite un ticket,
+   pas un appel.
+3. **Sait-on quoi faire ?** Chaque alerte renvoie à une **fiche réflexe** (*runbook*) qui dit
+   quoi vérifier et quoi tenter en premier.
+
+Le livre SRE de Google le formule ainsi : chaque appel doit être *actionnable*. Une alerte qui
+ne remplit pas ces conditions est déclassée (en ticket ou en simple tableau de bord) ou
+supprimée. Les causes restent utiles au **diagnostic** et à la **prévention** : on leur donne
+une sévérité plus basse. L'étiquetage suivant est utilisé dans tout le chapitre :
+
+| Sévérité (`severity`) | Signification | Acheminement | Exemple |
+|---|---|---|---|
+| `critical` | Les utilisateurs souffrent maintenant, ou le budget d'erreur fond | Appel de l'astreinte, jour et nuit | Validations de commande en échec, site injoignable de l'extérieur |
+| `warning` | Dégradation à traiter dans la journée | Message à l'équipe en heures ouvrées | Lenteur modérée, pool de connexions saturé, disque plein dans 24 h |
+| `ticket` | Problème réel mais non urgent | Ticket créé automatiquement | Certificat qui expire dans 3 semaines, test de restauration en échec |
+| `none` | Alerte technique sans destinataire humain | Aucun, ou un service externe | Alerte « homme mort » (page 5) |
+
+<Quiz
+  client:visible
+  question="Laquelle de ces alertes mérite un appel de l'astreinte en pleine nuit ?"
+  options={[
+    { text: "Processeur de web2 au-dessus de 90 % depuis 10 minutes.", correct: false },
+    { text: "Disque de sauvegarde plein dans 12 jours selon la tendance.", correct: false },
+    { text: "12 % des validations de commande en erreur depuis 15 minutes.", correct: true },
+    { text: "Un des trois nœuds de la grappe de cache arrêté, le service répond normalement.", correct: false },
+  ]}
+  explanation="Seule la troisième décrit une souffrance des utilisateurs. Le processeur chargé et le nœud arrêté sont des causes possibles, utiles au diagnostic (warning) ; le disque est un ticket."
+/>
+
+## Les règles de la boutique
+
+Prometheus évalue des **règles** à intervalle régulier. Une **règle d'enregistrement**
+(`record`) précalcule une requête et stocke le résultat comme une nouvelle série. Une **règle
+d'alerte** (`alert`) déclenche une alerte tant que sa requête renvoie un résultat :
+
+- `expr` : la condition ; chaque série renvoyée devient une alerte distincte, avec ses
+  étiquettes ;
+- `for` : durée pendant laquelle la condition doit rester vraie avant que l'alerte passe de
+  l'état *pending* (en attente) à *firing* (déclenchée) ; elle filtre les pics d'une minute ;
+- `labels` : étiquettes ajoutées, dont `severity`, qui servira au routage ;
+- `annotations` : textes pour les humains (résumé, lien vers la fiche réflexe), qui peuvent
+  reprendre la valeur (`{{ $value }}`) et les étiquettes (`{{ $labels.instance }}`).
+
+Le fichier suivant rassemble les alertes de la boutique en ligne du
+[chapitre 13](/04-supervision-journalisation/13-superviser/01-superviser-et-observer/), en quatre groupes : règles
+d'enregistrement, symptômes, prévention, supervision de la supervision.
+
+<details>
+  <summary>Le fichier boutique.yml (14 règles)</summary>
+
+  ```yaml
+  # /etc/prometheus/regles/boutique.yml
+  groups:
+    # 1. Règles d'enregistrement : taux d'erreur précalculés sur plusieurs fenêtres
+    - name: boutique-slo-enregistrement
+      rules:
+        - record: job:slo_erreurs:ratio_rate5m
+          expr: |
+            sum by (job) (rate(http_requests_total{job="boutique",code=~"5.."}[5m]))
+              / sum by (job) (rate(http_requests_total{job="boutique"}[5m]))
+        - record: job:slo_erreurs:ratio_rate30m
+          expr: |
+            sum by (job) (rate(http_requests_total{job="boutique",code=~"5.."}[30m]))
+              / sum by (job) (rate(http_requests_total{job="boutique"}[30m]))
+        - record: job:slo_erreurs:ratio_rate1h
+          expr: |
+            sum by (job) (rate(http_requests_total{job="boutique",code=~"5.."}[1h]))
+              / sum by (job) (rate(http_requests_total{job="boutique"}[1h]))
+        - record: job:slo_erreurs:ratio_rate6h
+          expr: |
+            sum by (job) (rate(http_requests_total{job="boutique",code=~"5.."}[6h]))
+              / sum by (job) (rate(http_requests_total{job="boutique"}[6h]))
+
+    # 2. Alertes sur les symptômes vus par les utilisateurs
+    - name: boutique-symptomes
+      rules:
+        # SLO de 99,9 % : budget = 0,1 % d'erreurs ; seuils du chapitre 24
+        - alert: BudgetErreurConsommationRapide
+          expr: |
+            job:slo_erreurs:ratio_rate1h > (14.4 * 0.001)
+            and
+            job:slo_erreurs:ratio_rate5m > (14.4 * 0.001)
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Boutique : 2 % du budget d'erreur mensuel consommé en 1 h"
+            description: "Taux d'erreur sur 1 h : {{ $value | humanizePercentage }}."
+            runbook_url: "https://wiki.exemple.fr/fiches/boutique-erreurs-5xx"
+        - alert: BudgetErreurConsommationLente
+          expr: |
+            job:slo_erreurs:ratio_rate6h > (6 * 0.001)
+            and
+            job:slo_erreurs:ratio_rate30m > (6 * 0.001)
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Boutique : 5 % du budget d'erreur mensuel consommé en 6 h"
+            runbook_url: "https://wiki.exemple.fr/fiches/boutique-erreurs-5xx"
+        - alert: CommandeLente
+          expr: |
+            histogram_quantile(0.95,
+              sum by (le) (rate(http_request_duration_seconds_bucket{job="boutique",route="/commande"}[5m]))
+            ) > 1
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Validation de commande lente : p95 = {{ $value | humanizeDuration }}"
+            runbook_url: "https://wiki.exemple.fr/fiches/boutique-lenteur"
+        - alert: SiteInjoignableDepuisExterieur
+          expr: probe_success{job="blackbox_http"} == 0
+          for: 3m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.instance }} ne répond pas correctement à la sonde externe"
+            runbook_url: "https://wiki.exemple.fr/fiches/site-injoignable"
+
+    # 3. Alertes « avant la panne » : ticket ou avertissement, jamais de réveil nocturne
+    - name: boutique-prevention
+      rules:
+        - alert: CertificatExpireBientot
+          expr: (probe_ssl_earliest_cert_expiry{job="blackbox_http"} - time()) / 86400 < 21
+          for: 1h
+          labels:
+            severity: ticket
+          annotations:
+            summary: "Certificat de {{ $labels.instance }} : expiration dans {{ $value | humanize }} jours"
+        - alert: DisquePleinSous24h
+          expr: |
+            predict_linear(node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"}[6h], 24 * 3600) < 0
+            and
+            node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes < 0.2
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.instance }} {{ $labels.mountpoint }} sera plein dans moins de 24 h"
+            runbook_url: "https://wiki.exemple.fr/fiches/disque-plein"
+        - alert: TestRestaurationEnEchec
+          expr: test_restauration_succes == 0
+          labels:
+            severity: ticket
+          annotations:
+            summary: "Le dernier test de restauration a échoué (chapitre 11)"
+        - alert: TestRestaurationAbsent
+          expr: |
+            (time() - max(test_restauration_horodatage) > 8 * 86400)
+            or
+            absent(test_restauration_horodatage)
+          for: 1h
+          labels:
+            severity: ticket
+          annotations:
+            summary: "Aucun test de restauration depuis plus de 8 jours"
+
+    # 4. Superviser la supervision
+    - name: meta-supervision
+      rules:
+        - alert: CibleInjoignable
+          expr: up == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Prometheus ne collecte plus {{ $labels.job }} sur {{ $labels.instance }}"
+        - alert: Watchdog
+          expr: vector(1)
+          labels:
+            severity: none
+          annotations:
+            summary: "Alerte permanente : si elle cesse d'arriver, la chaîne d'alerte est en panne"
+  ```
+</details>
+
+Quelques choix méritent une explication :
+
+- `DisquePleinSous24h` combine la **prévision** et un **seuil** d'espace libre : la prévision
+  seule s'affole lors d'une écriture massive ponctuelle sur un disque presque vide ;
+- `TestRestaurationAbsent` réunit deux cas par `or` : le test est trop ancien (le test de
+  restauration du [chapitre 11](/03-sauvegarde-continuite/11-tests-de-restauration/02-controler-et-restaurer-automatiquement/) est
+  hebdomadaire, d'où 8 jours), ou la métrique n'existe plus du tout. Sans le second cas, un
+  serveur de test supprimé ferait disparaître la métrique… et l'alerte avec elle ;
+- les noms des règles d'enregistrement suivent la convention `niveau:métrique:opération`
+  recommandée par la documentation de Prometheus.
+
+## Vérifier, puis tester
+
+Vérifier la syntaxe est le minimum avant tout rechargement :
+
+```console
+$ promtool check rules boutique.yml
+Checking boutique.yml
+  SUCCESS: 14 rules found
+```
+
+`promtool test rules` va plus loin : on décrit des séries fictives et l'on indique quelles
+alertes doivent être déclenchées à quel moment. La notation `0+6000x420` signifie « partir de 0
+et ajouter 6 000 à chaque intervalle, 420 fois » ; `1x10 0x10`, « 1 pendant 10 intervalles,
+puis 0 pendant 10 intervalles ». Premier scénario du fichier de test : 7 h sans erreur, puis 2 %
+d'erreurs pendant une heure.
+
+```yaml
+# boutique_test.yml (extrait)
+rule_files:
+  - boutique.yml
+evaluation_interval: 1m
+group_eval_order:                  # indispensable, voir l'erreur courante ci-dessous
+  - boutique-slo-enregistrement
+  - boutique-symptomes
+  - boutique-prevention
+  - meta-supervision
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'http_requests_total{job="boutique",code="200"}'
+        values: '0+6000x420 2525880+5880x59 2878680+6000x15'
+      - series: 'http_requests_total{job="boutique",code="500"}'
+        values: '0x420 120+120x59 7200x15'
+    alert_rule_test:
+      - eval_time: 450m        # 30 min d'erreurs : 1 % sur 1 h, pas encore d'alerte
+        alertname: BudgetErreurConsommationRapide
+        exp_alerts: []
+      - eval_time: 470m        # 50 min d'erreurs : 1,67 % sur 1 h et 2 % sur 5 min
+        alertname: BudgetErreurConsommationRapide
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: boutique
+            exp_annotations:
+              summary: "Boutique : 2 % du budget d'erreur mensuel consommé en 1 h"
+              description: "Taux d'erreur sur 1 h : 1.667%."
+              runbook_url: "https://wiki.exemple.fr/fiches/boutique-erreurs-5xx"
+      - eval_time: 490m        # erreurs terminées depuis 10 min : la fenêtre de 5 min éteint l'alerte
+        alertname: BudgetErreurConsommationRapide
+        exp_alerts: []
+```
+
+```console
+$ promtool test rules boutique_test.yml
+Unit Testing:  boutique_test.yml
+  SUCCESS
+```
+
+Les autres scénarios du fichier complet vérifient la lenteur de la validation de commande, la
+sonde externe, l'absence de test de restauration, le Watchdog et le disque qui se remplit. Lors
+de la rédaction du livre, un premier essai avait échoué : le p95 attendu dans le scénario de
+lenteur avait été calculé à la main, de travers (2,125 s), et `promtool` a répondu `2.375s`, la
+bonne valeur. C'est l'intérêt de ces tests : confronter ce que l'on **croit** que la règle fait à
+ce qu'elle fait. On les range avec les règles, dans le dépôt de configuration, et on les exécute
+avant chaque modification.
+
+<CommonError title="Un test promtool qui échoue une fois sur dix">
+  Sans `group_eval_order`, promtool (version 2.45, essayée ici) évalue les groupes de règles dans
+  un ordre qui varie d'une exécution à l'autre. Quand le groupe d'alertes passe avant le groupe
+  d'enregistrement, l'alerte lit la valeur enregistrée **une minute plus tôt**, et se déclenche
+  une minute plus tard. Sur 20 exécutions du fichier de test sans cette option, 3 ont échoué ;
+  avec elle, aucune sur 30. Sur un vrai serveur, les groupes sont évalués indépendamment : une
+  alerte qui lit une règle d'enregistrement d'un autre groupe peut avoir jusqu'à un intervalle
+  d'évaluation de retard. Placer la règle d'enregistrement et l'alerte dans le **même groupe**,
+  où les règles sont évaluées dans l'ordre, supprime le décalage.
+</CommonError>
+
+<ExerciseBlock title="Lire un histogramme comme promtool" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Sur 5 minutes, 100 validations par minute : 20 en moins de 0,5 s, 40 en moins de 1 s, 100 en moins de 2,5 s. Quel p95 histogram_quantile calcule-t-il, en secondes ?"
+    attendu={2.375}
+    tolerance={0.005}
+    unite="s"
+    indice="Le rang 95 tombe dans la tranche de 1 à 2,5 s, qui contient 60 requêtes ; Prometheus interpole linéairement dans la tranche."
+    solution="40 requêtes sont sous 1 s ; il en faut encore 55 parmi les 60 de la tranche 1–2,5 s : 1 + 55/60 × 1,5 = 2,375 s."
+  />
+</ExerciseBlock>
+
+## Alerter sur la consommation du budget d'erreur
+
+Les deux premières alertes appliquent la méthode du
+[chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/04-budget-d-erreur/) :
+plutôt qu'un seuil fixe de taux d'erreur, on alerte quand le **budget d'erreur** est consommé
+trop vite. Avec un SLO de 99,9 %, le budget est de 0,1 % d'erreurs ; un taux de consommation de
+14,4 sur une heure signifie que 2 % du budget mensuel sont partis en une heure. Le chapitre 24
+explique d'où viennent ces seuils, et son calculateur donne le taux de consommation pour un taux
+d'erreur quelconque. On retient ici trois propriétés, que le test ci-dessus vérifie :
+
+- la **fenêtre longue** (1 h) évite d'appeler l'astreinte pour un pic de deux minutes : avec
+  2 % d'erreurs, l'alerte n'est pas déclenchée après 30 minutes d'erreurs, elle l'est après 50 ;
+- la **fenêtre courte** (5 min) éteint l'alerte peu après la fin du problème, au lieu de la
+  laisser sonner une heure de plus ;
+- plus le taux d'erreur est élevé, plus l'alerte est rapide : le délai avant le franchissement
+  du seuil vaut à peu près **seuil × fenêtre longue ÷ taux d'erreur**.
+
+Le simulateur reprend la règle de l'exercice final (validation de commande, SLO de 99,5 %, seuil
+de 14,4 × 0,5 % = 7,2 %) sur un incident qui commence à 14:01.
+
+<SimulateurRegleAlerte client:visible />
+
+<KeyConcept title="Le prix de la protection contre les fausses alertes">
+  Avec 60 % d'erreurs à partir de 14:01, le taux sur l'heure dépasse 7,2 % à 14:08 (8 minutes
+  d'erreurs, 8 %), et l'alerte se déclenche à 14:10 après les 2 minutes de `for`. Avec 100 %
+  d'erreurs, elle se déclenche à 14:07. Avec 25 % pendant 16 minutes, le taux sur l'heure plafonne
+  à 6,7 % : elle ne se déclenche jamais. À l'inverse, l'alerte naïve « plus de 5 % sur 5 min »
+  sonne aussi pour un pic de deux minutes qui n'a coûté que 1,7 % d'erreurs sur l'heure.
+</KeyConcept>
+
+<ExerciseBlock title="Calculer un délai de détection" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="SLO de 99,9 %, alerte à 14,4 × budget sur 1 h. Un incident provoque 2 % d'erreurs. Après combien de minutes d'erreurs le seuil est-il franchi sur la fenêtre d'une heure ?"
+    attendu={43.2}
+    tolerance={0.5}
+    unite="min"
+    indice="Seuil : 14,4 × 0,1 % = 1,44 %. Il faut que la part de l'heure passée en erreur, multipliée par 2 %, dépasse 1,44 %."
+    solution="1,44 % × 60 min ÷ 2 % = 43,2 min. Le test promtool le confirme : à 30 minutes d'erreurs, rien ; l'alerte passe pending après 44 minutes et se déclenche 2 minutes plus tard."
+  />
+  <SelectionMultiple
+    client:visible
+    question="Quelles affirmations sur la clause for sont exactes ?"
+    elements={[
+      { text: "Pendant la durée for, l'alerte est à l'état pending et n'est pas transmise à Alertmanager", correct: true },
+      { text: "Si la condition devient fausse une seule évaluation, le décompte repart de zéro", correct: true },
+      { text: "for retarde aussi la résolution de l'alerte", correct: false, pourquoi: "Dès que la condition est fausse, l'alerte est résolue. Prometheus propose une option distincte, keep_firing_for, pour retarder la résolution." },
+      { text: "Une alerte sans for se déclenche à la première évaluation où la condition est vraie", correct: true },
+    ]}
+    explanation="for filtre les pics brefs au prix d'un retard de détection égal à sa durée. Sur une alerte multi-fenêtres, la fenêtre longue joue déjà ce rôle : un for de quelques minutes suffit."
+  />
+</ExerciseBlock>

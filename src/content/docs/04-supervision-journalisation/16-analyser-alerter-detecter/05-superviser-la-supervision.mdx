@@ -1,0 +1,88 @@
+---
+title: Superviser la supervision
+description: Les défaillances qui rendent la supervision muette, et leurs parades, dont l'alerte « homme mort » qui sonne quand plus rien n'arrive.
+sidebar:
+  order: 5
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Le pire silence est celui d'une supervision en panne : aucune alerte, donc « tout va bien ».
+Plusieurs défaillances produisent ce silence :
+
+| Défaillance | Effet | Parade |
+|---|---|---|
+| Un exportateur s'arrête | Plus de données pour ce serveur ; les alertes fondées dessus ne peuvent plus se déclencher | Alerte `up == 0` ; `absent()` pour les métriques indispensables |
+| Un script ne publie plus (tâche planifiée supprimée) | La dernière valeur reste figée | Publier un horodatage et alerter sur son âge (`TestRestaurationAbsent`, page 3) |
+| Prometheus est arrêté ou saturé | Plus aucune règle évaluée | Alerte « homme mort » |
+| Alertmanager ne peut plus envoyer (serveur de courriel, passerelle d'astreinte en panne) | Les alertes sont évaluées mais n'arrivent nulle part | Alerte « homme mort » ; suivi des échecs d'envoi (`alertmanager_notifications_failed_total`) |
+| Le site entier (centre de données, lien internet) est coupé | Prometheus, Alertmanager et les serveurs de messagerie tombent ensemble | Sonde **externe** et service d'homme mort **hébergés ailleurs** |
+
+## L'alerte « homme mort »
+
+L'alerte **homme mort** (*dead man's switch*), souvent appelée Watchdog, inverse la logique :
+c'est une alerte **toujours déclenchée** (`expr: vector(1)`), qu'Alertmanager envoie chaque
+minute à un service externe. Ce service n'alerte pas quand il reçoit le signal, mais quand il
+**cesse** de le recevoir : c'est alors toute la chaîne (Prometheus, règles, Alertmanager, réseau)
+qui est en panne.
+
+<Diagramme
+  titre="L'alerte homme mort : le service externe alerte quand le signal cesse"
+  code={`sequenceDiagram
+    participant P as Prometheus
+    participant AM as Alertmanager
+    participant V as Service externe<br/>(autre hébergeur)
+    participant A as Astreinte
+    loop Chaque minute
+        P->>AM: Watchdog (toujours déclenchée)
+        AM->>V: notification « vivant »
+    end
+    Note over P,AM: Panne de Prometheus,<br/>d'Alertmanager ou du réseau
+    V--xV: plus de signal depuis 5 min
+    V->>A: alerte par un autre canal (SMS, appel)`}
+/>
+
+Le service externe peut être une offre spécialisée ou un petit service maison, à condition qu'il
+soit hébergé **hors** de l'infrastructure surveillée et qu'il alerte par un canal
+**indépendant** (pas le même serveur de courriel). Le Watchdog porte `severity: none` pour ne
+jamais atteindre l'astreinte directement ; dans la configuration de la
+[page 4](/04-supervision-journalisation/16-analyser-alerter-detecter/04-alertmanager-et-fatigue/),
+une route dédiée l'envoie chaque minute au récepteur `homme-mort`. On teste périodiquement la
+chaîne de bout en bout, par exemple en arrêtant Alertmanager sur une plateforme de test et en
+vérifiant que l'astreinte est prévenue.
+
+<KeyConcept title="Deux Prometheus ne remplacent pas une sonde externe">
+  Dans une infrastructure plus grande, on fait tourner deux instances de Prometheus identiques
+  et deux Alertmanager en grappe, qui dédupliquent les notifications : chacun peut alerter si
+  l'autre disparaît. Mais si le site tombe, les deux tombent ensemble. Seuls une sonde et un
+  service d'homme mort hébergés ailleurs voient cette panne-là.
+</KeyConcept>
+
+<ExerciseBlock title="Que voit-on quand la supervision tombe ?" difficulty={2}>
+  <Quiz
+    client:visible
+    question="Le serveur de courriel interne tombe en panne un samedi soir. Les alertes de la boutique sont configurées comme en page 4. Que se passe-t-il ?"
+    options={[
+      { text: "Rien : l'astreinte passe par un webhook, et le Watchdog continue d'arriver au service externe ; seules les alertes warning, envoyées par courriel, sont perdues.", correct: true },
+      { text: "Le service externe d'homme mort alerte, car Alertmanager ne peut plus envoyer.", correct: false },
+      { text: "Prometheus cesse d'évaluer les règles.", correct: false },
+    ]}
+    explanation="Le Watchdog suit son propre chemin (webhook vers l'extérieur) : il prouve que Prometheus et Alertmanager fonctionnent, pas que chaque récepteur fonctionne. D'où le suivi de alertmanager_notifications_failed_total, par récepteur, avec une alerte qui part… par un autre récepteur."
+  />
+  <SelectionMultiple
+    client:visible
+    question="Lesquelles de ces pannes l'alerte homme mort détecte-t-elle ?"
+    elements={[
+      { text: "Prometheus arrêté par une mise à jour ratée", correct: true },
+      { text: "Alertmanager qui n'a plus accès à internet", correct: true },
+      { text: "Le fichier de règles rechargé avec une erreur de syntaxe, que Prometheus a refusé", correct: false, pourquoi: "Prometheus garde alors les anciennes règles, Watchdog compris. On surveille ce cas avec prometheus_config_last_reload_successful, et on l'évite avec promtool check rules avant tout rechargement." },
+      { text: "Coupure du lien internet du centre de données", correct: true },
+      { text: "Un exportateur arrêté sur un serveur", correct: false, pourquoi: "Le Watchdog continue d'arriver. C'est le rôle de l'alerte up == 0." },
+    ]}
+    explanation="L'homme mort couvre la chaîne d'alerte elle-même. Les trous à l'intérieur de la collecte se surveillent avec up, absent() et l'âge des horodatages publiés."
+  />
+</ExerciseBlock>

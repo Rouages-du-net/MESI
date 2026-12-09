@@ -1,0 +1,298 @@
+---
+title: Prometheus et ses exportateurs
+description: Le modèle de collecte tiré, le format d'exposition, les types de métriques, les exportateurs node et blackbox, le collecteur textfile et la configuration, vérifiée avec promtool.
+sidebar:
+  order: 3
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Prometheus est un système de supervision et une base de séries temporelles libres, projet de
+la *Cloud Native Computing Foundation*. C'est l'une des références pour les métriques sous
+Linux, et son format d'exposition est repris par de nombreux logiciels.
+
+## Architecture et modèle de collecte
+
+<Diagramme
+  titre="Prometheus interroge les cibles ; Grafana et Alertmanager s'appuient sur lui"
+  code={`flowchart LR
+    subgraph Cibles
+        NE[node exporter<br/>:9100]
+        APP[Application<br/>/metrics]
+        BB[blackbox exporter<br/>:9115]
+        TF[/fichiers .prom<br/>collecteur textfile/] --> NE
+    end
+    P[(Prometheus<br/>collecte, stockage,<br/>règles)] -->|HTTP GET périodique| NE
+    P -->|HTTP GET| APP
+    P -->|/probe?target=…| BB
+    BB -->|teste| SITE[Site public]
+    P -->|alertes| AM[Alertmanager<br/>chapitre 16]
+    G[Grafana] -->|PromQL| P`}
+/>
+
+Prometheus fonctionne en mode **tiré** (*pull*) : c'est lui qui interroge périodiquement
+chaque cible (par exemple toutes les 30 secondes) sur une adresse HTTP, en général
+`/metrics`. Conséquences :
+
+- Prometheus sait immédiatement qu'une cible ne répond plus : il enregistre pour chacune une
+  série **`up`**, qui vaut 1 si la collecte a réussi, 0 sinon ;
+- la liste des cibles est centralisée dans sa configuration (ou obtenue par découverte
+  automatique), pas dispersée sur les serveurs ;
+- une tâche de courte durée (sauvegarde nocturne) n'existe pas assez longtemps pour être
+  interrogée : on publie son résultat par le **collecteur textfile** (plus bas) ou par la
+  *Pushgateway*, réservée aux tâches par lots.
+
+Les données sont stockées **localement**, 15 jours par défaut (option
+`--storage.tsdb.retention.time`). Pour une conservation longue ou de la haute disponibilité,
+on ajoute un stockage distant (Thanos, Mimir, VictoriaMetrics…), hors du périmètre du cours.
+
+## Le format d'exposition et les types de métriques
+
+```text
+# HELP http_requests_total Nombre de requêtes HTTP traitées.
+# TYPE http_requests_total counter
+http_requests_total{method="GET",route="/produits",code="200"} 15342
+http_requests_total{method="POST",route="/commande",code="500"} 27
+# HELP commandes_en_attente Commandes en attente de traitement.
+# TYPE commandes_en_attente gauge
+commandes_en_attente 12
+# HELP http_request_duration_seconds Durée de traitement des requêtes.
+# TYPE http_request_duration_seconds histogram
+http_request_duration_seconds_bucket{route="/commande",le="0.1"} 480
+http_request_duration_seconds_bucket{route="/commande",le="0.25"} 910
+http_request_duration_seconds_bucket{route="/commande",le="0.5"} 975
+http_request_duration_seconds_bucket{route="/commande",le="1"} 990
+http_request_duration_seconds_bucket{route="/commande",le="+Inf"} 1000
+http_request_duration_seconds_sum{route="/commande"} 162.4
+http_request_duration_seconds_count{route="/commande"} 1000
+```
+
+| Type | Comportement | Exemples | Comment le lire |
+|---|---|---|---|
+| **Compteur** (*counter*) | Ne fait qu'augmenter ; revient à 0 au redémarrage du processus | Requêtes, octets envoyés, erreurs | Jamais tel quel : par `rate()` ou `increase()` |
+| **Jauge** (*gauge*) | Monte et descend | Mémoire utilisée, éléments en file | Directement, ou par `max_over_time()`, `avg_over_time()` |
+| **Histogramme** | Compteurs cumulés par tranche, plus `_sum` et `_count` | Durées, tailles de réponses | Par `histogram_quantile()` sur des `rate()` |
+| **Résumé** (*summary*) | Centiles calculés par l'application | Durées | Lisible directement, mais non agrégeable |
+
+Conventions de nommage : unité de base en suffixe (`_seconds`, `_bytes`, jamais de
+millisecondes), suffixe `_total` pour les compteurs. L'outil `promtool`, fourni avec
+Prometheus, vérifie un fichier d'exposition :
+
+```console
+$ promtool check metrics < exposition.txt ; echo "code=$?"
+code=0
+$ promtool check metrics < exposition-mal-nommee.txt ; echo "code=$?"
+requetes counter metrics should have "_total" suffix
+code=3
+```
+
+<TeacherNote title="Essais refaits">
+  <p>
+    Les deux commandes ont été rejouées avec promtool 2.45 sur l'exposition ci-dessus (code 0)
+    et sur un compteur nommé <code>requetes</code> (message et code 3 identiques). La
+    vérification de configuration plus bas, le module du blackbox exporter (0.24, sur une page
+    normale et une page « Maintenance ») et le script <code>publier_sauvegarde.sh</code> avec le
+    node exporter ont aussi été rejoués : mêmes résultats que dans le livre.
+  </p>
+</TeacherNote>
+
+## Les exportateurs
+
+Un **exportateur** traduit l'état d'un système qui ne parle pas le format Prometheus.
+
+| Exportateur | Port par défaut | Ce qu'il mesure |
+|---|---|---|
+| **node exporter** | 9100 | Ressources d'un serveur Linux : processeur, mémoire, disques, réseau (USE) |
+| **blackbox exporter** | 9115 | Sondes en boîte noire : HTTP(S), TCP, ICMP, DNS ; durée, code, expiration du certificat |
+| postgres exporter, mysqld exporter… | variable | Bases de données : connexions, transactions, réplication |
+| **snmp exporter** | 9116 | Équipements réseau interrogés en SNMP |
+
+Sur Ubuntu 24.04, les paquets `prometheus`, `prometheus-node-exporter`,
+`prometheus-blackbox-exporter` et `prometheus-alertmanager` suffisent pour apprendre ; en
+production, on vérifie que leur version n'est pas trop en retard sur celle du projet.
+
+### Le service fonctionne-t-il vraiment ?
+
+Le module suivant du blackbox exporter exige un code 2xx, TLS, et la présence d'un texte dans
+la page :
+
+```yaml
+# /etc/prometheus/blackbox.yml
+modules:
+  http_2xx:
+    prober: http
+    timeout: 10s
+    http:
+      valid_status_codes: []          # vide = tout code 2xx
+      preferred_ip_protocol: ip4
+      fail_if_not_ssl: true
+      fail_if_body_not_matches_regexp:
+        - "Ajouter au panier"         # la page doit contenir ce texte
+```
+
+Sur une page « Maintenance » servie avec un code 200, la sonde renvoie
+`probe_http_status_code 200` mais `probe_success 0` et `probe_failed_due_to_regex 1` : une
+vérification naïve l'aurait déclarée en ligne.
+
+## Le collecteur textfile
+
+Le node exporter lit aussi les fichiers `*.prom` d'un répertoire (option
+`--collector.textfile.directory`). C'est le moyen le plus simple de publier le résultat d'un
+script ; le [chapitre 11](/03-sauvegarde-continuite/11-tests-de-restauration/02-controler-et-restaurer-automatiquement/)
+l'utilise pour les tests de restauration.
+
+Le node exporter peut lire le fichier **pendant** qu'il est écrit. On écrit donc dans un
+fichier temporaire, puis on le **renomme**, opération atomique sur un même système de
+fichiers :
+
+```bash
+#!/usr/bin/env bash
+# publier_sauvegarde.sh — à appeler en fin de tâche de sauvegarde nocturne
+# Usage : publier_sauvegarde.sh <code_retour_de_la_sauvegarde> <octets_sauvegardés>
+set -euo pipefail
+
+REP="${REP_TEXTFILE:-/var/lib/node_exporter/textfile}"
+code="${1:?code retour manquant}"
+octets="${2:-0}"
+succes=$(( code == 0 ? 1 : 0 ))
+
+tmp=$(mktemp "$REP/.sauvegarde.prom.XXXXXX")   # même système de fichiers que la cible
+cat > "$tmp" <<FIN
+# HELP sauvegarde_succes 1 si la dernière sauvegarde a réussi, 0 sinon.
+# TYPE sauvegarde_succes gauge
+sauvegarde_succes $succes
+# HELP sauvegarde_derniere_execution_secondes Horodatage Unix de la dernière exécution.
+# TYPE sauvegarde_derniere_execution_secondes gauge
+sauvegarde_derniere_execution_secondes $(date +%s)
+# HELP sauvegarde_taille_octets Volume sauvegardé lors de la dernière exécution.
+# TYPE sauvegarde_taille_octets gauge
+sauvegarde_taille_octets $octets
+FIN
+chmod 644 "$tmp"
+mv "$tmp" "$REP/sauvegarde.prom"   # renommage atomique : jamais de fichier à moitié écrit
+```
+
+Le nom temporaire commence par un point et ne finit pas par `.prom` : le collecteur l'ignore.
+
+<KeyConcept title="Deux métriques, pas une">
+  `sauvegarde_succes` dit si la dernière exécution a réussi ;
+  `sauvegarde_derniere_execution_secondes` permet de voir qu'**il n'y a plus d'exécution du
+  tout** (tâche planifiée supprimée, serveur éteint). Un script qui ne tourne plus ne publie
+  pas d'échec : il laisse en place son dernier succès.
+</KeyConcept>
+
+## La configuration
+
+```yaml
+# /etc/prometheus/prometheus.yml
+global:
+  scrape_interval: 30s        # fréquence de collecte
+  evaluation_interval: 30s    # fréquence d'évaluation des règles
+
+rule_files:
+  - /etc/prometheus/regles/*.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['localhost:9093']
+
+scrape_configs:
+  - job_name: prometheus          # Prometheus se supervise lui-même
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: node                # boîte blanche : ressources des serveurs
+    static_configs:
+      - targets: ['web1.exemple.fr:9100', 'web2.exemple.fr:9100', 'bdd1.exemple.fr:9100']
+        labels:
+          env: production
+
+  - job_name: boutique            # boîte blanche : métriques de l'application
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['web1.exemple.fr:8080', 'web2.exemple.fr:8080']
+
+  - job_name: blackbox_http       # boîte noire : URL publiques testées par le blackbox exporter
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+          - https://www.exemple.fr/
+          - https://www.exemple.fr/api/sante
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target      # l'URL devient le paramètre ?target=
+      - source_labels: [__param_target]
+        target_label: instance            # et l'étiquette instance
+      - target_label: __address__
+        replacement: sonde.exemple.fr:9115 # adresse du blackbox exporter
+```
+
+Le dernier bloc est le seul délicat : les « cibles » sont des URL à tester, mais c'est le
+blackbox exporter que Prometheus doit interroger. Les règles de réétiquetage déplacent l'URL
+dans le paramètre `target` et remplacent l'adresse interrogée par celle de l'exportateur.
+
+```console
+$ promtool check config prometheus.yml
+Checking prometheus.yml
+  SUCCESS: 1 rule files found
+ SUCCESS: prometheus.yml is valid prometheus config file syntax
+
+Checking /etc/prometheus/regles/vide.yml
+  SUCCESS: 0 rules found
+```
+
+<CommonError title="Des ports d'exportateurs ouverts à tous">
+  Un node exporter répond sans authentification et révèle beaucoup sur le serveur (versions,
+  systèmes de fichiers, interfaces). On limite l'accès au seul serveur Prometheus par le
+  pare-feu, et l'on active TLS et l'authentification (fichier `--web.config.file` des
+  exportateurs officiels) dès que le trafic traverse un réseau non maîtrisé.
+</CommonError>
+
+## Vérifier sa compréhension
+
+<ExerciseBlock title="Le modèle tiré" difficulty={1}>
+  <Quiz
+    client:visible
+    question="Comment Prometheus apprend-il qu'un serveur ne répond plus ?"
+    options={[
+      { text: "Le serveur lui envoie un message d'arrêt.", correct: false },
+      { text: "La collecte échoue : la série up de cette cible passe à 0.", correct: true },
+      { text: "Il ne le sait pas : il faut une sonde externe.", correct: false },
+    ]}
+    explanation="En mode tiré, c'est Prometheus qui interroge : un échec de collecte se voit immédiatement, et up == 0 permet d'alerter dessus."
+  />
+  <Quiz
+    client:visible
+    question="La sauvegarde nocturne dure 10 minutes. Comment publier son résultat ?"
+    options={[
+      { text: "Exposer /metrics depuis le script pendant son exécution.", correct: false },
+      { text: "Écrire un fichier .prom, par renommage atomique, dans le répertoire du collecteur textfile.", correct: true },
+      { text: "Ajouter le serveur de sauvegarde comme cible avec scrape_interval: 10m.", correct: false },
+    ]}
+    explanation="Un processus de courte durée risque de ne jamais être interrogé. Le fichier .prom reste en place entre deux exécutions et le node exporter le publie à chaque collecte."
+  />
+</ExerciseBlock>
+
+<ExerciseBlock title="Types et noms" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    question="Quels noms ou usages respectent les conventions de Prometheus ?"
+    elements={[
+      { text: "http_requests_total pour un compteur", correct: true, pourquoi: "Suffixe _total pour les compteurs." },
+      { text: "http_request_duration_ms pour un histogramme de durées", correct: false, pourquoi: "Unité de base : _seconds, jamais de millisecondes." },
+      { text: "Afficher la valeur brute d'un compteur sur un graphique", correct: false, pourquoi: "Un compteur se lit par rate() ou increase()." },
+      { text: "commandes_en_attente en jauge", correct: true, pourquoi: "La valeur monte et descend." },
+      { text: "Une étiquette path avec l'URL complète", correct: false, pourquoi: "Cardinalité non bornée : étiqueter le gabarit de route." },
+    ]}
+    explanation="Les conventions rendent les métriques lisibles par tous, et promtool check metrics en signale une partie."
+  />
+</ExerciseBlock>

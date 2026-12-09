@@ -26,6 +26,16 @@ const sidebar = [
     ],
   },
   {
+    label: 'IV. Supervision et journalisation',
+    items: [
+      { slug: '04-supervision-journalisation' },
+      chapitre('04-supervision-journalisation/13-superviser', '13. Superviser : principes et métriques'),
+      chapitre('04-supervision-journalisation/14-journalisation', '14. Journalisation : principes et cadre'),
+      chapitre('04-supervision-journalisation/15-centraliser-journaux-et-traces', '15. Centraliser les journaux et les traces'),
+      chapitre('04-supervision-journalisation/16-analyser-alerter-detecter', '16. Analyser, alerter, détecter'),
+    ],
+  },
+  {
     label: 'VI. Disponibilité et résilience',
     items: [
       { slug: '06-disponibilite-resilience' },

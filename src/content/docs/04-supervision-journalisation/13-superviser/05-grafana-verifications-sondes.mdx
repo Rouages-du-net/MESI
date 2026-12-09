@@ -1,0 +1,273 @@
+---
+title: Grafana, vérifications, SNMP et sondes externes
+description: Un tableau de bord par question, la supervision par vérifications (Nagios, Icinga, Centreon, Zabbix) et ses codes de retour, SNMP pour le réseau, les sondes externes et les parcours synthétiques, puis le choix des outils.
+sidebar:
+  order: 5
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+## Grafana : un tableau de bord par question
+
+Grafana est l'outil de visualisation le plus répandu avec Prometheus ; il interroge aussi
+Loki, Elasticsearch ou OpenSearch, des bases SQL et bien d'autres sources. La tentation est
+d'importer des tableaux de bord tout faits et de les accumuler : au bout de quelques mois, on
+en a cinquante que personne ne regarde, et l'on ne trouve pas le bon pendant un incident.
+
+<KeyConcept title="Une question par tableau de bord">
+  Un tableau de bord répond à **une question**, et son titre est cette question.
+</KeyConcept>
+
+| Tableau de bord | Rôle | Contenu | Public |
+|---|---|---|---|
+| « La boutique sert-elle bien ses clients ? » | Symptômes | RED par route, SLI et budget d'erreur restant, sondes externes | Astreinte, responsable du service |
+| « Quelle ressource limite la boutique ? » | Diagnostic | USE des serveurs, de la base, du pool de connexions | Astreinte, administrateurs |
+| « Aurons-nous assez de capacité dans trois mois ? » | Capacité | Tendances sur 90 jours, prévisions de remplissage | Responsable technique, achats |
+| « Les sauvegardes sont-elles bonnes ? » | Préventif | Dernier succès, âge, volume, tests de restauration | Administrateurs |
+
+Quelques principes de construction :
+
+- **du général au particulier** : en haut les symptômes, en dessous ce qui aide à les
+  expliquer ; un tableau de bord d'astreinte se lit en dix secondes ;
+- **des centiles, pas des moyennes**, avec le seuil du SLO tracé sur le graphique de latence ;
+- **les changements sur les graphiques** : une courbe qui se dégrade juste après une
+  annotation « déploiement 4.18 » se passe de commentaire ;
+- **des variables** (`$instance`, `$route`) plutôt qu'un tableau de bord par serveur ;
+- **les tableaux de bord sont du code** : exportés en JSON et versionnés, comme la
+  configuration.
+
+<CommonError title="Compter sur l'écran mural">
+  Personne ne surveille un écran en continu. Ce qui doit déclencher une action déclenche une
+  **alerte** ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/)) ;
+  le tableau de bord sert à comprendre une fois alerté.
+</CommonError>
+
+## Supervision par vérifications
+
+Avant Prometheus, et encore aujourd'hui dans une grande partie des entreprises, la
+supervision repose sur des **vérifications** (*checks*) : un ordonnanceur lance
+périodiquement un petit programme qui teste un élément et rend un **état**. Nagios a fixé la
+convention, reprise par Icinga, Centreon, Naemon, et par Zabbix au moyen d'adaptateurs :
+
+| Code de retour | État | Signification |
+|---|---|---|
+| 0 | OK | Tout va bien |
+| 1 | WARNING | Seuil d'avertissement franchi |
+| 2 | CRITICAL | Seuil critique franchi |
+| 3 | UNKNOWN | La vérification n'a pas pu conclure |
+
+La première ligne de la sortie est le message affiché ; après un `|` viennent les **données de
+performance** (`étiquette=valeur;avertissement;critique;min;max`) que l'outil peut tracer.
+
+```bash
+#!/usr/bin/env bash
+# check_espace.sh — greffon de vérification au format Nagios/Icinga/Centreon
+# Usage : check_espace.sh -p /var -w 80 -c 90
+# Codes de retour : 0 OK, 1 WARNING, 2 CRITICAL, 3 UNKNOWN
+set -u
+
+point="/" ; seuil_w=80 ; seuil_c=90
+while getopts "p:w:c:" opt; do
+    case "$opt" in
+        p) point="$OPTARG" ;;
+        w) seuil_w="$OPTARG" ;;
+        c) seuil_c="$OPTARG" ;;
+        *) echo "UNKNOWN - option invalide"; exit 3 ;;
+    esac
+done
+
+# df -P : format POSIX stable ; 5e colonne = pourcentage utilisé
+if ! utilise=$(df -P "$point" 2>/dev/null | awk 'NR==2 {sub(/%/, "", $5); print $5}') \
+   || [ -z "$utilise" ]; then
+    echo "UNKNOWN - impossible de lire l'occupation de $point"
+    exit 3
+fi
+
+# Après le « | » : données de performance (étiquette=valeur;warn;crit;min;max)
+perf="utilise=${utilise}%;${seuil_w};${seuil_c};0;100"
+if [ "$utilise" -ge "$seuil_c" ]; then
+    echo "CRITICAL - $point occupé à ${utilise} % | $perf"; exit 2
+elif [ "$utilise" -ge "$seuil_w" ]; then
+    echo "WARNING - $point occupé à ${utilise} % | $perf"; exit 1
+fi
+echo "OK - $point occupé à ${utilise} % | $perf"; exit 0
+```
+
+Essais sur une machine dont le système de fichiers racine est occupé à 34 % :
+
+```console
+$ ./check_espace.sh -p / -w 80 -c 90; echo "code=$?"
+OK - / occupé à 34 % | utilise=34%;80;90;0;100
+code=0
+$ ./check_espace.sh -p / -w 1 -c 95; echo "code=$?"
+WARNING - / occupé à 34 % | utilise=34%;1;95;0;100
+code=1
+$ ./check_espace.sh -p / -w 1 -c 2; echo "code=$?"
+CRITICAL - / occupé à 34 % | utilise=34%;1;2;0;100
+code=2
+$ ./check_espace.sh -p /inexistant; echo "code=$?"
+UNKNOWN - impossible de lire l'occupation de /inexistant
+code=3
+```
+
+<CommonError title="Répondre OK sans avoir mesuré">
+  Le cas UNKNOWN n'est pas un détail : un greffon qui répond OK quand il n'a pas pu mesurer
+  est pire que pas de greffon du tout.
+</CommonError>
+
+Les outils de cette famille diffèrent par leur architecture :
+
+- **Nagios Core** et son fork **Icinga** (Icinga 2 a été réécrit, avec sa propre
+  configuration et une API) ordonnancent des vérifications actives et gèrent finement les
+  états, les dépendances entre hôtes et les notifications ;
+- **Centreon**, éditeur français, est né comme interface de Nagios ; il fournit son propre
+  moteur compatible, de nombreux modèles et une interface web complète ;
+- **Zabbix** repose sur un serveur, une base et des agents (passifs ou actifs) ; il historise
+  des valeurs et évalue des **déclencheurs**, ce qui le rapproche d'un système de métriques.
+
+Ils excellent pour un parc **hétérogène et stable** (Windows, Linux, équipements réseau,
+imprimantes, onduleurs). Ils sont moins à l'aise avec des conteneurs qui apparaissent et
+disparaissent, ou des analyses qui agrègent des milliers de séries : c'est le terrain de
+Prometheus. Et un état n'est pas une tendance : « OK » ne dit pas qu'un disque se remplit de
+2 Go par jour.
+
+## SNMP pour le réseau
+
+Commutateurs, routeurs, pare-feu, onduleurs et imprimantes n'acceptent pas d'agent : on les
+interroge en **SNMP**. L'équipement expose une arborescence de valeurs identifiées par des
+**OID**, décrites dans des **MIB**. Le gestionnaire interroge sur le port UDP 161 ;
+l'équipement peut émettre des notifications (*traps*) vers le port UDP 162.
+
+| Version | Protection |
+|---|---|
+| SNMPv1, v2c | Une « communauté », mot de passe transmis **en clair** (souvent laissé à `public`) |
+| SNMPv3 | Authentification et chiffrement : seule version acceptable hors réseau strictement isolé |
+
+```console
+$ snmpget -v3 -l authPriv -u supervision -a SHA-256 -A '…' -x AES -X '…' \
+    127.0.0.1:16161 1.3.6.1.2.1.1.3.0 1.3.6.1.2.1.1.6.0
+iso.3.6.1.2.1.1.3.0 = Timeticks: (687) 0:00:06.87
+iso.3.6.1.2.1.1.6.0 = STRING: "Salle serveurs, baie 3"
+$ snmpwalk -v3 -l authPriv -u supervision -a SHA-256 -A '…' -x AES -X '…' \
+    127.0.0.1:16161 1.3.6.1.2.1.31.1.1.1.6 | head -3
+iso.3.6.1.2.1.31.1.1.1.6.1 = Counter64: 2559611550
+iso.3.6.1.2.1.31.1.1.1.6.2 = Counter64: 0
+iso.3.6.1.2.1.31.1.1.1.6.3 = Counter64: 0
+$ snmpget -v2c -c public -t 1 -r 0 127.0.0.1:16161 1.3.6.1.2.1.1.3.0
+Timeout: No Response from 127.0.0.1:16161.
+```
+
+Les OID sont `sysUpTime`, `sysLocation` et `ifHCInOctets` (octets reçus par interface,
+compteur 64 bits), écrits sous forme numérique parce que, sur Debian et Ubuntu, les MIB
+standard ne sont pas installées avec les outils (paquet `snmp-mibs-downloader`). L'agent
+refuse la requête v2c : aucune communauté n'est configurée. Pour Prometheus, le **snmp
+exporter** traduit ces OID en métriques.
+
+<CommonError title="Les compteurs 32 bits">
+  À 1 Gbit/s, soit 125 millions d'octets par seconde, un compteur d'octets 32 bits
+  (`ifInOctets`) fait le tour en 34 secondes. Interrogé toutes les 5 minutes, il donne des
+  débits faux. On utilise les compteurs 64 bits `ifHC…` (*high capacity*), qui ne font le
+  tour qu'au bout de quelques milliers d'années au même débit.
+</CommonError>
+
+## Sondes externes et parcours synthétiques
+
+Une supervision installée **dans** le centre de données tombe avec lui : si le lien internet
+est coupé, Prometheus continue de voir des serveurs en parfaite santé. Il faut au moins une
+**sonde externe**, hébergée ailleurs, qui teste ce que voient les utilisateurs : résolution
+DNS, certificat, page d'accueil, temps de réponse.
+
+Un **parcours synthétique** rejoue régulièrement un scénario complet (accueil, recherche,
+ajout au panier). Il détecte ce qu'aucune vérification isolée ne voit, comme un panier qui ne
+s'enregistre plus alors que chaque page répond 200. Le script `parcours.py` du livre publie
+le résultat et la durée de chaque étape au format Prometheus :
+
+```text
+parcours_etape_succes{etape="accueil"} 1
+parcours_etape_duree_secondes{etape="accueil"} 0.008
+parcours_etape_succes{etape="recherche"} 1
+parcours_etape_duree_secondes{etape="recherche"} 0.001
+parcours_etape_succes{etape="panier"} 0
+parcours_etape_duree_secondes{etape="panier"} 0.001
+```
+
+Lancé toutes les minutes depuis un serveur externe, sa sortie écrite dans le répertoire du
+collecteur textfile par renommage, il devient une source de métriques comme une autre.
+
+<CommonError title="Oublier qu'un parcours synthétique agit pour de vrai">
+  Il crée des paniers, parfois des commandes. Il faut un compte de test identifié, des
+  commandes jamais expédiées ni facturées, des statistiques commerciales qui excluent ce
+  compte, et un scénario qui s'arrête avant le paiement (ou utilise le mode test du
+  prestataire).
+</CommonError>
+
+## Choisir ses outils
+
+| Critère | Questions à se poser |
+|---|---|
+| **Nature du parc** | Serveurs stables et équipements réseau ? Conteneurs éphémères ? Les deux ? |
+| **Compétences** | PromQL et YAML versionné, ou interface graphique avec modèles ? |
+| **Couverture** | Windows, bases de données, réseau, services en nuage ? |
+| **Alerte** | Regroupement, silences, routage vers l'astreinte ? |
+| **Coût** | Licences, temps de maintenance, stockage ; facturation au volume des offres SaaS (séries, hôtes, gigaoctets) |
+| **Souveraineté et sécurité** | Où sont les données ? Qui voit tout le SI ? |
+| **Pérennité** | Communauté, éditeur, formats ouverts (exposition Prometheus, OpenTelemetry) |
+| **Indépendance** | La supervision tombe-t-elle avec ce qu'elle surveille ? |
+
+Dans une PME, une combinaison fréquente : un outil de vérifications (Centreon, Zabbix ou
+Icinga) pour le parc et le réseau, ou Prometheus avec node exporter et snmp exporter, plus une
+sonde externe, plus Grafana. Moins d'outils, mieux tenus : trois outils qui se recouvrent,
+c'est trois configurations à maintenir et trois endroits où chercher pendant un incident.
+
+<TeacherNote title="Essais refaits et non refaits">
+  <p>
+    Le greffon <code>check_espace.sh</code> a été rejoué (sorties ci-dessus, validé par
+    shellcheck). Les sorties SNMP et celles de <code>parcours.py</code> sont reprises du
+    livre, sans nouvel essai. En TP, un agent <code>snmpd</code> local configuré en SNMPv3
+    suffit à reproduire la première.
+  </p>
+</TeacherNote>
+
+## Vérifier sa compréhension
+
+<ExerciseBlock title="Codes de retour et SNMP" difficulty={1}>
+  <Quiz
+    client:visible
+    question="Un greffon ne parvient pas à lire l'occupation du disque. Quel code doit-il renvoyer ?"
+    options={[
+      { text: "0 (OK) : rien d'anormal n'a été mesuré.", correct: false },
+      { text: "2 (CRITICAL)", correct: false },
+      { text: "3 (UNKNOWN)", correct: true },
+    ]}
+    explanation="UNKNOWN signale que la vérification n'a pas pu conclure. Renvoyer OK masquerait la panne de supervision elle-même."
+  />
+  <ReponseNumerique
+    client:visible
+    question="À 1 Gbit/s (125 millions d'octets par seconde), en combien de secondes un compteur 32 bits fait-il le tour ?"
+    attendu={34.4}
+    tolerance={0.1}
+    unite="s"
+    indice="Un compteur 32 bits va jusqu'à 2³² = 4 294 967 296."
+    solution="4 294 967 296 ÷ 125 000 000 = 34,4 s. Interrogé toutes les 5 minutes, il peut avoir fait plusieurs tours : le débit calculé est faux."
+  />
+</ExerciseBlock>
+
+<ExerciseBlock title="Quel outil pour quel besoin ?" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    question="Quelles situations demandent une sonde hébergée hors du centre de données ?"
+    elements={[
+      { text: "Détecter une coupure du lien internet du site", correct: true, pourquoi: "Une supervision interne continue de voir des serveurs sains." },
+      { text: "Suivre la file d'entrées-sorties du disque de la base", correct: false, pourquoi: "Mesure interne : node exporter." },
+      { text: "Vérifier l'expiration du certificat du site public", correct: true, pourquoi: "C'est ce que voit le client ; une sonde extérieure le teste comme lui." },
+      { text: "Détecter un panier qui ne s'enregistre plus", correct: true, pourquoi: "Parcours synthétique, de préférence depuis l'extérieur." },
+    ]}
+    explanation="La boîte noire, depuis l'extérieur, voit ce que l'utilisateur subit ; elle complète les métriques internes sans les remplacer."
+  />
+</ExerciseBlock>

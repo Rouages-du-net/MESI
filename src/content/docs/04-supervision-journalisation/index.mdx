@@ -1,0 +1,29 @@
+---
+title: "IV. Supervision et journalisation"
+description: Voir fonctionner le système d'information, par les mesures et par les journaux, de leur production à la décision.
+sidebar:
+  label: Présentation de la partie
+  order: 0
+---
+
+Un système d'information qu'on ne voit pas fonctionner, on ne peut ni le maintenir ni le
+réparer. Cette partie donne les moyens de le voir, avec deux sources complémentaires :
+
+- les **mesures** : combien, à quelle vitesse, avec combien d'erreurs ;
+- les **journaux** : ce qui s'est passé, quand, pour qui.
+
+Elle suit le parcours d'une information, de sa production à la décision.
+
+| Chapitre | Contenu |
+|---|---|
+| [13. Superviser : principes et métriques](/04-supervision-journalisation/13-superviser/01-superviser-et-observer/) | Choisir quoi mesurer (USE, RED, signaux dorés), lire correctement une mesure, Prometheus, PromQL, Grafana, sondes externes |
+| [14. Journalisation : principes et cadre](/04-supervision-journalisation/14-journalisation/01-evenements-et-syslog/) | Syslog, journald, rsyslog, journaux structurés, ce qu'il ne faut jamais journaliser, heure juste, rotation, cadre juridique (CNIL, LCEN, ANSSI) |
+| [15. Centraliser les journaux et les traces](/04-supervision-journalisation/15-centraliser-journaux-et-traces/01-pourquoi-et-architecture/) | Architecture d'une chaîne de journalisation, dimensionnement, pile Elastic, Loki, OpenTelemetry, vers le SIEM |
+| [16. Analyser, alerter, détecter](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/) | Ligne de commande, méthode d'investigation, alertes utiles, supervision de la supervision, détection d'anomalies |
+
+Les commandes, configurations et règles de cette partie ont été exécutées sur des systèmes de
+test ; adaptez les chemins et les versions à votre environnement.
+
+Elle prolonge la partie III : une sauvegarde se surveille (chapitre 11), et la partie VI, où
+l'on mesure la disponibilité à partir des mêmes données
+([chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/01-que-mesurer/)).

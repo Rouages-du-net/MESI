@@ -1,0 +1,220 @@
+---
+title: Superviser, observer, que mesurer ?
+description: Supervision et observabilité, métriques, journaux et traces, boîte noire et boîte blanche, puis les méthodes USE, RED et les quatre signaux dorés pour choisir quoi mesurer.
+sidebar:
+  order: 1
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Un service peut tomber en panne de deux façons : bruyamment, quand plus rien ne répond, ou
+silencieusement, quand il répond mal, lentement, ou pour une partie des utilisateurs
+seulement. La seconde est la plus fréquente et la plus coûteuse, parce qu'on la découvre
+souvent par un client mécontent. **Superviser**, c'est s'organiser pour l'apprendre avant lui.
+
+<TeacherNote title="Organisation du chapitre (environ 5 h)">
+  <ul>
+    <li>Superviser, observer, que mesurer : 45 min, dont le classement USE / RED en fin de page.</li>
+    <li>Lire une mesure (moyenne, centiles, cardinalité) : 45 min autour des deux outils.</li>
+    <li>Prometheus : 1 h, idéalement avec une installation sur une machine virtuelle (paquets Ubuntu).</li>
+    <li>PromQL : 1 h, autour du simulateur de compteurs et de l'explorateur d'histogrammes.</li>
+    <li>Grafana, vérifications, SNMP et sondes : 45 min.</li>
+    <li>Exercice de la boutique : 45 min, en binômes.</li>
+  </ul>
+  <p>
+    Les SLI et SLO sont traités au chapitre 24 ; on se contente ici de montrer qu'un SLI se
+    calcule à partir de métriques, ce qui suppose que l'application les expose.
+  </p>
+</TeacherNote>
+
+## Supervision et observabilité
+
+La **supervision** (*monitoring*) collecte en continu des mesures et les compare à ce qui est
+attendu : le serveur répond-il ? Le disque est-il plein à plus de 90 % ? Le taux d'erreur
+dépasse-t-il 1 % ? Elle répond à des questions **connues à l'avance**, pour lesquelles on a
+prévu une vérification, un graphique ou une alerte.
+
+L'**observabilité** est une propriété du système, pas un outil : la capacité à comprendre ce
+qui se passe à l'intérieur à partir de ce qu'il émet, y compris face à une panne que personne
+n'avait imaginée. Un système est observable si l'on peut répondre à une question nouvelle
+(« pourquoi seuls les clients qui paient par virement voient-ils une erreur depuis 14 h ? »)
+**sans déployer de nouveau code** pour la poser.
+
+<KeyConcept title="Que, puis pourquoi">
+  La supervision dit **que** quelque chose ne va pas ; l'observabilité aide à comprendre
+  **pourquoi**. Une petite infrastructure stable vit très bien avec une bonne supervision ; un
+  ensemble de services qui s'appellent les uns les autres a besoin, en plus, d'observabilité.
+</KeyConcept>
+
+## Les trois signaux
+
+| Signal | Ce que c'est | Exemple | Forces | Limites |
+|---|---|---|---|---|
+| **Métriques** | Valeurs numériques relevées à intervalle régulier, repérées par un nom et des étiquettes | `http_requests_total{route="/commande",code="503"} 27` | Peu coûteuses, faciles à agréger, idéales pour les alertes et les tendances | Perdent le détail : on sait qu'il y a eu 27 erreurs, pas lesquelles |
+| **Journaux** | Événements horodatés, texte ou structurés | `{"log.level":"error","message":"délai dépassé"}` | Contexte précis de chaque événement | Volumineux, coûteux à centraliser (chapitres 14 et 15) |
+| **Traces** | Parcours d'une requête à travers plusieurs services, découpé en portées (*spans*) chronométrées | « la commande a passé 4,1 s dans le service de paiement » | Montrent où le temps est passé | Demandent d'instrumenter le code ; volume important (chapitre 15) |
+
+Un diagnostic typique part d'une **métrique** qui déclenche une alerte, isole la période et le
+service en cause, puis descend vers les **journaux** et les **traces** de cette période. Il
+faut pour cela des repères communs : horloges synchronisées, mêmes noms de services,
+identifiant de corrélation (chapitre [14](/04-supervision-journalisation/14-journalisation/01-evenements-et-syslog/)).
+
+## Boîte noire et boîte blanche
+
+Le livre de Google *Site Reliability Engineering* (chapitre 6, « Monitoring Distributed
+Systems ») distingue deux points de vue :
+
+- la **boîte noire** teste le comportement visible de l'extérieur, comme un utilisateur : la
+  page d'accueil répond-elle en moins de 2 secondes avec le bon contenu ?
+- la **boîte blanche** s'appuie sur des mesures exposées par l'intérieur : longueur des files
+  d'attente, connexions ouvertes vers la base, mémoire du processus.
+
+<Diagramme
+  titre="La sonde externe voit ce que voit l'utilisateur ; les métriques internes expliquent"
+  code={`flowchart LR
+    U([Utilisateurs]) --> LB[Répartiteur]
+    S[Sonde externe<br/>boîte noire] -.->|requête de test| LB
+    LB --> APP[Application]
+    APP --> BDD[(Base de données)]
+    APP -.->|métriques| P[Prometheus<br/>boîte blanche]
+    BDD -.->|métriques| P
+    APP -.->|journaux, traces| C[Centralisation<br/>chapitre 15]
+    S -.->|succès, durée| P`}
+/>
+
+Les deux sont nécessaires. La boîte noire détecte ce que l'utilisateur subit, y compris les
+pannes imprévues (certificat expiré, DNS mal configuré, coupure chez l'opérateur), mais ne dit
+rien de la cause. La boîte blanche permet de comprendre et d'anticiper (un disque qui se
+remplit), mais peut afficher « tout va bien » quand le problème se situe en amont de
+l'application.
+
+<KeyConcept title="Symptôme ou cause">
+  « Qu'est-ce qui est cassé, et pourquoi ? » Le **quoi** est un symptôme (les commandes
+  échouent), le **pourquoi** une cause (le pool de connexions est saturé). Le
+  [chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/) en tire une
+  règle : on **alerte** sur les symptômes, on **diagnostique** avec les causes.
+</KeyConcept>
+
+## Que mesurer ? Trois méthodes
+
+Un outil de supervision propose des centaines de mesures par serveur. Les collecter toutes ne
+coûte presque rien ; les regarder toutes est impossible. Trois méthodes aident à choisir.
+
+### USE, pour les ressources
+
+Formulée par Brendan Gregg, la méthode **USE** s'applique à chaque **ressource**, physique ou
+logique : **U**tilisation (part du temps ou de la capacité occupée), **S**aturation (travail en
+attente), **E**rreurs.
+
+| Ressource | Utilisation | Saturation | Erreurs |
+|---|---|---|---|
+| Processeur | Temps occupé (hors `idle`) | Processus prêts en attente, `/proc/pressure/cpu` | Erreurs matérielles signalées par le noyau |
+| Mémoire | Mémoire utilisée hors cache | Échanges avec le *swap*, interventions de l'*OOM killer* | Échecs d'allocation |
+| Disque | Temps d'occupation du périphérique | Longueur de la file d'entrées-sorties | Erreurs d'entrée-sortie (`journalctl -k`) |
+| Système de fichiers | Espace et inodes utilisés | — (on suit plutôt la **vitesse** de remplissage) | Écritures refusées |
+| Réseau | Débit par rapport à la capacité du lien | Paquets en file, retransmissions | Erreurs et paquets rejetés |
+| Pool de connexions | Connexions actives / maximum | Requêtes en attente d'une connexion | Délais d'attente dépassés |
+
+La **saturation** est la plus instructive : un processeur occupé à 100 % n'est pas un problème
+si aucun processus n'attend ; une file qui grandit en est un, même si l'utilisation moyenne
+paraît raisonnable.
+
+### RED, pour les services
+
+Un utilisateur ne voit pas les ressources : il voit un **service** qui répond ou non. Tom
+Wilkie a proposé **RED** pour les services qui traitent des requêtes : **R**ate (débit, en
+requêtes par seconde), **E**rrors (requêtes en échec), **D**uration (durée, observée par sa
+distribution et non par une moyenne, voir la [page suivante](/04-supervision-journalisation/13-superviser/02-lire-une-mesure/)).
+Avantage : **le même tableau de bord** pour tous les services.
+
+### Les quatre signaux dorés
+
+Le livre SRE propose quatre signaux pour un système visible des utilisateurs : **latence**,
+**trafic**, **erreurs**, **saturation**. Ce sont les trois de RED, plus la saturation de la
+ressource la plus contrainte. Deux conseils utiles :
+
+- mesurer séparément la latence des requêtes **réussies** et celle des requêtes **en échec** :
+  une erreur renvoyée instantanément fait baisser la latence moyenne et masque le problème ;
+- une saturation qui approche de la limite annonce souvent une dégradation de la latence.
+
+| Méthode | S'applique à | Question | Exemple dans la boutique |
+|---|---|---|---|
+| USE | Chaque ressource | « Cette ressource limite-t-elle le système ? » | Disque de la base, processeur, pool de connexions |
+| RED | Chaque service | « Ce service rend-il le service attendu ? » | `/produits`, `/commande`, API de paiement |
+| Signaux dorés | Le système vu de l'utilisateur | « Les utilisateurs sont-ils bien servis, et pour combien de temps encore ? » | Parcours d'achat complet |
+
+En pratique : RED ou les signaux dorés pour **alerter** (symptômes), USE pour
+**diagnostiquer** et **anticiper**. Un service lent (RED) dont le pool de connexions est
+saturé (USE) se diagnostique en deux coups d'œil.
+
+## Des mesures aux objectifs
+
+Une mesure ne dit pas seule si la situation est acceptable : il faut un objectif. Le
+vocabulaire (SLI, SLO, budget d'erreur, SLA) est posé au
+[chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/03-sli-slo-sla/). Un
+seul point pratique ici : **un SLI se calcule à partir de métriques**. « Part des validations
+de commande réussies » est un rapport de deux compteurs, que la page
+[PromQL](/04-supervision-journalisation/13-superviser/04-promql/) apprend à écrire.
+
+<CommonError title="Choisir les métriques avant les objectifs">
+  Si l'application n'expose pas les compteurs nécessaires, aucun SLO n'est vérifiable. Définir
+  les SLO **avant** de choisir les métriques évite de découvrir, le jour où l'on en a besoin,
+  que la donnée n'existe pas. Et un SLI mesuré sur le serveur d'application ignore les
+  requêtes perdues avant lui (répartiteur, DNS, réseau) : on le complète par une sonde externe.
+</CommonError>
+
+## Vérifier sa compréhension
+
+<ExerciseBlock title="Supervision ou observabilité ?" difficulty={1}>
+  <Quiz
+    client:visible
+    question="Depuis 14 h, seuls les clients qui paient par virement voient une erreur. Aucun graphique ne le montre. Qu'est-ce qui manque ?"
+    options={[
+      { text: "Une alerte de plus sur le taux d'erreur global.", correct: false },
+      { text: "De l'observabilité : des signaux assez riches (journaux structurés, traces) pour poser cette question nouvelle sans redéployer.", correct: true },
+      { text: "Un tableau de bord par moyen de paiement.", correct: false },
+    ]}
+    explanation="La supervision répond aux questions prévues. Une question que personne n'avait imaginée demande de pouvoir filtrer et explorer des événements riches : c'est l'observabilité. Ajouter un tableau de bord après coup répond à la question d'hier, pas à la prochaine."
+  />
+</ExerciseBlock>
+
+<ExerciseBlock title="USE ou RED ?" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    question="Quelles mesures relèvent de la méthode USE ?"
+    elements={[
+      { text: "Longueur de la file d'entrées-sorties du disque de la base", correct: true, pourquoi: "Saturation d'une ressource." },
+      { text: "Requêtes par seconde sur /commande", correct: false, pourquoi: "Débit d'un service : RED." },
+      { text: "Connexions actives du pool par rapport au maximum", correct: true, pourquoi: "Utilisation d'une ressource logique." },
+      { text: "Part des validations de commande en erreur", correct: false, pourquoi: "Erreurs d'un service : RED, et c'est un SLI." },
+      { text: "Paquets rejetés sur l'interface réseau", correct: true, pourquoi: "Erreurs d'une ressource." },
+    ]}
+    explanation="USE regarde les ressources (processeur, disque, réseau, pool, file) ; RED regarde les services, comme l'utilisateur."
+  />
+  <Quiz
+    client:visible
+    question="La page de connexion renvoie instantanément une erreur 500 à 20 % des utilisateurs. Que devient la latence moyenne ?"
+    options={[
+      { text: "Elle augmente, ce qui déclenche l'alerte de latence.", correct: false },
+      { text: "Elle baisse : les erreurs rapides tirent la moyenne vers le bas et masquent le problème.", correct: true },
+      { text: "Elle ne change pas.", correct: false },
+    ]}
+    explanation="D'où le conseil du livre SRE : mesurer séparément la latence des requêtes réussies et celle des requêtes en échec, et surveiller aussi le taux d'erreur."
+  />
+  <Quiz
+    client:visible
+    question="Le lien internet du centre de données est coupé. Que montre un Prometheus installé dans ce centre ?"
+    options={[
+      { text: "Toutes les cibles en panne.", correct: false },
+      { text: "Des serveurs en parfaite santé : seule une sonde externe, hébergée ailleurs, voit la panne.", correct: true },
+      { text: "Une alerte « lien coupé » automatique.", correct: false },
+    ]}
+    explanation="La boîte blanche voit l'intérieur ; une panne en amont de l'application (lien, DNS, certificat) ne se voit que de l'extérieur."
+  />
+</ExerciseBlock>

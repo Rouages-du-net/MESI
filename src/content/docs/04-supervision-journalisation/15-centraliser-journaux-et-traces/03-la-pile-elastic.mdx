@@ -1,0 +1,562 @@
+---
+title: La pile Elastic
+description: Licences, installation sécurisée par Docker Compose, collecte par Filebeat, pipelines d'ingestion et schéma ECS, requêtes KQL et ES|QL, cycle de vie des index.
+sidebar:
+  order: 3
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+La pile Elastic (anciennement « ELK », pour Elasticsearch, Logstash, Kibana) est la solution de
+centralisation la plus répandue. Elle comprend :
+
+- **Elasticsearch** : moteur de recherche et d'analyse qui indexe chaque champ de chaque document ;
+- **Kibana** : interface de recherche, de tableaux de bord et d'alertes ;
+- des **agents** : Filebeat (léger, spécialisé dans les fichiers de journaux) ou Elastic Agent
+  (agent unifié, administré à distance par Fleet) ;
+- **Logstash** (facultatif) : moteur de traitement intermédiaire, utile pour des transformations
+  lourdes ou de nombreuses sources hétérogènes. Les **pipelines d'ingestion** d'Elasticsearch
+  suffisent dans la plupart des cas.
+
+## Licences : ce qui est libre et ce qui ne l'est pas
+
+La licence a changé deux fois, et la confusion est fréquente.
+
+| Période | Licence du code d'Elasticsearch et de Kibana |
+|---|---|
+| Jusqu'à la version 7.10 | Apache 2.0 pour le cœur (licence libre) ; fonctions avancées sous licence Elastic |
+| Depuis 2021 (à partir de la version 7.11) | Double licence au choix : **SSPL** ou **Elastic License 2.0**. Aucune des deux n'est reconnue comme libre par l'Open Source Initiative ; elles interdisent notamment de revendre le logiciel comme service hébergé |
+| Depuis fin 2024 | Ajout d'une troisième option, **AGPLv3** (licence libre reconnue), annoncée par Elastic le 29 août 2024 |
+
+Les distributions binaires (paquets, images Docker) publiées par Elastic restent sous Elastic
+License, avec des fonctions gratuites (niveau « Basic ») et d'autres réservées aux abonnements
+payants. Les bibliothèques clientes, Beats et Logstash sont restés sous Apache 2.0 pour leur code
+libre.
+
+En réaction au changement de 2021, Amazon Web Services a lancé **OpenSearch**, un dérivé
+(*fork*) d'Elasticsearch 7.10 et de Kibana, sous licence Apache 2.0, confié en septembre 2024 à
+l'OpenSearch Software Foundation, sous l'égide de la Linux Foundation. Les deux produits ont
+depuis divergé : configurations, agents et langages de requête ne sont plus interchangeables sans
+adaptation.
+
+<KeyConcept title="Vérifier la licence de ce qu'on installe">
+  Pour centraliser ses propres journaux, SSPL et Elastic License ne posent généralement pas de
+  problème. Elles comptent si l'on veut proposer le logiciel en service à des tiers, ou si la
+  politique d'achat impose des logiciels libres. Vérifiez la licence de **la version et de la
+  distribution** installées, et ce que couvre le niveau gratuit.
+</KeyConcept>
+
+## Une installation sécurisée
+
+Depuis la version 8.0, Elasticsearch active par défaut l'authentification et le chiffrement TLS.
+On trouve pourtant encore, dans des tutoriels et d'anciens supports, des installations avec
+`xpack.security.enabled=false` et le port 9200 publié sur toutes les interfaces : quiconque
+atteint ce port lit, modifie et efface toutes les données, sans mot de passe. Des bases
+Elasticsearch ouvertes de cette façon sont une cause classique de fuites de données.
+
+<CommonError title="Croire qu'ufw protège un port publié par Docker">
+  Un port publié par Docker (`ports: ["9200:9200"]`) est ouvert sur toutes les interfaces de
+  l'hôte, **même si ufw le bloque** : la documentation de Docker indique que le trafic vers le
+  conteneur est détourné avant d'atteindre les règles d'ufw. Pour un laboratoire, publiez sur la
+  boucle locale (`127.0.0.1:9200:9200`) ; en production, n'exposez Elasticsearch qu'aux agents et à
+  Kibana, par un réseau dédié.
+</CommonError>
+
+La configuration suivante, pour un laboratoire ou une petite installation à un nœud, suit la
+méthode de la documentation d'Elastic pour Docker Compose, réduite à un seul nœud. Un conteneur
+de préparation crée une autorité de certification et les certificats, puis définit le mot de
+passe du compte technique de Kibana.
+
+```bash
+# .env — à protéger (droits 600), à ne jamais versionner
+# Version : prendre la dernière version 9.x publiée
+STACK_VERSION=9.5.7
+# Mots de passe alphanumériques (contrainte du script de préparation)
+ELASTIC_PASSWORD=ChangezMoi2026Elastic
+KIBANA_PASSWORD=ChangezMoi2026Kibana
+# Publication sur la boucle locale uniquement
+ES_PORT=127.0.0.1:9200
+KIBANA_PORT=127.0.0.1:5601
+MEM_LIMIT=2g
+```
+
+<details>
+<summary>Le script de préparation (preparation.sh)</summary>
+
+```bash
+#!/bin/bash
+# preparation.sh — certificats et mot de passe de kibana_system (exécuté par le conteneur « preparation »)
+set -euo pipefail
+cd /usr/share/elasticsearch
+: "${ELASTIC_PASSWORD:?ELASTIC_PASSWORD manquant dans .env}"
+: "${KIBANA_PASSWORD:?KIBANA_PASSWORD manquant dans .env}"
+
+if [ ! -f config/certs/es01/es01.crt ]; then
+  bin/elasticsearch-certutil ca --silent --pem -out config/certs/ca.zip
+  unzip -q config/certs/ca.zip -d config/certs
+  printf 'instances:\n  - name: es01\n    dns: [es01, localhost]\n    ip: [127.0.0.1]\n' \
+    > config/certs/instances.yml
+  bin/elasticsearch-certutil cert --silent --pem -out config/certs/certs.zip \
+    --in config/certs/instances.yml \
+    --ca-cert config/certs/ca/ca.crt --ca-key config/certs/ca/ca.key
+  unzip -q config/certs/certs.zip -d config/certs
+  chown -R root:root config/certs
+  find config/certs -type d -exec chmod 750 {} \;
+  find config/certs -type f -exec chmod 640 {} \;
+fi
+
+echo "Attente d'Elasticsearch..."
+until curl -s --cacert config/certs/ca/ca.crt https://es01:9200 \
+      | grep -q "missing authentication credentials"; do sleep 10; done
+
+echo "Mot de passe de kibana_system..."
+until curl -s -X POST --cacert config/certs/ca/ca.crt \
+      -u "elastic:${ELASTIC_PASSWORD}" -H "Content-Type: application/json" \
+      https://es01:9200/_security/user/kibana_system/_password \
+      -d "{\"password\":\"${KIBANA_PASSWORD}\"}" | grep -q "^{}"; do sleep 5; done
+echo "Préparation terminée"
+```
+
+</details>
+
+<details>
+<summary>Le fichier compose.yaml</summary>
+
+```yaml
+# compose.yaml
+name: journaux
+
+services:
+  preparation:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION}
+    user: "0"
+    environment:
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD}
+      - KIBANA_PASSWORD=${KIBANA_PASSWORD}
+    volumes:
+      - certs:/usr/share/elasticsearch/config/certs
+      - ./preparation.sh:/preparation.sh:ro
+    command: ["bash", "/preparation.sh"]
+    healthcheck:
+      test: ["CMD-SHELL", "[ -f config/certs/es01/es01.crt ]"]
+      interval: 2s
+      retries: 120
+
+  es01:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION}
+    depends_on:
+      preparation:
+        condition: service_healthy
+    volumes:
+      - certs:/usr/share/elasticsearch/config/certs
+      - esdata:/usr/share/elasticsearch/data
+    ports:
+      - ${ES_PORT}:9200
+    environment:
+      - node.name=es01
+      - discovery.type=single-node
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD}
+      - xpack.security.enabled=true
+      - xpack.security.http.ssl.enabled=true
+      - xpack.security.http.ssl.key=certs/es01/es01.key
+      - xpack.security.http.ssl.certificate=certs/es01/es01.crt
+      - xpack.security.http.ssl.certificate_authorities=certs/ca/ca.crt
+      - xpack.security.transport.ssl.enabled=true
+      - xpack.security.transport.ssl.key=certs/es01/es01.key
+      - xpack.security.transport.ssl.certificate=certs/es01/es01.crt
+      - xpack.security.transport.ssl.certificate_authorities=certs/ca/ca.crt
+      - xpack.security.transport.ssl.verification_mode=certificate
+      - xpack.license.self_generated.type=basic
+    mem_limit: ${MEM_LIMIT}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s --cacert config/certs/ca/ca.crt https://localhost:9200 | grep -q 'missing authentication credentials'"]
+      interval: 10s
+      retries: 60
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:${STACK_VERSION}
+    depends_on:
+      es01:
+        condition: service_healthy
+    volumes:
+      - certs:/usr/share/kibana/config/certs
+      - kibanadata:/usr/share/kibana/data
+    ports:
+      - ${KIBANA_PORT}:5601
+    environment:
+      - SERVERNAME=kibana
+      - ELASTICSEARCH_HOSTS=https://es01:9200
+      - ELASTICSEARCH_USERNAME=kibana_system
+      - ELASTICSEARCH_PASSWORD=${KIBANA_PASSWORD}
+      - ELASTICSEARCH_SSL_CERTIFICATEAUTHORITIES=config/certs/ca/ca.crt
+    mem_limit: ${MEM_LIMIT}
+
+volumes:
+  certs:
+  esdata:
+  kibanadata:
+```
+
+</details>
+
+Ce qu'il faut remarquer : la sécurité est explicitement activée, TLS chiffre à la fois l'interface
+HTTP et les échanges entre nœuds, les données sont sur un **volume nommé** (elles survivent à la
+suppression du conteneur), les ports ne sont publiés que sur `127.0.0.1`, et il n'y a pas de ligne
+`version:` en tête du fichier (obsolète, ignorée par Docker Compose v2). Vérification après
+démarrage :
+
+```text
+$ curl -s --cacert ca.crt https://localhost:9200
+{"error":{"root_cause":[{"type":"security_exception","reason":"missing authentication credentials for REST request [/]", …},"status":401}
+$ ss -tlnp | grep -E ':(9200|5601)'
+LISTEN 0  4096  127.0.0.1:9200  0.0.0.0:*  users:(("docker-proxy",pid=6670,fd=9))
+LISTEN 0  4096  127.0.0.1:5601  0.0.0.0:*  users:(("docker-proxy",pid=7415,fd=9))
+```
+
+Pour aller en production, il reste : au moins trois nœuds pour la haute disponibilité ;
+`vm.max_map_count` réglé à au moins 262144 sur les hôtes ; Kibana servi en HTTPS ; des comptes
+nominatifs par rôle au lieu du compte `elastic`, réservé à l'administration ; la sauvegarde par
+instantanés (plus bas).
+
+## Collecter avec Filebeat
+
+Deux points ont changé par rapport aux anciens supports :
+
+- **l'entrée `log` est obsolète depuis la version 7.16 et désactivée en 9.0** : elle ne fonctionne
+  plus qu'avec `allow_deprecated_use: true`, à titre transitoire. On utilise l'entrée
+  **`filestream`**, qui exige un identifiant `id` unique par entrée ;
+- les options `json.*` de l'ancienne entrée sont remplacées par le **parseur `ndjson`**.
+
+Avec une ancienne configuration (`type: log`), Filebeat 9.5.7 refuse de démarrer :
+
+```text
+Exiting: Failed to start crawler: starting input failed: error while initializing input: cannot create log input: Found log input configuration: Log input is deprecated. Use Filestream input instead.
+```
+
+Filebeat ne doit pas se connecter avec le compte `elastic`. On lui crée une **clé d'API** limitée
+au strict nécessaire :
+
+```bash
+curl -s --cacert ca.crt -u "elastic:$ELASTIC_PASSWORD" -H 'Content-Type: application/json' \
+  -X POST https://localhost:9200/_security/api_key -d '{
+  "name": "filebeat-web01",
+  "expiration": "90d",
+  "role_descriptors": {
+    "filebeat_ecriture": {
+      "cluster": ["monitor", "read_pipeline"],
+      "indices": [
+        { "names": ["logs-*-*"], "privileges": ["auto_configure", "create_doc"] }
+      ]
+    }
+  }
+}'
+```
+
+<KeyConcept title="Une clé qui écrit mais n'efface pas">
+  Le privilège `create_doc` permet d'ajouter des documents, pas d'en modifier ni d'en supprimer :
+  un serveur compromis ne peut pas effacer les journaux déjà envoyés avec cette clé. Elle expire
+  au bout de 90 jours, ce qui oblige à la renouveler, et donc à automatiser ce renouvellement.
+</KeyConcept>
+
+```yaml
+# filebeat.yml
+filebeat.inputs:
+  # Journaux JSON de l'application : déjà structurés avec des champs ECS
+  - type: filestream
+    id: commandes-json            # identifiant unique et stable : il indexe l'état de lecture
+    paths:
+      - /var/log/commandes/*.json
+    parsers:
+      - ndjson:
+          target: ""              # champs placés à la racine de l'événement
+          overwrite_keys: true    # @timestamp du journal prioritaire sur l'heure de lecture
+          expand_keys: true       # "log.level" devient log: { level: ... }
+          add_error_key: true     # ligne illisible : champ error.message au lieu d'un rejet silencieux
+    index: "logs-commandes-default"
+
+  # Journal d'accès nginx : texte découpé par le pipeline d'ingestion nginx-acces
+  - type: filestream
+    id: nginx-acces
+    paths:
+      - /var/log/nginx/access.log
+    pipeline: nginx-acces
+    index: "logs-nginx.acces-default"
+
+output.elasticsearch:
+  hosts: ["https://es01.exemple.fr:9200"]
+  api_key: "${ES_API_KEY}"
+  ssl.certificate_authorities: ["/etc/filebeat/ca.crt"]
+
+# Gabarit et cycle de vie gérés côté Elasticsearch (gabarit intégré logs-*-*)
+setup.template.enabled: false
+setup.ilm.enabled: false
+```
+
+Le nom de destination suit la convention des **flux de données** (*data streams*) :
+`logs-<jeu de données>-<espace>`. Elasticsearch fournit un gabarit intégré pour tous les noms
+`logs-*-*` : il crée le flux, applique les correspondances de champs ECS et une politique de cycle
+de vie. La clé d'API vient d'une variable d'environnement, pas du fichier.
+
+**Elastic Agent ou Filebeat ?** Elastic Agent regroupe journaux, métriques et données de sécurité
+dans un seul agent, administré par Fleet depuis Kibana, avec des « intégrations » prêtes à
+l'emploi : c'est la voie recommandée par Elastic pour un grand parc. Filebeat, configuré par
+fichier, reste plus simple pour apprendre et pour les petites installations.
+
+## Pipelines d'ingestion et schéma ECS
+
+L'**Elastic Common Schema** (ECS) fixe des noms et des types de champs communs : `@timestamp`,
+`log.level`, `service.name`, `host.name`, `source.ip`, `url.path`,
+`http.response.status_code`, `event.duration` (durée **en nanosecondes**), `trace.id`,
+`user.id`… Si toutes les sources le respectent, une même requête fonctionne sur toutes, et les
+tableaux de bord et règles de détection fournis par Elastic s'appliquent directement. ECS a été
+versé au projet OpenTelemetry, dont les conventions sémantiques convergent avec lui.
+
+Un journal d'accès nginx est du texte. Pour en tirer des champs ECS, on utilise un **pipeline
+d'ingestion**, exécuté par Elasticsearch à l'arrivée de chaque document. Celui-ci suppose un
+`log_format` qui ajoute `$request_time` (en secondes) au format `combined` :
+
+```nginx
+log_format combined_duree '$remote_addr - $remote_user [$time_local] "$request" '
+                          '$status $body_bytes_sent "$http_referer" "$http_user_agent" $request_time';
+access_log /var/log/nginx/access.log combined_duree;
+```
+
+```json
+PUT _ingest/pipeline/nginx-acces
+{
+  "description": "Journal d'accès nginx (log_format avec $request_time) vers ECS",
+  "processors": [
+    { "dissect": {
+        "field": "message",
+        "pattern": "%{source.address} - %{user.name} [%{_tmp.horodatage}] \"%{http.request.method} %{url.original} HTTP/%{http.version}\" %{http.response.status_code} %{http.response.body.bytes} \"%{http.request.referrer}\" \"%{user_agent.original}\" %{_tmp.duree_s}"
+    } },
+    { "date": {
+        "field": "_tmp.horodatage",
+        "formats": ["dd/MMM/yyyy:HH:mm:ss Z"],
+        "target_field": "@timestamp"
+    } },
+    { "convert": { "field": "http.response.status_code", "type": "long" } },
+    { "convert": { "field": "http.response.body.bytes", "type": "long" } },
+    { "script": {
+        "source": "ctx.event = ctx.event ?: [:]; ctx.event.duration = (long) (Double.parseDouble(ctx._tmp.duree_s) * 1e9);"
+    } },
+    { "uri_parts": { "field": "url.original", "keep_original": true } },
+    { "set": { "field": "service.name", "value": "nginx" } },
+    { "remove": { "field": "_tmp" } }
+  ],
+  "on_failure": [
+    { "set": { "field": "error.message", "value": "{{ _ingest.on_failure_message }}" } }
+  ]
+}
+```
+
+| Processeur | Rôle |
+|---|---|
+| `dissect` | Découpe la ligne selon un gabarit fixe ; plus simple et plus rapide que `grok` (expressions régulières) quand le format est stable |
+| `date` | Remplace l'heure de réception par l'heure de l'événement, en tenant compte du fuseau écrit dans la ligne |
+| `convert` | Transforme les textes en nombres, pour pouvoir calculer et comparer |
+| `script` | Convertit la durée de secondes en nanosecondes, unité d'`event.duration` |
+| `uri_parts` | Sépare le chemin (`url.path`) de la chaîne de requête |
+| `on_failure` | Une ligne qui ne correspond pas au gabarit est conservée avec un message d'erreur, au lieu d'être perdue |
+
+On teste un pipeline **avant** de l'utiliser, avec l'API `_simulate` (sortie réelle, abrégée) :
+
+```json
+POST _ingest/pipeline/nginx-acces/_simulate
+{"docs":[{"_source":{"message":"198.51.100.233 - - [07/Dec/2026:10:10:00 +0000] \"POST /api/commandes HTTP/1.1\" 200 1071 \"-\" \"client-test/1.0\" 7.272"}}]}
+```
+
+```json
+{
+  "@timestamp": "2026-12-07T10:10:00.000Z",
+  "service": { "name": "nginx" },
+  "http": { "request": { "method": "POST", "referrer": "-" }, "version": "1.1",
+            "response": { "body": { "bytes": 1071 }, "status_code": 200 } },
+  "source": { "address": "198.51.100.233" },
+  "event": { "duration": 7272000000 },
+  "url": { "path": "/api/commandes", "original": "/api/commandes" },
+  "user_agent": { "original": "client-test/1.0" }
+}
+```
+
+<Quiz
+  client:visible
+  question="Dans la sortie de _simulate, event.duration vaut 7272000000. Que valait $request_time dans la ligne nginx ?"
+  options={[
+    { text: "7 272 millisecondes, soit 7,272 secondes", correct: true },
+    { text: "7 272 secondes", correct: false },
+    { text: "7,272 millisecondes", correct: false },
+  ]}
+  explanation="La ligne se termine par 7.272 : nginx écrit $request_time en secondes. Le processeur script multiplie par 10⁹ pour obtenir des nanosecondes, l'unité d'event.duration dans ECS : 7,272 × 10⁹ = 7 272 000 000. Oublier cette conversion fausse tous les seuils et tous les centiles."
+/>
+
+## Rechercher : KQL et ES|QL
+
+**KQL** (*Kibana Query Language*) est le langage de la barre de recherche : il **filtre** les
+documents, sans calcul.
+
+| Besoin | KQL |
+|---|---|
+| Égalité sur un champ | `service.name : "commandes"` |
+| Combinaison | `service.name : "commandes" and log.level : "error"` |
+| Plusieurs valeurs | `log.level : (error or warning)` |
+| Comparaison numérique | `http.response.status_code >= 500` |
+| Négation | `not http.response.status_code : 200` |
+| Joker | `url.path : /api/comm*` |
+| Phrase dans un texte | `message : "délai dépassé"` |
+| Champ présent | `trace.id : *` |
+| Regroupement | `url.path : "/api/commandes" and (event.duration > 5000000000 or http.response.status_code >= 500)` |
+
+KQL n'a ni tube (`|`), ni agrégation : la répartition dans le temps est affichée par l'interface,
+pas par la requête. Attention aux unités : `event.duration > 5000000000` signifie « plus de
+5 secondes ».
+
+**ES|QL** (*Elasticsearch Query Language*) est un langage à tubes qui filtre, calcule et agrège.
+Taux d'erreurs par tranche de 5 minutes autour de l'incident, sur les données de test :
+
+```sql
+FROM logs-commandes-default
+| WHERE @timestamp >= "2026-12-07T10:05:00Z" AND @timestamp < "2026-12-07T10:25:00Z"
+| EVAL erreur = CASE(http.response.status_code >= 500, 1, 0)
+| STATS requetes = COUNT(*), erreurs = SUM(erreur) BY tranche = BUCKET(@timestamp, 5 minutes)
+| EVAL taux_pct = ROUND(100.0 * erreurs / requetes, 1)
+| SORT tranche
+```
+
+| requetes | erreurs | tranche | taux_pct |
+|---|---|---|---|
+| 150 | 0 | 2026-12-07T10:05:00.000Z | 0.0 |
+| 150 | 84 | 2026-12-07T10:10:00.000Z | 56.0 |
+| 150 | 55 | 2026-12-07T10:15:00.000Z | 36.7 |
+| 150 | 0 | 2026-12-07T10:20:00.000Z | 0.0 |
+
+95e centile de la durée par chemin, en millisecondes (pourquoi un centile plutôt qu'une moyenne :
+voir le [chapitre 13](/04-supervision-journalisation/13-superviser/01-superviser-et-observer/)) :
+
+```sql
+FROM logs-nginx.acces-default
+| STATS requetes = COUNT(*), p95_ms = ROUND(PERCENTILE(event.duration, 95) / 1000000) BY url.path
+| SORT p95_ms DESC
+```
+
+| requetes | p95_ms | url.path |
+|---|---|---|
+| 765 | 8125.0 | /api/commandes |
+| 528 | 241.0 | /api/produits |
+| 507 | 238.0 | /api/panier |
+| 1 | 1.0 | /.env |
+
+La ligne `/.env` est une requête d'analyse de vulnérabilités, reprise à la page sur le SIEM. Enfin,
+tous les événements d'une requête, sur toutes les sources, grâce à l'identifiant de corrélation :
+
+```sql
+FROM logs-*
+| WHERE trace.id == "4c8c314bdae34812acd07e4244d95058"
+| KEEP @timestamp, service.name, log.level, message, event.duration
+```
+
+<ExerciseBlock title="KQL ou ES|QL ?" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    contexte="Kibana, données conformes à ECS."
+    question="Quels besoins exigent ES|QL plutôt que KQL ?"
+    elements={[
+      { text: "Afficher les erreurs du service commandes", correct: false, pourquoi: "Un filtre : service.name : \"commandes\" and log.level : \"error\" suffit en KQL." },
+      { text: "Calculer le taux d'erreurs par tranche de 5 minutes", correct: true, pourquoi: "Il faut compter, sommer et diviser : STATS, EVAL et BUCKET." },
+      { text: "Trouver les requêtes de plus de 5 secondes sur /api/commandes", correct: false, pourquoi: "Un filtre numérique : event.duration > 5000000000 en KQL, en nanosecondes." },
+      { text: "Obtenir le 95e centile de la durée par chemin", correct: true, pourquoi: "Une agrégation (PERCENTILE … BY url.path) : KQL n'agrège pas." },
+      { text: "Retrouver les lignes portant un trace.id donné", correct: false, pourquoi: "Un filtre d'égalité, possible dans les deux langages." },
+    ]}
+    explanation="KQL filtre ; ES|QL filtre, calcule et agrège. Dans Discover, KQL suffit pour chercher ; ES|QL sert dès qu'il faut un chiffre."
+  />
+</ExerciseBlock>
+
+## Cycle de vie des index et sauvegarde
+
+Un flux de données écrit dans un index courant, puis passe à un nouvel index (*rollover*) selon
+l'âge ou la taille. Une politique **ILM** (*index lifecycle management*) décide ensuite du sort
+des anciens index : déplacement vers des nœuds moins coûteux, fusion des segments, **suppression**.
+
+<CommonError title="Compter sur la politique par défaut pour supprimer">
+  Le gabarit intégré `logs-*-*` applique la politique `logs` qui, en version 9.5.7, n'a qu'une
+  phase `hot` (nouvel index tous les 30 jours ou à 50 Go par fragment primaire) et **aucune
+  phase de suppression**. Sans action de votre part, les journaux s'accumulent indéfiniment : un
+  problème de coût et un manquement au principe de limitation de la conservation
+  ([chapitre 14](/04-supervision-journalisation/14-journalisation/01-evenements-et-syslog/)).
+</CommonError>
+
+La politique suivante conserve les journaux 180 jours. On l'applique à tous les flux `logs-*-*`
+par le gabarit de composants `logs@custom`, prévu par Elastic pour ce genre de personnalisation
+et préservé lors des mises à jour :
+
+```json
+PUT _ilm/policy/journaux-180j
+{
+  "policy": {
+    "phases": {
+      "hot":    { "actions": { "rollover": { "max_age": "1d", "max_primary_shard_size": "50gb" } } },
+      "warm":   { "min_age": "7d",   "actions": { "forcemerge": { "max_num_segments": 1 } } },
+      "delete": { "min_age": "180d", "actions": { "delete": {} } }
+    }
+  }
+}
+
+PUT _component_template/logs@custom
+{ "template": { "settings": { "index.lifecycle.name": "journaux-180j" } } }
+```
+
+Avec un nouvel index chaque jour (`max_age: 1d`), la suppression est précise : `min_age` se
+compte à partir du passage à l'index suivant. Pour une durée propre à une catégorie, on crée une
+politique par durée et un **gabarit d'index** propre au flux, de priorité supérieure à celle du
+gabarit intégré (100), qui réutilise les mêmes composants :
+
+```json
+PUT _index_template/logs-nginx.acces
+{
+  "index_patterns": ["logs-nginx.acces-*"],
+  "priority": 200,
+  "data_stream": {},
+  "composed_of": ["logs@mappings", "logs@settings", "logs@custom", "ecs@mappings"],
+  "ignore_missing_component_templates": ["logs@custom"],
+  "template": { "settings": { "index.lifecycle.name": "acces-90j" } }
+}
+```
+
+Testé : après ce gabarit et un passage forcé à un nouvel index (`POST
+logs-nginx.acces-default/_rollover`), le nouvel index suit `acces-90j` ; l'ancien garde sa
+politique d'origine. Une nouvelle politique ne s'applique pas rétroactivement.
+
+**Sauvegarde.** Les index se sauvegardent par **instantanés** (*snapshots*) vers un dépôt
+(système de fichiers partagé ou stockage objet), automatisés par une politique SLM. Copier les
+fichiers du répertoire de données d'un nœud en marche ne donne pas une sauvegarde cohérente. La
+conservation des instantanés ne doit pas dépasser celle des journaux, sinon la suppression par
+ILM ne sert à rien.
+
+<Quiz
+  client:visible
+  question="Vous créez la politique journaux-180j et le gabarit logs@custom sur une plate-forme en service depuis un an. Que deviennent les index déjà créés ?"
+  options={[
+    { text: "Ceux de plus de 180 jours sont supprimés au prochain passage d'ILM", correct: false },
+    { text: "Ils gardent la politique avec laquelle ils ont été créés (logs, sans suppression)", correct: true },
+    { text: "Ils sont tous supprimés, la politique ayant changé", correct: false },
+  ]}
+  explanation="Un gabarit s'applique aux index créés après lui. Les index existants gardent leur politique : il faut la changer explicitement (réglage index.lifecycle.name sur ces index) pour qu'ils soient supprimés à leur tour."
+/>
+
+<TeacherNote title="Travaux pratiques (2 h)">
+  <p>
+    Monter la pile avec les trois fichiers ci-dessus sur une machine de TP (4 Go de mémoire au
+    moins), vérifier le refus sans mot de passe et l'écoute sur 127.0.0.1, créer la clé d'API de
+    Filebeat, puis le pipeline nginx-acces et le tester par <code>_simulate</code> avant d'envoyer
+    un vrai journal d'accès. Finir par les deux requêtes ES|QL et la politique ILM.
+  </p>
+  <p>
+    Variante : publier volontairement le port en <code>9200:9200</code> avec ufw actif, et
+    constater depuis une autre machine que le port répond malgré la règle de blocage.
+  </p>
+</TeacherNote>

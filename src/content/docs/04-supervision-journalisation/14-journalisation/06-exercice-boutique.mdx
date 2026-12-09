@@ -1,0 +1,173 @@
+---
+title: "Exercice : remettre d'aplomb la journalisation d'une boutique en ligne"
+description: Code qui journalise un mot de passe, rotation qui détruit sans archiver, horloges divergentes et une durée de conservation de cinq ans.
+sidebar:
+  order: 6
+---
+
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+**Situation.** Une petite entreprise exploite une boutique en ligne sur trois serveurs
+Ubuntu 24.04 : `web01` (nginx et l'application en Python), `db01` (PostgreSQL) et `adm01`
+(administration). Vous reprenez l'exploitation et trouvez les éléments suivants.
+
+1. Dans le code de l'application :
+   ```python
+   import hashlib, logging
+   log = logging.getLogger("boutique")
+   log.info(f"Connexion de {email} mdp={mot_de_passe} ok={ok}")
+   log.info(f"Client {hashlib.sha256(email.encode()).hexdigest()[:12]} a payé")
+   ```
+   Le responsable vous assure que les journaux de l'application « sont dans /var/log/boutique »,
+   mais le fichier ne contient que des avertissements.
+2. Le fichier `/etc/logrotate.d/boutique` :
+   ```
+   /var/log/boutique/*.log {
+       daily
+       rotate 7
+       compress
+       postrotate
+           systemctl reload boutique
+           find /var/log/boutique -name "*.gz" -mtime +30 -exec scp {} archive@adm01:/archives/ \; -exec rm {} \;
+       endscript
+   }
+   ```
+3. Les trois serveurs ont des horloges qui diffèrent de plusieurs dizaines de secondes ; les
+   journaux de l'application sont en heure de Paris, sans fuseau.
+4. Les journaux ne quittent pas les serveurs. Le gérant veut « tout garder cinq ans, au cas où »,
+   et pense que la loi l'impose.
+
+<TeacherNote title="Déroulement (30 min)">
+  Faire travailler les groupes sur une question chacun pendant 15 minutes, puis mettre en commun.
+  Les outils du chapitre servent de vérification : l'inspecteur de la page 3 pour le code, le
+  simulateur de la page 4 pour la rotation.
+</TeacherNote>
+
+## 1. Le code
+
+<ExerciseBlock title="Relever les problèmes" difficulty={1}>
+  <SelectionMultiple
+    client:visible
+    question="Quels problèmes présente l'extrait de code ?"
+    elements={[
+      { text: "Le mot de passe est écrit en clair.", correct: true, pourquoi: "C'est la faute la plus grave : il se retrouve dans toutes les copies du journal." },
+      { text: "L'adresse électronique est écrite en clair dans la première ligne.", correct: true, pourquoi: "Donnée personnelle inutile au diagnostic : un pseudonyme suffit." },
+      { text: "L'empreinte SHA-256 de la seconde ligne protège l'adresse.", correct: false, pourquoi: "Elle se retrouve par dictionnaire ; la troncature à 12 caractères ajoute un risque de collision." },
+      { text: "Les f-chaînes produisent du texte libre, difficile à exploiter.", correct: true, pourquoi: "On passe à un journal JSON à champs nommés, avec horodatage UTC et identifiant de corrélation." },
+      { text: "Le niveau n'est pas configuré : les messages info sont perdus.", correct: true, pourquoi: "Python s'arrête par défaut à WARNING : d'où un fichier qui ne contient que des avertissements." },
+    ]}
+    explanation="Testez les deux lignes dans l'inspecteur de la page 3 en remplaçant les variables par des valeurs plausibles."
+  />
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé</summary>
+
+  - **Mot de passe en clair** : supprimer ce champ, purger les journaux existants et leurs copies
+    (sauvegardes comprises), et forcer le changement des mots de passe exposés. L'exposition est
+    une possible violation de données à analyser avec le DPO (notification à la CNIL sous
+    72 heures si elle présente un risque, article 33 du RGPD).
+  - **Adresse en clair et SHA-256 tronqué** : l'empreinte se retrouve par dictionnaire, et la
+    troncature à 12 caractères accroît le risque de collision. Correction : HMAC avec une clé
+    secrète gardée hors des serveurs de journaux, ou identifiant interne opaque.
+  - **Texte libre** : journal JSON avec des champs nommés, un horodatage UTC et un identifiant de
+    corrélation ([page 3](/04-supervision-journalisation/14-journalisation/03-journalisation-structuree/)).
+  - **Niveau** : le fichier ne contient que des avertissements parce que Python s'arrête par
+    défaut à `WARNING`. Il faut fixer `INFO` explicitement.
+</details>
+
+## 2. La rotation
+
+<ExerciseBlock title="Que fait réellement cette configuration ?" difficulty={2}>
+  <Quiz
+    client:visible
+    question="Avec rotate 7 et find -mtime +30 dans le postrotate, que deviennent les journaux ?"
+    options={[
+      { text: "Ils sont copiés sur adm01 après 30 jours, puis supprimés.", correct: false },
+      { text: "Ils sont détruits au bout d'une semaine sans jamais avoir été copiés : le find ne trouve jamais rien.", correct: true },
+      { text: "Ils s'accumulent sans limite, car le find ne supprime rien.", correct: false },
+    ]}
+    explanation="rotate 7 supprime chaque archive à la huitième rotation : les fichiers .gz ont au plus 7 jours, et -mtime +30 exige plus de 30 jours révolus. Vérifiez-le dans le simulateur de la page 4 avec rotate 7 et n = 30."
+  />
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé</summary>
+
+  `rotate 7` supprime chaque archive à la huitième rotation : les fichiers `.gz` ont au plus
+  7 jours, et `find -mtime +30` ne trouve **jamais** rien. Les journaux sont détruits au bout d'une
+  semaine sans avoir été copiés. De plus :
+
+  - sans `sharedscripts`, le `postrotate` est exécuté une fois par fichier ;
+  - l'échec du `scp` ne serait signalé à personne ;
+  - la machine d'administration accepte des écritures venant de `web01`, ce qui ouvre un chemin
+    d'attaque vers elle.
+
+  Correction : la configuration de la
+  [page 4](/04-supervision-journalisation/14-journalisation/04-heure-et-rotation/) (`rotate 14`,
+  `dateext`, `delaycompress`, `notifempty`, `create 0640 …`, `sharedscripts`, `postrotate`
+  limité au rechargement), et l'archivage confié au transfert continu vers un collecteur
+  (question 5).
+</details>
+
+## 3. L'heure
+
+Que proposez-vous ? Comment le vérifier ?
+
+<details>
+  <summary>Corrigé</summary>
+
+  Installer chrony sur les trois serveurs, synchronisé sur deux sources de temps communes
+  (serveurs NTP internes, ou à défaut les mêmes sources externes) ; écrire les journaux en UTC au
+  format RFC 3339 avec millisecondes. Vérification : `chronyc tracking` (décalage de l'ordre de la
+  milliseconde ou moins attendu sur un réseau local) et `chronyc sources -v` (une source marquée
+  `*`) sur chaque machine ; supervision de l'état de synchronisation avec une alerte si une
+  machine n'est plus synchronisée ([chapitre 13](/04-supervision-journalisation/13-superviser/01-superviser-et-observer/)).
+</details>
+
+## 4. La durée de conservation
+
+Que répondez-vous au gérant ? Quelle durée proposez-vous, et que faut-il documenter ?
+
+<details>
+  <summary>Corrigé</summary>
+
+  L'obligation d'un an de la LCEN et du décret n° 2021-1362 vise les fournisseurs d'accès et les
+  hébergeurs de contenus de tiers : une boutique qui vend ses propres produits n'en fait pas
+  partie (sauf si elle héberge du contenu publié par des tiers, des avis de clients par exemple :
+  à examiner avec un juriste). Aucune loi n'impose donc cinq ans ; au contraire, le RGPD impose
+  une durée **limitée et justifiée**.
+
+  Proposition conforme à la recommandation CNIL n° 2021-122 : six mois à un an pour les journaux
+  techniques et de sécurité, par exemple un an pour les journaux d'authentification et
+  d'administration, six mois pour les journaux d'accès web ; suppression automatique à
+  l'échéance ; conservation prolongée possible pour les seuls journaux liés à un incident de
+  sécurité en cours d'analyse.
+
+  À documenter : finalités, catégories de données, destinataires, durées et leur justification
+  dans le registre des traitements (article 30) ; information des clients (politique de
+  confidentialité) et des salariés.
+</details>
+
+## 5. Résister à la compromission d'un serveur
+
+Quelles mesures prenez-vous pour que les journaux résistent à la compromission d'un des serveurs ?
+
+<details>
+  <summary>Corrigé</summary>
+
+  Transfert en continu de journald/rsyslog des trois serveurs vers un collecteur dédié (et non
+  vers `adm01`, qui sert à administrer la production), en TCP avec TLS et authentification
+  mutuelle, avec file d'attente sur disque
+  ([page 2](/04-supervision-journalisation/14-journalisation/02-journald-et-rsyslog/)) ;
+  collecteur dans une zone séparée, avec des comptes d'administration distincts ; droits de
+  suppression réservés à un ou deux comptes ; stockage non modifiable pour les journaux de
+  sécurité ; alerte si un serveur n'envoie plus de journaux. Les fichiers locaux deviennent une
+  simple copie de travail, conservée deux semaines.
+</details>
+
+La suite, centraliser ces journaux et les relier aux traces, est au
+[chapitre 15](/04-supervision-journalisation/15-centraliser-journaux-et-traces/01-pourquoi-et-architecture/).

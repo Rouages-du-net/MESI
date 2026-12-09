@@ -1,0 +1,286 @@
+---
+title: Du puits de journaux au SIEM, et exercice
+description: Règles de détection Sigma, SIEM et SOC, puis un exercice de synthèse - reprendre une centralisation mal partie.
+sidebar:
+  order: 6
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import DimensionnementJournaux from '@/components/interactive/DimensionnementJournaux';
+
+Centraliser les journaux ne suffit pas à détecter une attaque : encore faut-il les **analyser**
+en continu, ce que demandent la recommandation de la CNIL comme le guide de l'ANSSI
+([chapitre 14](/04-supervision-journalisation/14-journalisation/01-evenements-et-syslog/)). Un **SIEM** (*Security
+Information and Event Management*) est un système de centralisation spécialisé dans la sécurité :
+il normalise les journaux de sécurité, applique des **règles de détection** et des corrélations,
+produit des **alertes** et gère leur traitement par des analystes.
+
+## Les règles Sigma
+
+Sigma est un format ouvert, en YAML, pour écrire des règles de détection **indépendantes de
+l'outil** : une même règle se convertit en requête pour Elasticsearch, OpenSearch, Splunk, Loki
+et d'autres. Le projet SigmaHQ publie plusieurs milliers de règles maintenues par la communauté.
+Une règle simple, qui détecte les requêtes visant des fichiers de configuration qu'un serveur web
+ne devrait jamais servir :
+
+```yaml
+title: Accès web à des fichiers de configuration sensibles
+id: 4f1c2a8e-6b0d-4c3e-9a51-2d7f0e8b9c11
+status: experimental
+description: Détecte les requêtes HTTP visant des fichiers qui ne devraient jamais être servis.
+author: Exemple
+date: 2026-12-07
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-stem|endswith:
+      - '/.env'
+      - '/.git/config'
+      - '/wp-config.php.bak'
+  condition: selection
+falsepositives:
+  - Analyse de vulnérabilités autorisée
+level: medium
+```
+
+Les noms de champs de Sigma pour les serveurs web (`cs-uri-stem`) ne sont pas ceux d'ECS : un
+**pipeline de traitement** fait la correspondance.
+
+```yaml
+# ecs-web.yml — correspondance des champs Sigma vers ECS
+name: Champs web vers ECS
+priority: 30
+transformations:
+  - id: champs_ecs
+    type: field_name_mapping
+    mapping:
+      cs-uri-stem: url.path
+      sc-status: http.response.status_code
+      c-ip: source.address
+```
+
+Conversion avec l'outil `sigma` (sigma-cli 4.1, greffon Elasticsearch) :
+
+```text
+$ sigma check regle-fichiers-sensibles.yml
+…
+No rule errors found.
+$ sigma convert -t esql -p ecs-web.yml regle-fichiers-sensibles.yml
+from * metadata _id, _index, _version | where ends_with(url.path, "/.env") or ends_with(url.path, "/.git/config") or ends_with(url.path, "/wp-config.php.bak")
+$ sigma convert -t lucene -p ecs-web.yml regle-fichiers-sensibles.yml
+url.path:(*\/.env OR *\/.git\/config OR *\/wp\-config.php.bak)
+```
+
+La requête ES|QL produite, exécutée sur le flux nginx de test après injection d'une requête
+`GET /.env` depuis 203.0.113.45, la retrouve :
+
+| @timestamp | source.address | url.path | http.response.status_code |
+|---|---|---|---|
+| 2026-12-07T10:42:17.000Z | 203.0.113.45 | /.env | 404 |
+
+<KeyConcept title="Une règle écrite une fois, convertie pour chaque outil">
+  La règle Sigma décrit **ce qu'on cherche** ; le pipeline de traitement dit **comment s'appellent
+  les champs** chez vous ; le convertisseur produit la requête de l'outil. Changer d'outil ne
+  demande pas de réécrire les règles, à condition d'avoir un schéma de champs cohérent.
+</KeyConcept>
+
+## Les outils et la frontière avec le SOC
+
+Kibana (application Security), OpenSearch (greffon d'analyse de sécurité) et Graylog intègrent
+des fonctions de SIEM. **Wazuh** est une plate-forme libre de détection et de réponse, issue
+d'OSSEC : agents sur les machines (contrôle d'intégrité des fichiers, analyse des journaux,
+inventaire des vulnérabilités), serveur d'analyse avec un jeu de règles fourni, stockage et
+interface fondés sur OpenSearch. C'est une porte d'entrée fréquente pour une petite structure qui
+veut une première détection sans budget de licence.
+
+<CommonError title="Installer un SIEM sans personne pour le lire">
+  Un SIEM sans personne pour traiter ses alertes ne protège rien : il produit du bruit. Le
+  **SOC** (*Security Operations Center*, centre opérationnel de sécurité) est l'organisation,
+  interne ou externalisée, qui surveille les alertes, qualifie les incidents et déclenche la
+  réponse.
+</CommonError>
+
+La répartition des rôles doit être écrite :
+
+| L'équipe d'exploitation | Le SOC |
+|---|---|
+| Fait fonctionner la chaîne de collecte, garantit sa couverture et sa disponibilité | Écrit et ajuste les règles de détection |
+| Applique les durées de conservation et les droits d'accès | Traite les alertes de sécurité, qualifie les incidents |
+| Traite les alertes d'exploitation ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/)) | Pilote la réponse aux incidents de sécurité avec l'exploitation |
+
+En cas d'externalisation de la détection, le guide de l'ANSSI recommande de recourir à un
+prestataire qualifié **PDIS** (prestataire de détection des incidents de sécurité,
+recommandation R30) ; c'est aussi l'occasion de vérifier où les journaux seront stockés et par
+qui ils seront lus.
+
+<Quiz
+  client:visible
+  question="Qui doit écrire et ajuster la règle Sigma ci-dessus quand elle produit trop de faux positifs (analyses de vulnérabilités autorisées) ?"
+  options={[
+    { text: "L'équipe d'exploitation, qui administre Elasticsearch", correct: false },
+    { text: "Le SOC, qui écrit et ajuste les règles de détection", correct: true },
+    { text: "Personne : une règle de SigmaHQ ne se modifie pas", correct: false },
+  ]}
+  explanation="Les règles sont le métier du SOC. L'exploitation garantit que les journaux arrivent, complets et à l'heure ; elle peut signaler la source des faux positifs (adresse du scanner autorisé), mais l'exclusion se décide et s'écrit côté détection."
+/>
+
+## Exercice : reprendre une centralisation mal partie
+
+<ExerciseBlock title="Une centralisation tirée d'un vieux tutoriel" difficulty={3}>
+
+**Situation.** Une entreprise de 40 serveurs a démarré une centralisation des journaux à partir
+d'un vieux tutoriel. Vous trouvez :
+
+```yaml
+# docker-compose.yml
+version: '3.8'
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    environment: [discovery.type=single-node, xpack.security.enabled=false]
+    ports: ["9200:9200"]
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.11.0
+    ports: ["5601:5601"]
+```
+
+```yaml
+# filebeat.yml sur chaque serveur
+filebeat.inputs:
+  - type: log
+    paths: [/var/log/app/*.log]
+    json.keys_under_root: true
+output.elasticsearch:
+  hosts: ["http://logs.exemple.fr:9200"]
+```
+
+Le serveur a un pare-feu ufw qui « bloque tout sauf SSH ». Volumes mesurés : 36 serveurs
+produisent 0,4 Go de journaux par jour chacun, 4 serveurs web 6 Go par jour chacun. La direction
+souhaite garder les journaux d'accès web 90 jours et le reste un an. L'équipe d'exploitation
+utilise déjà Prometheus et Grafana.
+
+**1. Les problèmes.**
+
+<SelectionMultiple
+  client:visible
+  question="Quels problèmes relevez-vous dans cette installation ?"
+  elements={[
+    { text: "Elasticsearch et Kibana sont accessibles sans mot de passe depuis toutes les interfaces", correct: true, pourquoi: "Sécurité désactivée et ports publiés sur toutes les interfaces : ufw ne protège pas, Docker publie ses ports en amont de ses règles." },
+    { text: "Les journaux circulent en clair et n'importe quelle machine peut en écrire de faux", correct: true, pourquoi: "Filebeat envoie en HTTP, sans authentification." },
+    { text: "La version 8.11, de fin 2023, ne reçoit plus de correctifs", correct: true, pourquoi: "Il faut passer à la dernière 9.x, en passant d'abord par la 8.19, dernière mineure de la branche 8." },
+    { text: "Les données disparaissent si le conteneur est recréé", correct: true, pourquoi: "Aucun volume n'est déclaré." },
+    { text: "L'entrée log de Filebeat empêchera le démarrage après la mise à jour", correct: true, pourquoi: "Elle est désactivée en 9.0 : passer à filestream, avec un id unique et le parseur ndjson." },
+    { text: "Les journaux seront supprimés trop tôt", correct: false, pourquoi: "C'est l'inverse : la politique logs par défaut ne supprime rien, les index grossissent sans limite." },
+  ]}
+  explanation="Correction : la configuration sécurisée de la page sur la pile Elastic (sécurité et TLS activés, ports sur 127.0.0.1 ou réseau dédié, volumes nommés, pas de ligne version), une clé d'API par serveur limitée à create_doc, Filebeat en HTTPS avec vérification du certificat, et une politique de cycle de vie par catégorie."
+/>
+
+**2. Le dimensionnement.** Avec une réplique, un rapport indexé/brut supposé égal à 1 et 25 % de
+marge. Chargez le scénario « Exercice : 40 serveurs » dans l'outil, puis vérifiez à la main.
+
+<DimensionnementJournaux client:visible />
+
+<ReponseNumerique
+  client:visible
+  question="Espace disque nécessaire (en To) avec les durées demandées (accès web 90 jours, le reste 365 jours) ?"
+  attendu={19.8}
+  tolerance={0.1}
+  unite="To"
+  indice="Calculez séparément les deux catégories : brut par jour × 2 (réplique) × jours, puis divisez le total par 0,75."
+  solution="Accès : 4 × 6 = 24 Go/j × 2 × 90 = 4 320 Go. Autres : 36 × 0,4 = 14,4 Go/j × 2 × 365 = 10 512 Go. Total 14 832 Go ; ÷ 0,75 ≈ 19 776 Go, soit environ 19,8 To."
+/>
+
+<ReponseNumerique
+  client:visible
+  question="Et si l'on gardait tout un an (en To, marge comprise) ?"
+  attendu={37.4}
+  tolerance={0.1}
+  unite="To"
+  indice="(24 + 14,4) Go/j × 2 × 365, puis ÷ 0,75."
+  solution="38,4 × 2 × 365 = 28 032 Go ; ÷ 0,75 ≈ 37 376 Go, soit environ 37,4 To. Différencier les durées divise presque par deux le besoin. Le rapport de 1 est une hypothèse : il faut le mesurer sur une journée réelle."
+/>
+
+**3. La politique de cycle de vie** des journaux d'accès, à écrire.
+
+**4. Les requêtes.** Un incident a eu lieu le 7 décembre 2026 entre 10 h 10 et 10 h 20 sur
+`/api/commandes`. Écrivez la requête KQL qui affiche dans Discover les requêtes en erreur ou de
+plus de 5 secondes sur ce chemin, puis une requête ES|QL qui donne le nombre d'erreurs par minute.
+
+**5. Le conseil.** L'équipe hésite entre corriger la pile Elastic et passer à Loki. Que
+conseillez-vous ?
+
+<details>
+<summary>Corrigé des questions 3 à 5</summary>
+
+**3.** Politique appliquée au flux `logs-nginx.acces-default` par le gabarit d'index propre à
+ce flux (page sur la pile Elastic) :
+
+```json
+PUT _ilm/policy/acces-90j
+{
+  "policy": {
+    "phases": {
+      "hot":    { "actions": { "rollover": { "max_age": "1d", "max_primary_shard_size": "50gb" } } },
+      "warm":   { "min_age": "7d",  "actions": { "forcemerge": { "max_num_segments": 1 } } },
+      "delete": { "min_age": "90d", "actions": { "delete": {} } }
+    }
+  }
+}
+```
+
+**4.** KQL (la période se choisit dans le sélecteur de dates de Discover, de 10:10 à 10:20 le
+7 décembre 2026, en tenant compte du fuseau d'affichage) :
+
+```text
+url.path : "/api/commandes" and (http.response.status_code >= 500 or event.duration > 5000000000)
+```
+
+ES|QL :
+
+```sql
+FROM logs-nginx.acces-default
+| WHERE url.path == "/api/commandes"
+    AND @timestamp >= "2026-12-07T10:10:00Z" AND @timestamp < "2026-12-07T10:20:00Z"
+    AND http.response.status_code >= 500
+| STATS erreurs = COUNT(*) BY minute = BUCKET(@timestamp, 1 minute)
+| SORT minute
+```
+
+Sur les données de test du chapitre, la requête ES|QL renvoie 16, 13, 18, 18, 19, 18, 20 et 17
+erreurs pour les minutes de 10:10 à 10:17, puis plus rien ; la requête KQL, limitée à la même
+période, trouve 215 requêtes (erreurs et requêtes lentes).
+
+**5.** Les deux sont défendables ; la décision dépend de l'usage dominant. Si le besoin principal
+est le diagnostic d'exploitation, que l'équipe connaît déjà Grafana et que le budget est serré,
+Loki (avec Alloy) est plus économique et s'intègre aux tableaux de bord existants ; il faudra
+alors limiter les étiquettes et accepter des recherches plein texte plus lentes sur de longues
+périodes. Si la sécurité et la recherche plein texte priment (enquêtes, règles Sigma,
+conservation d'un an des journaux d'authentification), la pile Elastic ou OpenSearch,
+correctement sécurisée, est plus adaptée. Dans les deux cas : même schéma de champs, agents
+parlant un protocole ouvert, durées de conservation automatisées, et une alerte quand une source
+cesse d'envoyer ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/)).
+
+</details>
+
+</ExerciseBlock>
+
+<TeacherNote title="Évaluation">
+  <p>
+    L'exercice se prête à un rendu écrit d'une heure. Barème indicatif : problèmes (6 points, dont
+    2 pour l'argument Docker/ufw), dimensionnement (4), politique ILM (2), requêtes (4), conseil
+    argumenté (4). Pour le conseil, on attend une décision justifiée par le contexte, pas un nom
+    d'outil.
+  </p>
+  <p>
+    Les erreurs par minute de la question 4 recoupent la page sur la pile Elastic :
+    16 + 13 + 18 + 18 + 19 = 84 erreurs entre 10:10 et 10:15, 18 + 20 + 17 = 55 entre 10:15 et
+    10:20, les mêmes valeurs que la requête par tranches de 5 minutes.
+  </p>
+</TeacherNote>

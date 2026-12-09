@@ -1,0 +1,247 @@
+---
+title: L'heure juste et la rotation des fichiers
+description: Synchroniser les horloges avec chrony, écrire en UTC au format RFC 3339, faire tourner les fichiers avec logrotate sans perdre ce qu'on croyait archiver.
+sidebar:
+  order: 4
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import SimulateurRotation from '@/components/interactive/SimulateurRotation';
+
+## L'heure juste
+
+Corréler des journaux, c'est les mettre dans l'ordre. Si l'horloge du serveur web avance de
+40 secondes sur celle de la base, l'erreur de la base semble **suivre** l'erreur du web au lieu de
+la précéder, et le diagnostic part dans la mauvaise direction. Le guide de l'ANSSI sur la
+journalisation ([page 5](/04-supervision-journalisation/14-journalisation/05-cadre-et-protection/))
+consacre trois recommandations à ce sujet : horodater tous les événements (R3), homogénéiser les
+paramètres d'horodatage, avec une synchronisation des horloges d'une précision au moins à la
+seconde (R4), et synchroniser les équipements sur des sources de temps cohérentes entre elles (R5).
+
+### Synchroniser les horloges
+
+Les horloges des machines dérivent : de quelques secondes à quelques minutes en plusieurs
+semaines. Le protocole **NTP** les corrige en continu. L'outil de référence sous Linux est
+**chrony**, client par défaut de la famille Red Hat et disponible partout ; certaines
+distributions installent `systemd-timesyncd`, plus simple, qui suffit pour un poste mais ne sait
+pas servir l'heure aux autres machines. L'architecture recommandée : deux serveurs de temps
+**internes** ou plus, synchronisés sur des sources externes fiables, et toutes les machines
+synchronisées sur eux.
+
+```
+# /etc/chrony/sources.d/interne.sources (ou lignes « server » de chrony.conf)
+server ntp1.exemple.fr iburst
+server ntp2.exemple.fr iburst
+```
+
+```
+# Extrait de /etc/chrony/chrony.conf
+driftfile /var/lib/chrony/chrony.drift
+# Corriger d'un coup un écart de plus d'une seconde, mais seulement au démarrage (3 premières mesures)
+makestep 1 3
+rtcsync
+```
+
+<CommonError title="Un commentaire en fin de ligne dans chrony.conf">
+  chrony n'accepte pas de commentaire en fin de ligne : `makestep 1 3   # commentaire` provoque
+  l'erreur fatale « Too many arguments for makestep directive ». Mettez les commentaires sur leur
+  propre ligne, et vérifiez avec `chronyd -p -f fichier`, qui analyse une configuration sans rien
+  démarrer.
+</CommonError>
+
+Pour vérifier : `chronyc tracking` donne le décalage estimé de l'horloge locale (ligne
+`System time`) et la source suivie ; `chronyc sources -v` liste les sources, celle qui est retenue
+étant marquée `*`. Une machine sans source marquée n'est **pas** synchronisée. Cet état se
+supervise comme le reste ([chapitre 13](/04-supervision-journalisation/13-superviser/01-superviser-et-observer/)) : le
+*node exporter* de Prometheus publie l'état de synchronisation de l'horloge.
+
+### UTC et RFC 3339
+
+Les lignes suivantes décrivent le **même instant** :
+
+```
+❌ 07/12/2026 11:30                 → jour/mois ou mois/jour ? quel fuseau ? 11 h 30 à Paris ou à New York ?
+✅ 2026-12-07T10:30:00.000Z         → RFC 3339, en UTC (le Z signifie « décalage nul »)
+✅ 2026-12-07T11:30:00.000+01:00    → RFC 3339, heure de Paris en hiver, décalage explicite
+```
+
+La **RFC 3339** est un profil de l'ISO 8601 pour les protocoles d'Internet : date complète, heure,
+fraction de seconde facultative et **décalage obligatoire** par rapport à UTC. La convention la
+plus simple pour l'exploitation : écrire les journaux **en UTC** et ne convertir en heure locale
+qu'à l'affichage.
+
+L'heure locale pose un problème supplémentaire deux fois par an. En France, le 25 octobre 2026,
+les horloges reculent d'une heure à 3 h : l'heure locale « 02:30:00 » existe **deux fois**.
+Vérifié avec la base de fuseaux du système :
+
+```bash
+$ TZ=Europe/Paris date -d '2026-10-25T00:30Z' '+%F %T %Z'
+2026-10-25 02:30:00 CEST
+$ TZ=Europe/Paris date -d '2026-10-25T01:30Z' '+%F %T %Z'
+2026-10-25 02:30:00 CET
+```
+
+Un journal horodaté en heure locale sans décalage rend ces deux heures indiscernables. Le guide
+de l'ANSSI le dit aussi : il peut être pertinent de configurer l'heure UTC s'il n'est pas certain
+que les systèmes gèrent correctement les changements d'heure.
+
+<KeyConcept title="UTC à l'écriture, heure locale à l'analyse">
+  Écrire en UTC n'empêche pas de raisonner en heure locale. Une règle « connexion
+  d'administrateur hors des heures ouvrées »
+  ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/)) convertit l'heure
+  UTC en heure locale au moment de l'analyse, en tenant compte du changement d'heure.
+</KeyConcept>
+
+<Quiz
+  client:visible
+  question="Le 25 octobre 2026, une ligne de journal en heure de Paris, sans décalage, indique 02:30:00. À quel instant UTC correspond-elle ?"
+  options={[
+    { text: "00:30 UTC.", correct: false },
+    { text: "01:30 UTC.", correct: false },
+    { text: "Impossible à dire : 00:30 UTC (heure d'été, +2 h) ou 01:30 UTC (heure d'hiver, +1 h).", correct: true },
+  ]}
+  explanation="Les horloges reculent de 3 h à 2 h : la plage de 2 h à 3 h est vécue deux fois. Seul un décalage explicite (+02:00 ou +01:00) ou l'écriture en UTC lève l'ambiguïté."
+/>
+
+## Rotation et conservation locale
+
+Un fichier de journal grossit sans fin. La **rotation** le renomme régulièrement, en recrée un
+vide, compresse les anciens et supprime les plus vieux. Sous Linux, c'est le rôle de
+**logrotate**, lancé chaque jour par un minuteur systemd ou par cron. journald gère sa propre
+place ([page 2](/04-supervision-journalisation/14-journalisation/02-journald-et-rsyslog/)).
+
+```
+# /etc/logrotate.d/appli
+/var/log/appli/*.log {
+    daily
+    rotate 14
+    dateext
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 appli adm
+    sharedscripts
+    postrotate
+        systemctl reload appli.service > /dev/null 2>&1 || true
+    endscript
+}
+```
+
+| Directive | Effet |
+|---|---|
+| `daily` | Rotation quotidienne (si le fichier n'est pas vide, voir `notifempty`) |
+| `rotate 14` | Garde 14 anciens fichiers ; le quinzième est **supprimé** à la rotation suivante |
+| `dateext` | Nomme les archives par la date (`appli.log-20261207`) plutôt que par un numéro qui change chaque jour, ce qui simplifie la copie vers un autre stockage |
+| `compress`, `delaycompress` | Compresse les archives, sauf la plus récente, que le programme peut encore être en train de fermer |
+| `missingok`, `notifempty` | Pas d'erreur si le fichier manque ; pas de rotation d'un fichier vide |
+| `create 0640 appli adm` | Recrée le fichier avec ces droits : lisible par le groupe `adm`, pas par tout le monde |
+| `sharedscripts` | Exécute `postrotate` **une seule fois** pour tous les fichiers du motif, et non une fois par fichier |
+| `postrotate` | Demande au service de rouvrir ses fichiers ; sinon il continue d'écrire dans l'archive renommée |
+
+Le `postrotate` est nécessaire parce qu'un programme écrit dans un fichier **ouvert** : le
+renommer ne change rien pour lui. Il faut qu'il ferme et rouvre son fichier, ce que la plupart
+des services font sur un rechargement ou un signal `HUP`. Pour un programme qui ne sait pas le
+faire, `copytruncate` copie le fichier puis le vide sur place ; les lignes écrites entre la copie
+et la troncature sont perdues : c'est un dernier recours.
+
+**Tester avant de déployer.** `logrotate -d` simule sans rien modifier ;
+`logrotate -f -s fichier_etat` force une rotation réelle en gardant l'état dans un fichier de
+test. Essai avec la même configuration réduite à `rotate 3`, sur des fichiers synthétiques ; le
+`postrotate` écrit une ligne dans un fichier témoin au lieu de recharger un service. Cinq
+rotations forcées, en ajoutant une ligne « jour N » avant chacune :
+
+```bash
+$ for i in 1 2 3 4 5; do
+    echo "jour $i" >> log/appli.log; echo "jour $i" >> log/acces.log
+    logrotate -f -s etat appli.conf
+  done
+$ ls log
+acces.log  acces.log.1  acces.log.2.gz  acces.log.3.gz
+appli.log  appli.log.1  appli.log.2.gz  appli.log.3.gz
+$ zcat log/appli.log.3.gz
+jour 3
+$ cat postrotate.trace
+rechargement 11:44:08
+rechargement 11:44:08
+rechargement 11:44:08
+rechargement 11:44:08
+rechargement 11:44:08
+```
+
+Trois archives seulement subsistent : les jours 1 et 2 ont été **supprimés** par logrotate. Le
+`postrotate` a tourné cinq fois pour cinq rotations de deux fichiers, grâce à `sharedscripts` ;
+sans `sharedscripts`, il s'exécute deux fois par rotation, donc recharge le service deux fois.
+
+## Le piège de l'archivage par find -mtime
+
+On rencontre souvent ce montage : logrotate garde 7 jours, et un `find` placé dans le
+`postrotate` copie vers un stockage distant les archives de plus de 7 jours avant de les effacer.
+
+```
+# ❌ Ne fonctionne pas
+    rotate 7
+    postrotate
+        find /var/log/appli -name "*.gz" -mtime +7 -exec copier_vers_archive {} \; -exec rm {} \;
+    endscript
+```
+
+En fonctionnement normal, ce `find` ne trouve jamais rien, pour deux raisons qui s'additionnent :
+
+1. `rotate 7` **supprime** chaque archive à la huitième rotation : les fichiers présents ont donc
+   au plus 7 jours ;
+2. `-mtime +7` ne retient que les fichiers modifiés il y a **au moins 8 jours révolus** (`find`
+   arrondit l'âge à des jours entiers, et `+7` signifie « strictement plus de 7 »).
+
+```bash
+$ for n in 1 2 3 4 5 6 7; do touch -d "$n days ago" piege/appli.log.$n.gz; done
+$ find piege -name '*.gz' -mtime +7
+$                                   ← aucun résultat
+```
+
+Réglez le simulateur sur `rotate 7` et `n = 7`, puis cherchez une valeur de `rotate` pour laquelle
+le `find` trouve enfin quelque chose.
+
+<SimulateurRotation client:visible />
+
+<CommonError title="Des journaux détruits sans avoir été archivés">
+  Les journaux disparaissent au bout d'une semaine sans jamais avoir été copiés, et personne ne
+  s'en aperçoit tant qu'on n'en a pas besoin. Les bonnes approches :
+  <ul>
+    <li><strong>envoyer les journaux en continu</strong> vers un collecteur central
+    (<a href="/04-supervision-journalisation/14-journalisation/02-journald-et-rsyslog/">page 2</a>
+    et <a href="/04-supervision-journalisation/15-centraliser-journaux-et-traces/01-pourquoi-et-architecture/">chapitre 15</a>),
+    qui gère sa propre durée de conservation : c'est la solution normale ;</li>
+    <li>si l'on archive des fichiers, le faire par une <strong>tâche distincte</strong> et supervisée,
+    avec une rétention locale <strong>plus longue</strong> que la période d'archivage
+    (<code>rotate 30</code> pour une copie quotidienne, par exemple), et vérifier que la copie a
+    réussi avant toute suppression. Le guide de l'ANSSI insiste : s'assurer que les journaux
+    détruits par la rotation ont été correctement exportés au préalable ;</li>
+    <li>éviter les envois réseau dans un <code>postrotate</code> : s'il échoue, rien ne le signale
+    et rien ne le rejoue.</li>
+  </ul>
+</CommonError>
+
+**Conteneurs.** Le pilote de journalisation par défaut de Docker (`json-file`) n'effectue aucune
+rotation tant qu'on ne lui a pas fixé de limite : on ajoute par exemple
+`"log-opts": {"max-size": "50m", "max-file": "5"}` dans `/etc/docker/daemon.json`. Dans
+Kubernetes, l'agent du nœud fait tourner les journaux des conteneurs ; la collecte se fait par un
+agent par nœud ([chapitre 15](/04-supervision-journalisation/15-centraliser-journaux-et-traces/01-pourquoi-et-architecture/)).
+
+<ExerciseBlock title="Lire une configuration" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    question="Une configuration contient daily, rotate 7, compress, et un postrotate sans sharedscripts qui recharge le service, pour le motif /var/log/appli/*.log (trois fichiers). Quelles affirmations sont exactes ?"
+    elements={[
+      { text: "Au plus 7 archives par fichier subsistent ; la plus ancienne est supprimée à chaque rotation.", correct: true, pourquoi: "C'est le sens de rotate 7, vérifié avec rotate 3 dans l'essai ci-dessus." },
+      { text: "Le service est rechargé trois fois à chaque rotation.", correct: true, pourquoi: "Sans sharedscripts, postrotate s'exécute une fois par fichier du motif." },
+      { text: "L'archive la plus récente reste non compressée.", correct: false, pourquoi: "Ce serait le cas avec delaycompress ; sans cette directive, toutes les archives sont compressées." },
+      { text: "Un find -mtime +7 dans le postrotate copierait les archives avant leur suppression.", correct: false, pourquoi: "Les archives présentes n'ont jamais plus de 7 jours : le find ne trouve rien." },
+    ]}
+    explanation="Le simulateur montre l'effet de delaycompress et de rotate ; l'essai avec logrotate 3.21 montre celui de sharedscripts."
+  />
+</ExerciseBlock>

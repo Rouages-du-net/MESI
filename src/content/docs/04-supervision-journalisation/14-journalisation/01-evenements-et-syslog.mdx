@@ -1,0 +1,230 @@
+---
+title: Événements, journaux et syslog
+description: Ce qu'un enregistrement doit dire, les familles de journaux, la sévérité et la facility de syslog, et le piège des niveaux de Python.
+sidebar:
+  order: 1
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import DecodeurSyslog from '@/components/interactive/DecodeurSyslog';
+
+Le [chapitre 13](/04-supervision-journalisation/13-superviser/01-superviser-et-observer/) mesure l'état d'un système avec des
+métriques : combien de requêtes, combien d'erreurs, quelle latence. Les métriques disent **que**
+quelque chose ne va pas ; les journaux disent **ce qui** s'est passé, événement par événement :
+quelle requête a échoué, pour quel utilisateur, avec quel message d'erreur, à quelle
+milliseconde. Sans journaux, un diagnostic se fait à l'aveugle et une enquête de sécurité est
+impossible.
+
+Ce chapitre se limite à ce qui se passe **sur chaque machine**. La centralisation et les traces
+distribuées sont au [chapitre 15](/04-supervision-journalisation/15-centraliser-journaux-et-traces/01-pourquoi-et-architecture/),
+l'analyse, les alertes et la détection au
+[chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/).
+
+<TeacherNote title="Organisation du chapitre (environ 4 h)">
+  <ul>
+    <li>Événements et syslog : 45 min, autour du décodeur ; faire envoyer quelques messages avec <code>logger</code> sur une machine de test.</li>
+    <li>journald et rsyslog : 45 min ; le transfert TLS peut être monté en travaux pratiques à part (deux machines, une autorité de test créée avec <code>certtool</code>).</li>
+    <li>Journalisation structurée et données à ne pas journaliser : 45 min, avec l'inspecteur.</li>
+    <li>Heure juste et rotation : 30 min, avec le simulateur de rotation.</li>
+    <li>Cadre juridique et protection : 45 min.</li>
+    <li>Exercice de la boutique en ligne : 30 min, en groupes.</li>
+  </ul>
+</TeacherNote>
+
+## Événements et journaux
+
+Un **événement** est un fait daté survenu dans un système : une connexion, une requête HTTP, une
+erreur, un redémarrage, une modification de droits. Un **journal** (*log*) est la suite ordonnée
+des enregistrements de ces événements, écrite dans un fichier, une base ou un flux réseau.
+
+Un enregistrement utile répond à cinq questions :
+
+| Question | Élément | Exemple |
+|---|---|---|
+| **Quand ?** | Horodatage complet, avec fuseau | `2026-12-07T10:30:00.123Z` |
+| **Où ?** | Machine, service, composant | `web01`, `commandes`, `paiement` |
+| **Quoi ?** | Type d'événement et message | « Délai dépassé sur la base » |
+| **Qui ?** | Utilisateur, compte de service, adresse source | `user.id`, `source.ip` |
+| **Avec quel résultat ?** | Succès ou échec, code, durée | `status_code=500`, `duration=8,4 s` |
+
+Il n'existe pas de format universel. Une structure courante, lisible par un humain :
+
+```
+2026-12-07T10:30:00.123Z ERROR commandes [web01] Délai dépassé sur la base host=db01 attente_ms=8000
+```
+
+La [page 3](/04-supervision-journalisation/14-journalisation/03-journalisation-structuree/) montre
+pourquoi on préfère aujourd'hui un format structuré, lisible aussi par une machine.
+
+### Les familles de journaux
+
+Chaque famille a ses lecteurs, ses règles d'accès et sa durée de conservation.
+
+| Famille | Contenu | Exemples | Lecteurs principaux |
+|---|---|---|---|
+| **Système** | Démarrage, noyau, services, matériel | Journal systemd, messages du noyau, `/var/log/syslog` | Exploitation |
+| **Applicatifs** | Traitements, erreurs, appels externes | Journal JSON d'une API, journal de PostgreSQL | Développement, exploitation |
+| **D'accès** | Une ligne par requête reçue | Journal d'accès nginx ou Apache, journal d'un mandataire (*proxy*) | Exploitation, sécurité |
+| **D'audit** | Qui a fait quoi sur quelle ressource, surtout les actions privilégiées | `auditd`, journal d'audit d'une base, historique d'administration d'un service en nuage | Sécurité, contrôle interne |
+| **De sécurité** | Authentifications, élévations de privilèges, blocages | `auth.log`, journal de sécurité Windows, pare-feu, VPN, antivirus | Sécurité (SOC) |
+
+<KeyConcept title="Classer aussi par contenu et par usage">
+  Les frontières ne sont pas étanches : une ligne d'accès contient une adresse IP, donc une
+  donnée personnelle ; un journal applicatif peut tracer une opération sensible. On classe donc
+  aussi chaque journal selon **ce qu'il contient** (données personnelles, secrets possibles) et
+  **l'usage prévu** (diagnostic, sécurité, preuve) : ce sont ces critères qui fixent les droits
+  d'accès et la durée de conservation
+  ([page 5](/04-supervision-journalisation/14-journalisation/05-cadre-et-protection/)).
+</KeyConcept>
+
+## Syslog : sévérité, facility, PRI
+
+**Syslog** désigne à la fois un protocole de transport de journaux et une convention de
+classement, nés sous Unix dans les années 1980. Le format actuel est normalisé par la
+**RFC 5424** (2009) ; l'ancien format, dit « BSD », est décrit (sans être normalisé) par la
+RFC 3164 et reste très répandu sur les équipements réseau.
+
+La **sévérité** dit la gravité. La RFC 5424 (section 6.2.1) en définit huit, de 0 (la plus
+grave) à 7 :
+
+| Code | Nom (RFC 5424) | Description de la RFC | Mot-clé (rsyslog, journalctl) |
+|---|---|---|---|
+| 0 | Emergency | *system is unusable* : système inutilisable | `emerg` |
+| 1 | Alert | *action must be taken immediately* : action immédiate requise | `alert` |
+| 2 | Critical | *critical conditions* : conditions critiques | `crit` |
+| 3 | Error | *error conditions* : conditions d'erreur | `err` |
+| 4 | Warning | *warning conditions* : avertissement | `warning` |
+| 5 | Notice | *normal but significant condition* : normal mais significatif | `notice` |
+| 6 | Informational | *informational messages* : information | `info` |
+| 7 | Debug | *debug-level messages* : mise au point | `debug` |
+
+La ***facility*** (« origine ») dit quelle partie du système a émis le message, de 0 à 23 :
+`kern` (0, noyau), `daemon` (3, services), `auth` (4, authentification), `authpriv` (10,
+authentification réservée à l'administration : sudo, et sshd sur la famille Red Hat),
+`local0` à `local7` (16 à 23, libres pour vos applications).
+
+Les deux sont combinées dans la **priorité** (PRI), entre chevrons en tête du message :
+
+```
+PRI = facility × 8 + sévérité
+local0.err   : 16 × 8 + 3 = 131
+auth.notice  :  4 × 8 + 5 =  37
+```
+
+Les deux mêmes messages, produits par rsyslog dans les deux formats avec la commande `logger` :
+
+```
+# RFC 5424 : version 1, horodatage RFC 3339 avec fuseau, champs absents notés « - »
+<131>1 2026-12-07T11:53:26.569473+00:00 web01.exemple.fr commandes - - -  Connexion à la base impossible
+<37>1 2026-12-07T11:53:26.571786+00:00 web01.exemple.fr sshd - - -  Accepted publickey for alice from 192.0.2.10 port 50122 ssh2
+
+# RFC 3164 (format BSD) : ni année, ni fuseau, ni fraction de seconde
+<131>Dec  7 11:53:26 web01.exemple.fr commandes: Connexion à la base impossible
+<37>Dec  7 11:53:26 web01.exemple.fr sshd: Accepted publickey for alice from 192.0.2.10 port 50122 ssh2
+```
+
+Dans la trame RFC 5424, les champs sont, dans l'ordre : PRI et version (`<131>1`), horodatage,
+machine, application, identifiant du processus, type de message, données structurées, puis le
+message. L'ancien format n'a ni année ni fuseau : un journal BSD reçu d'un équipement réglé sur
+une autre heure, ou lu le 2 janvier pour des événements du 31 décembre, se prête mal à la
+corrélation.
+
+<DecodeurSyslog client:visible />
+
+**Transport.** La norme sépare le format du transport : UDP sur le port 514 (RFC 5426), TCP
+(RFC 6587) et TLS sur le port 6514 (RFC 5425). UDP ne garantit ni la livraison, ni l'ordre, ni
+la confidentialité : un message perdu n'est signalé à personne. Pour des journaux de sécurité,
+on utilise TCP avec TLS, ou le protocole RELP de rsyslog, qui accuse réception de chaque message
+([page 2](/04-supervision-journalisation/14-journalisation/02-journald-et-rsyslog/)).
+
+<ExerciseBlock title="Calculer une priorité" difficulty={1}>
+  <ReponseNumerique
+    client:visible
+    question="Une application écrit ses erreurs en facility local0 et ses avertissements en local5 (code 21). Quelle est la PRI d'un message local5.warning ?"
+    attendu={172}
+    tolerance={0}
+    indice="PRI = facility × 8 + sévérité ; warning = 4."
+    solution="21 × 8 + 4 = 172. Le décodeur ci-dessus donne le même résultat ; à l'inverse, 172 ÷ 8 = 21 reste 4."
+  />
+</ExerciseBlock>
+
+## Choisir le niveau : ce que la norme ne dit pas
+
+La RFC décrit les niveaux ; elle ne dit pas quand utiliser lequel ni quel niveau activer en
+production. Les règles suivantes relèvent de la **bonne pratique**, pas de la norme :
+
+- **le niveau dépend de la conséquence**, pas de l'émotion du développeur. Une requête traitée
+  normalement est de l'information, même si elle renvoie un 404 ; un paiement refusé par la
+  banque est un événement métier normal (information ou avertissement) ; une base injoignable
+  est une erreur ;
+- **en production, le niveau par défaut est « information »**. Le niveau « debug » produit
+  beaucoup de volume et expose souvent des données sensibles. On l'active **ponctuellement**,
+  sur un seul composant, pour une durée limitée et décidée, puis on revient à « information ».
+  Une application bien conçue permet ce changement sans redémarrage ;
+- **une erreur doit appeler une action**. Une ligne d'erreur qui apparaît mille fois par jour
+  sans que personne ne fasse rien signale un niveau faux ou un problème ignoré : dans les deux
+  cas, il faut corriger.
+
+<Quiz
+  client:visible
+  question="Une boutique en ligne refuse un paiement parce que la banque du client l'a rejeté (fonds insuffisants). Quel niveau choisir ?"
+  options={[
+    { text: "Error : le paiement a échoué.", correct: false },
+    { text: "Information ou avertissement : c'est un événement métier normal, l'application a fonctionné comme prévu.", correct: true },
+    { text: "Critical : on perd une vente.", correct: false },
+  ]}
+  explanation="Le niveau dépend de la conséquence pour l'exploitation. Le système a fonctionné : la banque a répondu, le client a été prévenu. Le classer en erreur noierait les vraies erreurs (base injoignable, délai dépassé) parmi des centaines de refus normaux."
+/>
+
+## Les niveaux de Python ne sont pas ceux de syslog
+
+Le module `logging` de Python a **cinq** niveaux : `DEBUG` (10), `INFO` (20), `WARNING` (30),
+`ERROR` (40), `CRITICAL` (50). Il n'a ni `NOTICE`, ni `ALERT`, ni `EMERGENCY`. Vers syslog
+(`logging.handlers.SysLogHandler`), la correspondance est la suivante (table `priority_map`,
+vérifiée avec Python 3.13) :
+
+| Python `logging` | Sévérité syslog | Code |
+|---|---|---|
+| `DEBUG` | debug | 7 |
+| `INFO` | info | 6 |
+| — | notice | 5 |
+| `WARNING` | warning | 4 |
+| `ERROR` | error | 3 |
+| `CRITICAL` | critical | 2 |
+| — | alert, emergency | 1, 0 |
+
+```python
+>>> import logging.handlers as h
+>>> h.SysLogHandler.priority_map
+{'DEBUG': 'debug', 'INFO': 'info', 'WARNING': 'warning', 'ERROR': 'error', 'CRITICAL': 'critical'}
+>>> import logging
+>>> logging.getLevelName(logging.getLogger().getEffectiveLevel())
+'WARNING'
+```
+
+<CommonError title="« Mes logger.info() n'écrivent rien »">
+  Sans configuration, **Python n'affiche que les messages de niveau WARNING et au-dessus**. Les
+  appels `logger.info(...)` d'un programme non configuré ne produisent rien. Fixez le niveau
+  explicitement, avec `logging.basicConfig(level=logging.INFO)` ou sur le journal de
+  l'application
+  ([page 3](/04-supervision-journalisation/14-journalisation/03-journalisation-structuree/)).
+</CommonError>
+
+<SelectionMultiple
+  client:visible
+  question="Quelles affirmations sont exactes ?"
+  elements={[
+    { text: "La sévérité 0 est la plus grave.", correct: true, pourquoi: "Emergency : système inutilisable. Les codes croissent quand la gravité diminue." },
+    { text: "Un message RFC 3164 indique l'année de l'événement.", correct: false, pourquoi: "Le format BSD n'a ni année, ni fuseau, ni fraction de seconde." },
+    { text: "Le niveau NOTICE de syslog n'a pas d'équivalent dans le module logging de Python.", correct: true, pourquoi: "Python n'a que cinq niveaux ; notice, alert et emergency n'ont pas de correspondant." },
+    { text: "UDP 514 signale à l'émetteur les messages perdus.", correct: false, pourquoi: "UDP ne garantit ni livraison ni ordre : une perte n'est signalée à personne." },
+    { text: "La PRI 131 se lit local0.err.", correct: true, pourquoi: "131 = 16 × 8 + 3." },
+  ]}
+  explanation="Retenez la formule de la PRI, l'ordre inversé des sévérités et les manques du format BSD : ce sont eux qui compliquent la corrélation."
+/>

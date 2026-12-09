@@ -1,0 +1,111 @@
+---
+title: Dimensionner et maîtriser les coûts
+description: Mesurer le volume, appliquer la formule de stockage, garder une marge, et les cinq leviers pour réduire la facture.
+sidebar:
+  order: 2
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import DimensionnementJournaux from '@/components/interactive/DimensionnementJournaux';
+
+Le stockage des journaux est souvent le premier poste de coût d'une plate-forme
+d'observabilité, qu'on paie des disques ou un abonnement facturé au volume. Le dimensionnement
+part de quelques grandeurs simples.
+
+## Trois étapes
+
+**1. Mesurer le volume brut par jour**, par source. Ne le devinez pas : mesurez la taille des
+fichiers produits en 24 heures sur quelques machines représentatives (`du` sur les fichiers d'une
+journée, `journalctl --disk-usage` avant et après), en période chargée.
+
+**2. Mesurer le rapport entre volume indexé et volume brut.** Il dépend du format des journaux,
+des champs indexés et de la compression. Sur la plate-forme de test, après fusion des segments :
+
+| Source | Brut | Indexé (copie primaire) | Rapport |
+|---|---|---|---|
+| Journal JSON de l'application, 1 800 lignes | 521 Ko | 284 Ko | ≈ 0,55 |
+| Journal d'accès nginx découpé en champs, message d'origine conservé, 1 801 lignes | 200 Ko | 238 Ko | ≈ 1,2 |
+
+Ces chiffres valent pour cet échantillon minuscule et ne sont **pas** transposables : indexez une
+journée réelle de vos journaux et lisez la taille avec `GET _cat/indices?v`.
+
+**3. Appliquer la formule :**
+
+```
+stockage = volume brut par jour × rapport indexé/brut × (1 + nombre de répliques) × durée de conservation en jours
+```
+
+puis ajouter une marge. Par défaut, Elasticsearch n'alloue plus de nouveaux fragments à un nœud
+dont le disque est rempli à plus de 85 %, déplace des fragments au-delà de 90 % et passe les index
+en lecture seule au-delà de 95 %.
+
+<DimensionnementJournaux client:visible />
+
+**L'exemple.** 25 serveurs produisent chacun 0,5 Go par jour (système et application), et 5
+serveurs web 4 Go par jour chacun de journaux d'accès : 32,5 Go bruts par jour. Avec un rapport de
+1, une réplique et 180 jours de conservation : 32,5 × 1 × 2 × 180 ≈ 11,7 To, soit environ
+15,6 To de disque avec 25 % de marge. Si l'on conserve les journaux d'accès 30 jours seulement et
+le reste 180 jours, le besoin tombe à (20 × 2 × 30 + 12,5 × 2 × 180) / 1 000 ≈ 5,7 To, environ
+7,6 To avec la marge.
+
+<KeyConcept title="La durée de conservation est le premier levier">
+  Dans l'exemple, les journaux d'accès font plus de 60 % du volume quotidien (20 Go sur 32,5). Les garder 30 jours au lieu
+  de 180 divise le besoin par deux. Une durée par catégorie, justifiée par l'usage (diagnostic,
+  sécurité, obligation légale), est aussi ce qu'attend le RGPD : ne pas garder plus longtemps que
+  nécessaire.
+</KeyConcept>
+
+## Cinq leviers, par ordre d'efficacité
+
+1. **Ne pas produire** ce qui ne sert à rien : niveau « debug » désactivé en production, sondes de
+   santé (`GET /healthz` toutes les 5 secondes) exclues des journaux d'accès.
+2. **Des durées différentes par catégorie** : les journaux de sécurité un an, les journaux
+   d'accès quelques semaines en recherche rapide.
+3. **Des niveaux de stockage** : récent sur disques rapides (« chaud »), plus ancien sur disques
+   moins chers (« tiède »), archives compressées sur stockage objet.
+4. **Agréger** : un compteur d'erreurs par minute (une métrique,
+   [chapitre 13](/04-supervision-journalisation/13-superviser/01-superviser-et-observer/)) coûte beaucoup moins cher que
+   les millions de lignes dont il est tiré.
+5. **Échantillonner** les événements très répétitifs et sans valeur individuelle (requêtes
+   réussies d'un service à fort trafic), jamais les journaux de sécurité.
+
+<CommonError title="Dimensionner avec le rapport d'un autre">
+  Un rapport indexé/brut lu dans un article ou mesuré sur un autre format peut être faux d'un
+  facteur deux : le JSON de l'application se compresse à 0,55, le journal nginx découpé en
+  champs, avec son message d'origine conservé, monte à 1,2. Indexez une journée réelle.
+</CommonError>
+
+<ExerciseBlock title="À vous" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Les 5 serveurs web de l'exemple (4 Go par jour chacun) ont un rapport indexé/brut mesuré de 1,2. Avec une réplique et 30 jours de conservation, combien de Go occupent leurs journaux d'accès ?"
+    attendu={1440}
+    tolerance={1}
+    unite="Go"
+    indice="Brut par jour × rapport × (1 + répliques) × jours."
+    solution="20 Go × 1,2 × 2 × 30 = 1 440 Go, soit 1,44 To, au lieu de 1,2 To avec un rapport de 1."
+  />
+  <Quiz
+    client:visible
+    question="Un service web reçoit une sonde de santé toutes les 5 secondes, de chacun de ses 3 répartiteurs. Combien de lignes inutiles par jour dans le journal d'accès ?"
+    options={[
+      { text: "Environ 17 000", correct: false },
+      { text: "Environ 52 000", correct: true },
+      { text: "Environ 260 000", correct: false },
+    ]}
+    explanation="86 400 secondes ÷ 5 = 17 280 sondes par répartiteur, × 3 = 51 840 lignes par jour et par serveur, qui n'apprennent rien : la santé se suit par une métrique. Les exclure du journal d'accès (directive access_log off sur l'emplacement /healthz avec nginx) est le premier levier, le moins coûteux."
+  />
+</ExerciseBlock>
+
+<TeacherNote title="Prolongement">
+  <p>
+    Faire mesurer le volume réel d'une machine de TP sur 24 heures (<code>journalctl --disk-usage</code>,
+    taille de <code>/var/log</code>), puis extrapoler à un parc de 50 machines. Comparer avec le
+    tarif au Go ingéré d'une offre SaaS : le calcul justifie souvent à lui seul les leviers 1 et 2.
+  </p>
+</TeacherNote>
