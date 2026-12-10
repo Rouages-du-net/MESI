@@ -31,7 +31,7 @@ pas en salle serveur : ils viennent du métier, et ils déterminent le coût de 
 |---|---|---|---|
 | **RPO** | *Recovery Point Objective* | **PDMA** : perte de données maximale admissible | Jusqu'à quel point dans le passé accepte-t-on de revenir ? |
 | **RTO** | *Recovery Time Objective* | **DMIA** : durée maximale d'interruption admissible | Combien de temps peut durer l'interruption ? |
-| **MTPD** | *Maximum Tolerable Period of Disruption* | Durée maximale tolérable de perturbation | Au-delà de quelle durée l'activité est-elle mise en péril ? |
+| **MTPD** | *Maximum Tolerable Period of Disruption* | **DMTP** : durée maximale tolérable de perturbation | Au-delà de quelle durée l'activité est-elle mise en péril ? |
 
 <Diagramme
   titre="Le RPO se mesure avant le sinistre, le RTO après"
@@ -52,18 +52,21 @@ pas en salle serveur : ils viennent du métier, et ils déterminent le coût de 
 
 <CommonError title="Un vocabulaire flottant">
   En français, « DMIA » est employé tantôt comme équivalent du RTO, tantôt comme équivalent du
-  MTPD. Dans un contrat ou un plan, **définissez** chaque sigle employé, et vérifiez que le RTO
+  MTPD. La version française de l'ISO 22301 ne l'emploie pas : elle parle de **DMTP** et de
+  **RTO**. Dans un contrat ou un plan, **définissez** chaque sigle employé, et vérifiez que le RTO
   reste inférieur à la durée maximale tolérable.
 </CommonError>
 
 Ces notions viennent de la gestion de la continuité d'activité. La norme de référence est
-l'**ISO 22301** (systèmes de management de la continuité d'activité), complétée par
-l'**ISO/TS 22317** pour l'analyse d'impact.
+l'**ISO 22301:2019** (NF EN ISO 22301, novembre 2019), modifiée par son amendement 1:2024.
+Ses exigences sur l'analyse d'impact (8.2.2) mentionnent en note la DMTP et le RTO, et demandent
+de fixer une « capacité minimale acceptable spécifiée », notion proche du MBCO ; le RPO n'y figure
+pas. Le vocabulaire est celui de l'**ISO 22300**, et l'**ISO/TS 22317** guide l'analyse d'impact.
 
 ## D'où viennent ces chiffres : l'analyse d'impact
 
 Les objectifs se déduisent d'une **analyse d'impact sur l'activité** (BIA, *Business Impact
-Analysis*), menée avec les responsables métier, processus par processus :
+Analysis* ; « bilan d'impact sur l'activité » dans la version française de l'ISO 22301), menée avec les responsables métier, processus par processus :
 
 1. **Quel est l'impact d'une interruption** au bout de 1 heure, 4 heures, 1 jour, 1 semaine ?
    Financier (ventes perdues, pénalités), réglementaire, juridique, image, sécurité des
