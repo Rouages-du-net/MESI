@@ -1,0 +1,135 @@
+---
+title: Pourquoi communiquer, et à qui
+description: Le silence n'est jamais neutre ; quatre principes pour les messages d'incident, puis les publics, ce que chacun attend, le canal et la personne qui lui parle.
+sidebar:
+  order: 1
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Pendant un incident, **le silence n'est jamais neutre**. Les utilisateurs sans nouvelles
+ouvrent des tickets en double, appellent le support, saturent le standard. La direction
+appelle l'ingénieur qui diagnostique. Les clients supposent le pire, et le disent
+publiquement. Une communication régulière, même pauvre en informations, réduit cette
+pression et protège l'équipe technique, qui peut travailler.
+
+Ce chapitre traite de la communication liée à l'incident : à qui parler, à quel rythme, avec
+quels mots, sur quels supports. Il reprend le fil rouge de la partie : l'incident
+**INC-2026-02-16-001** de l'entreprise fictive TechCorp, dont le portail client est
+inaccessible le lundi 16 février 2026 de 10 h 30 à 11 h 45
+([chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/01-vocabulaire/)). La
+communication de crise, quand l'incident menace l'organisation entière, est abordée à la
+page 4.
+
+<TeacherNote title="Organisation du chapitre (environ 3 h)">
+  <ul>
+    <li>Principes et publics : 30 min.</li>
+    <li>Cadence des mises à jour, avec le planificateur : 30 min.</li>
+    <li>Ce qu'on dit et ce qu'on ne dit pas, modèles de messages et générateur : 45 min.</li>
+    <li>Page de statut et cellule de crise, avec le simulateur : 40 min.</li>
+    <li>Exercice de réécriture, avec le relecteur : 30 min.</li>
+  </ul>
+  Les règles du relecteur et du générateur sont volontairement simples (des listes de mots et de
+  tournures) et affichées sous l'outil : on peut demander aux étudiants de trouver un message qui
+  les trompe dans un sens ou dans l'autre. C'est une bonne façon de montrer qu'un outil de
+  relecture ne remplace pas la validation par une personne. Un jeu de rôle prolonge bien le
+  chapitre : un étudiant diagnostique, un autre communique, un troisième joue un client
+  pressant au téléphone.
+</TeacherNote>
+
+## Quatre principes
+
+<Diagramme
+  titre="Les quatre principes d'un message d'incident : rapidité, exactitude, clarté, considération"
+  code={`flowchart LR
+    C((Communiquer<br/>pendant un incident))
+    C --> R[Rapidité<br/>premier message vite<br/>mises à jour à heure fixe<br/>sans attendre de tout savoir]
+    C --> E[Exactitude<br/>ce qu'on sait<br/>ce qu'on ne sait pas<br/>rien d'inventé]
+    C --> L[Clarté<br/>langage simple<br/>effet pour l'utilisateur<br/>pas de jargon]
+    C --> K[Considération<br/>reconnaître la gêne<br/>donner un contournement<br/>s'excuser sobrement]`}
+/>
+
+- **Rapidité.** Le premier message part vite, même s'il ne contient presque rien : « nous
+  savons, nous travaillons, prochain point à telle heure ». Beaucoup d'équipes se fixent
+  15 minutes après la déclaration d'un incident majeur (page suivante) : c'est une convention
+  interne, pas une norme.
+- **Exactitude.** On distingue ce qui est constaté de ce qui est supposé. On ne dit rien
+  qu'on devra démentir.
+- **Clarté.** On décrit l'effet pour l'utilisateur (« vous ne pouvez pas valider de
+  commande »), pas la cause technique (« le pool de connexions JDBC est saturé »).
+- **Considération.** On reconnaît la gêne, on propose un contournement s'il existe, on
+  s'excuse sincèrement, une fois par message, sans en faire trop.
+
+<KeyConcept title="Communiquer, c'est aussi protéger l'équipe">
+  Chaque appel de la direction ou d'un client interrompt quelqu'un qui diagnostique. Un message
+  régulier, avec l'heure du prochain point, remplace des dizaines de questions individuelles :
+  c'est pour cela que la communication est un **rôle** à part entière dans un incident majeur,
+  confié à une autre personne que le responsable de l'incident
+  ([chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/01-vocabulaire/)).
+</KeyConcept>
+
+## Les publics et leurs canaux
+
+Chaque public attend une information différente, sur un canal différent.
+
+| Public | Ce qu'il veut savoir | Canal habituel | Qui communique |
+|---|---|---|---|
+| **Équipe technique** | Faits, hypothèses, actions, décisions | Canal dédié de l'incident | Responsable de l'incident, scribe |
+| **Support (niveau 1)** | Quoi répondre, quel contournement, quand on en saura plus | Message interne, fiche dans l'outil de tickets | Communication |
+| **Direction** | Impact métier, statut, risques, décision attendue d'elle | Point de situation écrit et court ; appel pour un P1 | Communication ou responsable de l'incident |
+| **Utilisateurs internes** | Est-ce que ça marche, que faire en attendant | Courriel, intranet, bandeau | Communication |
+| **Clients** | Impact pour eux, prochaine information, engagements | Page de statut, courriel, gestionnaire de compte | Communication ; validation par la direction pour un P1 |
+| **Partenaires, fournisseurs** | Ce qu'on attend d'eux, ce qui les concerne | Ticket fournisseur, téléphone | Experts concernés |
+| **Autorités** | Faits, mesures prises, données concernées | Formulaires dédiés (CNIL, ANSSI, autorité sectorielle) | DPO, responsable de la sécurité, juridique |
+| **Presse, réseaux sociaux** | Déclaration publique | Communiqué, compte officiel | Direction de la communication uniquement |
+
+Deux règles en découlent :
+
+1. **Les messages destinés aux clients et au public sont validés** : par le responsable de
+   l'incident pour les faits, par la direction pour un P1.
+2. **L'équipe technique ne répond pas directement** à la presse ni sur les réseaux sociaux.
+
+Les délais des notifications aux autorités (CNIL, ANSSI, autorités financières) sont rappelés
+au [chapitre 12](/03-sauvegarde-continuite/12-plans-de-continuite-et-de-reprise/03-notifications-et-plan-de-reprise/) :
+ce sont des obligations, avec leurs propres formulaires, distinctes de l'information des
+clients.
+
+<CommonError title="Un seul message pour tout le monde">
+  Le même texte envoyé à l'équipe, au support et aux clients est trop technique pour les uns,
+  trop vague pour les autres. Le support, en particulier, a besoin de plus que les clients :
+  quoi répondre au téléphone, quel contournement proposer, quand rappeler. Sans fiche, chaque
+  conseiller improvise, et les clients reçoivent des réponses contradictoires.
+</CommonError>
+
+<ExerciseBlock title="Le bon canal" difficulty={1}>
+  <Quiz
+    client:visible
+    question="À 11 h, pendant l'incident du portail, un journaliste de la presse spécialisée écrit directement à l'ingénieur d'astreinte pour savoir s'il s'agit d'une cyberattaque. Que fait l'ingénieur ?"
+    options={[
+      { text: "Il répond qu'il n'y a pas d'attaque, pour éviter une rumeur.", correct: false },
+      { text: "Il ne répond pas sur le fond et transmet la demande à la direction de la communication.", correct: true },
+      { text: "Il répond « sans commentaire ».", correct: false },
+      { text: "Il publie un message sur son compte personnel pour rassurer.", correct: false },
+    ]}
+    explanation="Seule la direction de la communication parle à la presse. À 11 h, la cause n'est pas connue : affirmer qu'il n'y a pas d'attaque serait une spéculation qu'il faudrait peut-être démentir. « Sans commentaire » laisse entendre qu'il y a quelque chose à cacher. L'ingénieur transmet, et retourne au diagnostic."
+  />
+  <SelectionMultiple
+    client:visible
+    question="Le responsable du support demande ce qu'il doit dire à ses conseillers à 10 h 50. Que doit contenir sa fiche ?"
+    elements={[
+      { text: "Ce que les clients constatent et depuis quand (portail inaccessible depuis 10 h 30)", correct: true },
+      { text: "Le contournement : commandes urgentes par téléphone", correct: true },
+      { text: "L'heure du prochain point (11 h 15)", correct: true },
+      { text: "Ce qu'on ne sait pas encore, et la phrase à utiliser : « la cause n'est pas encore identifiée »", correct: true },
+      { text: "Les hypothèses techniques en cours (saturation mémoire, redémarrage)", correct: false, pourquoi: "Elles changent d'une minute à l'autre, et un conseiller qui les répète transforme une hypothèse en annonce. Elles restent dans le canal de l'équipe technique." },
+      { text: "Une estimation de l'heure de retour, pour rassurer les clients", correct: false, pourquoi: "Personne ne la connaît à 10 h 50. Elle serait dépassée, et répétée par chaque conseiller." },
+    ]}
+    explanation="Le support a besoin de quoi répondre, pas de quoi diagnostiquer : l'effet, le contournement, le prochain point, et la formulation exacte de ce qu'on ignore."
+  />
+</ExerciseBlock>

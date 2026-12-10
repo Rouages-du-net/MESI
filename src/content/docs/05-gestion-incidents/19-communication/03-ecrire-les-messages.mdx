@@ -1,0 +1,218 @@
+---
+title: Écrire les messages
+description: Ce qu'on dit et ce qu'on ne dit pas, le cas des incidents de sécurité, les quatre modèles de messages du fil rouge et un générateur qui signale ce qui manque.
+sidebar:
+  order: 3
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import GenerateurMessage from '@/components/interactive/GenerateurMessage';
+
+## Ce qu'on dit, ce qu'on ne dit pas
+
+| On dit | On ne dit pas | Pourquoi |
+|---|---|---|
+| « Le portail est inaccessible depuis 10 h 30. » | « Le portail rencontre quelques lenteurs. » | Les utilisateurs savent ce qu'ils subissent : minimiser se voit et détruit la confiance |
+| « La cause n'est pas encore identifiée. » | « C'est sûrement une attaque. » | Toute spéculation devra peut-être être démentie |
+| « Prochain point à 11 h 15. » | « Ce sera réglé dans 20 minutes. » | Un délai promis sans base sera dépassé, et cité |
+| « Un de nos fournisseurs est concerné, nous travaillons avec lui. » | « C'est la faute de notre hébergeur. » | Le reproche public envenime une relation dont on a besoin, et l'analyse révèle souvent une cause partagée |
+| « Les commandes validées avant 10 h 30 sont bien enregistrées : nous l'avons vérifié. » | (rien sur les données) | Les utilisateurs s'inquiètent d'abord de ce qu'ils ont perdu |
+| « En attendant, vous pouvez commander par téléphone au… » | (rien sur ce qu'on peut faire) | Un contournement vaut mieux qu'une excuse |
+| « Nous vérifions si des données sont concernées et vous tiendrons informés. » | « Aucune donnée n'a été compromise. » (sans l'avoir vérifié) | On n'affirme l'absence de perte ou de fuite qu'après vérification |
+
+Le dernier point compte double : une affirmation rassurante démentie deux jours plus tard
+coûte bien plus cher que l'incident lui-même.
+
+Une opération dont on attend le rétablissement peut être mentionnée, sous forme
+d'**intention** et jamais de promesse : « une opération est en cours, qui devrait permettre
+le rétablissement ; nous vous confirmerons le résultat ».
+
+### Les incidents de sécurité
+
+Le cas des incidents de sécurité est particulier :
+
+- on évite les détails techniques qui aideraient l'attaquant (vulnérabilité exploitée,
+  systèmes encore exposés) ;
+- les messages externes sont relus par le responsable de la sécurité et, s'il y a des données
+  personnelles, par le délégué à la protection des données (DPO) ;
+- lorsqu'une violation de données personnelles présente un **risque élevé** pour les personnes,
+  le RGPD (art. 34) impose de les en informer, dans les meilleurs délais et en des termes
+  clairs et simples : nature de la violation, conséquences probables, mesures prises ou
+  envisagées, coordonnées d'un contact (le DPO ou un autre point de contact). Cette information
+  s'ajoute à la notification à la CNIL (art. 33), qui a ses propres délais
+  ([chapitre 12](/03-sauvegarde-continuite/12-plans-de-continuite-et-de-reprise/03-notifications-et-plan-de-reprise/)).
+
+## Les modèles de messages
+
+Les modèles se préparent à froid, se valident à l'avance et se rangent là où l'équipe les
+trouvera en pleine nuit (et pas seulement sur le serveur en panne). Voici ceux du fil rouge.
+
+**Modèle 1 : début d'incident**, envoyé à 10 h 45, cinq minutes après la déclaration.
+
+```text
+Objet : [INCIDENT EN COURS] Portail client inaccessible
+
+Bonjour,
+
+Le portail client est inaccessible depuis 10 h 30 : les pages affichent
+une erreur 502. Tous les utilisateurs sont concernés.
+
+Nos équipes sont mobilisées. La cause n'est pas encore identifiée.
+
+En attendant, les commandes urgentes peuvent être passées par téléphone
+au 01 00 00 00 00 (numéro fictif), de 8 h à 18 h.
+
+Prochaine information : 11 h 15 au plus tard, ici et sur
+https://statut.techcorp.example
+
+Nous vous prions de nous excuser pour la gêne occasionnée.
+Le support TechCorp
+```
+
+<details>
+  <summary>Modèle 2 : mise à jour (11 h 15)</summary>
+
+  ```text
+  Objet : [MISE À JOUR 11 h 15] Portail client inaccessible
+
+  Bonjour,
+
+  Le portail reste inaccessible.
+
+  Ce qui a changé depuis 10 h 45 : un redémarrage a rétabli le service
+  quelques minutes, sans succès durable. Une piste sérieuse est à l'étude :
+  elle concerne la mise à jour du portail installée ce matin.
+
+  Les commandes enregistrées avant 10 h 30 sont bien conservées : nous l'avons vérifié.
+  Le contournement par téléphone reste disponible.
+
+  Prochaine information : 11 h 45 au plus tard.
+  Le support TechCorp
+  ```
+
+  Ce que le message ne contient pas : ni cause affirmée (« une piste sérieuse »), ni délai de
+  résolution, alors que le retour arrière est décidé à 11 h 20.
+</details>
+
+<details>
+  <summary>Modèle 3 : rétablissement (11 h 45)</summary>
+
+  ```text
+  Objet : [RÉTABLI] Portail client
+
+  Bonjour,
+
+  Le portail client fonctionne normalement depuis 11 h 45. L'interruption
+  a duré 1 h 15, de 10 h 30 à 11 h 45, avec un bref rétablissement vers 10 h 50.
+
+  Cause identifiée à ce stade : la mise à jour installée ce matin contenait
+  un défaut, qui a saturé la mémoire des serveurs. Nous sommes revenus à la
+  version précédente.
+
+  Si vous constatez encore une anomalie, écrivez à support@techcorp.example
+  en précisant l'heure et la page concernées.
+
+  Un compte rendu détaillé, avec les mesures prises pour éviter que cela
+  se reproduise, vous sera adressé d'ici le vendredi 20 février.
+
+  Nous vous prions à nouveau de nous excuser.
+  Le support TechCorp
+  ```
+
+  « Cause identifiée à ce stade » laisse la place aux compléments du retour d'expérience. On
+  n'écrit pas « délais contractuels respectés » : c'est une information interne, qui sonne
+  comme une justification.
+</details>
+
+<details>
+  <summary>Modèle 4 : compte rendu aux clients (20 février)</summary>
+
+  ```text
+  Objet : Compte rendu de l'interruption du portail client du 16 février
+
+  Le lundi 16 février, de 10 h 30 à 11 h 45, le portail client a été
+  inaccessible. Voici ce qui s'est passé et ce que nous changeons.
+
+  Ce qui s'est passé
+  La mise à jour installée à 8 h 40 contenait un défaut : chaque requête
+  ouvrait une connexion à la base de données sans la refermer. La mémoire des
+  serveurs s'est remplie en un peu moins de deux heures, jusqu'à l'arrêt du
+  service. Nos tests préalables, trop courts et réalisés avec moins de trafic
+  qu'en production, ne l'ont pas révélé.
+
+  Ce que cela a eu comme conséquence pour vous
+  Le portail était inaccessible. Aucune commande ni donnée n'a été perdue.
+
+  Ce que nous avons fait
+  Nous sommes revenus à la version précédente à 11 h 45. La version
+  corrigée a été installée le 19 février.
+
+  Ce que nous changeons
+  - D'ici le 25 février : une alerte préviendra l'équipe dès que la mémoire
+    augmente anormalement, avant toute gêne pour vous.
+  - D'ici le 13 mars : chaque mise à jour sera testée pendant huit heures,
+    avec un trafic comparable au vôtre.
+  - D'ici le 31 mars : les mises à jour seront installées d'abord sur un seul
+    serveur, observé 30 minutes, avant d'être généralisées.
+
+  Nous vous prions de nous excuser pour cette interruption.
+  ```
+
+  Il reprend la structure du retour d'expérience
+  ([chapitre 20](/05-gestion-incidents/20-retours-experience/01-culture-sans-reproche/)) :
+  faits, conséquences, actions, engagements datés et vérifiables. Il ne nomme personne. Les
+  actions encore à faire sont écrites **au futur, avec leur échéance** : le 20 février, l'alerte
+  sur la mémoire n'existe pas encore, et écrire « une alerte prévient désormais » serait faux.
+</details>
+
+<KeyConcept title="Le compte rendu engage">
+  Chaque engagement du compte rendu sera vérifié par les clients au prochain incident. Seules y
+  figurent les actions décidées, avec une échéance réaliste, celles du plan d'actions du retour
+  d'expérience. Une promesse vague (« nous renforçons notre supervision ») ne rassure personne ;
+  une promesse non tenue est pire que pas de promesse.
+</KeyConcept>
+
+## Un générateur de messages
+
+Le générateur assemble un message à partir de ses éléments, puis le relit avec les règles de
+la page 5. Essayez l'exemple « rédigé dans la précipitation », puis corrigez chaque champ
+jusqu'à ne plus avoir de défaut.
+
+<GenerateurMessage client:visible />
+
+<CommonError title="Rédiger le premier message en pleine panne">
+  À 10 h 42, celui qui communique a cinq minutes, des appels en attente et aucune information.
+  Sans modèle, il improvise : objet vague, jargon copié du canal technique, délai lancé pour
+  calmer. Avec un modèle validé à froid, il remplit des champs : service, effet, heure de
+  début, contournement, prochain point.
+</CommonError>
+
+<ExerciseBlock title="Ce qu'on écrit" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    question="À 11 h 15, l'équipe estime que le retour arrière prendra 20 minutes. Quelles phrases peut-on écrire aux clients ?"
+    elements={[
+      { text: "« Une opération est en cours, qui devrait permettre le rétablissement ; nous vous confirmerons le résultat. »", correct: true },
+      { text: "« Le portail sera de nouveau accessible à 11 h 40. »", correct: false, pourquoi: "C'est une promesse. Le retour arrière peut échouer ou prendre plus longtemps : à 11 h 41, tout le monde aura l'heure en tête." },
+      { text: "« Prochaine information : 11 h 45 au plus tard. »", correct: true },
+      { text: "« Le développeur responsable de la mise à jour a été identifié. »", correct: false, pourquoi: "On ne désigne personne, ni en interne ni à l'extérieur : l'incident a des causes multiples (chapitre 20)." },
+      { text: "« Une piste sérieuse est à l'étude : elle concerne la mise à jour installée ce matin. »", correct: true },
+    ]}
+    explanation="On peut dire ce qu'on fait et ce qu'on espère, à condition de ne rien promettre et de fixer l'heure du prochain point."
+  />
+  <Quiz
+    client:visible
+    question="Un hébergeur a perdu une baie de disques ; des données de clients sont peut-être exposées. Quelle phrase convient au premier message ?"
+    options={[
+      { text: "« Aucune donnée personnelle n'a été compromise. »", correct: false },
+      { text: "« Nous vérifions si des données sont concernées. Nous vous informerons du résultat, et des mesures à prendre le cas échéant. »", correct: true },
+      { text: "« Notre hébergeur a perdu une baie de disques suite à une faute de son personnel. »", correct: false },
+      { text: "« Les données sont probablement intactes. »", correct: false },
+    ]}
+    explanation="Tant que la vérification n'est pas faite, on dit qu'elle est en cours, et ce qu'on fera ensuite. Les deux affirmations rassurantes devraient peut-être être démenties ; la troisième rejette la faute sur un tiers et donne des détails inutiles. Si des données personnelles sont concernées, le DPO relit le message."
+  />
+</ExerciseBlock>

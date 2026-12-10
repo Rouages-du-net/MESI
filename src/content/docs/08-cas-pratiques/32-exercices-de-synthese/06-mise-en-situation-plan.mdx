@@ -1,0 +1,401 @@
+---
+title: "Mise en situation (2/2) : supervision, conformité et plan d'action"
+description: "Suite de l'exercice intégral Savoirs en ligne : indicateurs et SLO, règles d'alerte de saturation testées avec promtool, obligations du RGPD pour un public de lycéens, conservation des journaux, plan sur six mois, indicateurs de réussite et retour sur investissement."
+sidebar:
+  order: 6
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import CalculateurJustification from '@/components/interactive/CalculateurJustification';
+
+Suite de l'exercice commencé à la [page précédente](/08-cas-pratiques/32-exercices-de-synthese/05-mise-en-situation-analyse/)
+(contexte, analyse et architecture). Même méthode : répondez d'abord, ouvrez le corrigé ensuite.
+
+## C. Supervision
+
+### C8. Les cinq indicateurs
+
+<ExerciseBlock title="Indicateurs et SLO" difficulty={2}>
+  <p>
+    Listez les cinq indicateurs les plus importants et précisez lesquels deviennent des SLO.
+  </p>
+  <SelectionMultiple
+    client:visible
+    question="Lesquels de ces indicateurs font de bons SLO, c'est-à-dire mesurent ce que vivent les élèves ?"
+    elements={[
+      { text: "Part des requêtes de l'API réussies (non 5xx) en moins de 500 ms, mesurée au répartiteur", correct: true },
+      { text: 'Part des démarrages de vidéo en moins de 2 s, mesurée dans le navigateur', correct: true },
+      { text: 'Part des soumissions d\'exercices enregistrées', correct: true },
+      { text: 'Retard de la réplique et saturation de la base', correct: false, pourquoi: 'Indicateurs de diagnostic (méthode USE) : un élève ne les voit pas directement.' },
+      { text: 'Âge de la dernière sauvegarde réussie', correct: false, pourquoi: "Indispensable, mais c'est une alerte de prévention, pas un objectif de service." },
+    ]}
+    explanation="Un SLO mesure le service du point de vue de l'utilisateur ; les autres indicateurs servent au diagnostic et à la prévention."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Avec un SLO de 99,5 % sur 28 jours, combien de minutes d'indisponibilité équivalente le budget d'erreur autorise-t-il ?"
+    attendu={201.6}
+    tolerance={0.5}
+    unite="min"
+    indice="0,5 % de 28 × 24 × 60 minutes."
+    solution="0,005 × 28 × 24 × 60 = 201,6 min, soit environ 3 h 22 min sur quatre semaines."
+  />
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé de C8</summary>
+
+  | Indicateur | SLO ? |
+  |------------|-------|
+  | Part des requêtes de l'API réussies (non 5xx) en moins de 500 ms, au répartiteur | Oui : 99,5 % sur 28 jours |
+  | Part des démarrages de vidéo en moins de 2 s (mesure côté navigateur) | Oui : 99 % sur 28 jours |
+  | Part des soumissions d'exercices enregistrées | Oui : 99,9 % |
+  | Retard de la réplique, saturation de la base (connexions, file d'attente des disques) | Non : indicateurs de diagnostic (USE) |
+  | Âge de la dernière sauvegarde réussie et du dernier test de restauration | Non : alertes de prévention ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/05-superviser-la-supervision/)) |
+
+  Les SLO s'accompagnent d'un budget d'erreur et d'une politique écrite
+  ([chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/04-budget-d-erreur/)).
+</details>
+
+### C9. Une règle d'alerte de saturation
+
+<ExerciseBlock title="Écrire, tester, router" difficulty={3}>
+  <p>
+    Écrivez une règle d'alerte Prometheus qui signale un serveur saturé, testez-la avec
+    <code>promtool</code>, et dites pourquoi elle ne doit pas réveiller quelqu'un la nuit.
+  </p>
+  <Quiz
+    client:visible
+    question="Le processeur de app1 est occupé à 95 % depuis 20 minutes, mais 99,8 % des requêtes répondent en moins de 500 ms. Qui prévenir ?"
+    options={[
+      { text: "L'astreinte, tout de suite : un serveur saturé va tomber.", correct: false },
+      { text: "Personne la nuit : un ticket d'avertissement, traité en heures ouvrées pour le diagnostic et la capacité.", correct: true },
+      { text: "Personne, jamais : la saturation n'a pas d'intérêt si les utilisateurs ne voient rien.", correct: false },
+    ]}
+    explanation="Ce qui réveille l'astreinte, c'est un symptôme : budget d'erreur consommé trop vite, sonde externe en échec. Un processeur occupé n'est pas un problème pour l'élève tant que les temps de réponse restent bons ; la saturation sert au diagnostic et à la planification de capacité, d'où un avertissement."
+  />
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé de C9 : deux règles et leur test</summary>
+
+  ```yaml
+  # edtech.yml
+  groups:
+    - name: edtech-saturation
+      rules:
+        # Avertissement (ticket, pas de réveil) : processeur occupé à plus de 90 % pendant 15 min
+        - alert: ProcesseurSature
+          expr: |
+            1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) > 0.9
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.instance }} : processeur occupé à {{ $value | humanizePercentage }} depuis 15 min"
+        # Saturation au sens USE : file d'attente supérieure au nombre de cœurs
+        - alert: ChargeSuperieureAuxCoeurs
+          expr: |
+            node_load5 > on (instance) count by (instance) (node_cpu_seconds_total{mode="idle"})
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.instance }} : charge moyenne supérieure au nombre de cœurs"
+  ```
+
+  Le test simule une machine de deux cœurs dont le processeur passe de 50 % à 95 % d'occupation
+  au bout de 30 minutes, et dont la charge moyenne passe de 1 à 3 :
+
+  ```yaml
+  # edtech_test.yml
+  rule_files: [edtech.yml]
+  evaluation_interval: 1m
+  tests:
+    - interval: 1m
+      input_series:
+        # Temps d'inactivité cumulé par cœur : 30 s par minute (50 % occupé), puis 3 s (95 %)
+        - series: 'node_cpu_seconds_total{instance="app1:9100",cpu="0",mode="idle"}'
+          values: '0+30x30 903+3x59'
+        - series: 'node_cpu_seconds_total{instance="app1:9100",cpu="1",mode="idle"}'
+          values: '0+30x30 903+3x59'
+        - series: 'node_load5{instance="app1:9100"}'
+          values: '1x30 3x60'
+      alert_rule_test:
+        - eval_time: 40m          # 10 min après le début de la saturation : rien
+          alertname: ProcesseurSature
+          exp_alerts: []
+        - eval_time: 40m
+          alertname: ChargeSuperieureAuxCoeurs
+          exp_alerts: []
+        - eval_time: 55m          # 25 min après : les deux alertes
+          alertname: ProcesseurSature
+          exp_alerts:
+            - exp_labels: {severity: warning, instance: "app1:9100"}
+              exp_annotations:
+                summary: "app1:9100 : processeur occupé à 95% depuis 15 min"
+        - eval_time: 55m
+          alertname: ChargeSuperieureAuxCoeurs
+          exp_alerts:
+            - exp_labels: {severity: warning, instance: "app1:9100"}
+              exp_annotations:
+                summary: "app1:9100 : charge moyenne supérieure au nombre de cœurs"
+  ```
+
+  ```console
+  $ promtool check rules edtech.yml
+  Checking edtech.yml
+    SUCCESS: 2 rules found
+
+  $ promtool test rules edtech_test.yml
+  Unit Testing:  edtech_test.yml
+    SUCCESS
+  ```
+
+  (promtool 2.45.) En déplaçant l'instant d'évaluation, on trouve que `ProcesseurSature` se
+  déclenche à 50 min (5 minutes pour que la fenêtre de `rate` ne contienne plus que la période
+  saturée, puis les 15 minutes de `for`) et `ChargeSuperieureAuxCoeurs` à 46 min. Ce sont des
+  **avertissements**, acheminés vers un ticket ou le canal de l'équipe en heures ouvrées
+  ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/04-alertmanager-et-fatigue/)).
+</details>
+
+## D. Conformité
+
+Les chapitres 25 à 28 du livre (RGPD, accessibilité, normes, traçabilité) ne sont pas encore
+adaptés dans ce cours : les références qui suivent sont à vérifier dans leur version en vigueur.
+
+### D10. Le RGPD avec un public de lycéens
+
+<ExerciseBlock title="Les points d'attention" difficulty={3}>
+  <p>Quelles obligations du RGPD appellent une attention particulière ici ?</p>
+  <Quiz
+    client:visible
+    question="La plateforme veut déposer des traceurs de mesure d'audience non exemptés, sur la base du consentement. Un lycéen de 16 ans peut-il consentir seul ?"
+    options={[
+      { text: "Non : tout mineur a besoin de l'accord de ses parents.", correct: false },
+      { text: "Oui : en France, pour les services en ligne, un mineur peut consentir seul à partir de 15 ans ; en dessous, il faut son consentement et celui du titulaire de l'autorité parentale.", correct: true },
+      { text: 'Oui, et dès 13 ans : c\'est le seuil du RGPD.', correct: false },
+    ]}
+    explanation="L'article 8 du RGPD fixe l'âge à 16 ans et permet aux États de l'abaisser jusqu'à 13 ans ; la France l'a fixé à 15 ans (article 45 de la loi Informatique et libertés, rappelé par la CNIL dans ses recommandations sur les mineurs). Les lycéens de 15 à 17 ans du cas peuvent donc consentir seuls ; la question du consentement parental ne se pose que pour les élèves plus jeunes, que la plateforme doit savoir identifier (âge demandé à l'inscription)."
+  />
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé de D10</summary>
+
+  - **Les mineurs** : ils restent mineurs même au-delà de 15 ans. L'information doit être
+    rédigée en termes clairs et simples, « en particulier pour toute information destinée
+    spécifiquement à un enfant » (article 12 du RGPD), donc compréhensible par un adolescent.
+    Pour les traitements fondés sur le consentement (mesure d'audience non exemptée,
+    prospection), un mineur peut consentir seul à partir de 15 ans en France ; en dessous, son
+    consentement et celui du titulaire de l'autorité parentale sont requis (article 8 du RGPD,
+    article 45 de la loi Informatique et libertés). L'abonnement lui-même repose sur le contrat,
+    pas sur le consentement.
+  - **Les sous-traitants hors UE** (mesure d'audience, envoi de courriels) : contrat conforme à
+    l'article 28, analyse des transferts (chapitre V du RGPD : décision d'adéquation ou garanties
+    appropriées), ou remplacement par des prestataires établis dans l'Union.
+  - **Les traceurs** non strictement nécessaires exigent le consentement préalable (article 82
+    de la loi Informatique et libertés).
+  - **Une analyse d'impact** (article 35) est à envisager : données de mineurs, suivi de la
+    progression, volume important.
+  - **Le délégué à la protection des données** : obligatoire si les activités de base exigent un
+    suivi régulier et systématique des personnes **à grande échelle** (article 37,
+    paragraphe 1, point b). Le suivi détaillé de la progression de 50 000 élèves peut entrer dans
+    ce cas ; l'analyse doit être faite et documentée, et la désignation est de toute façon
+    recommandée. Le seuil de 250 salariés n'a rien à voir avec le délégué.
+  - **Registre, durées, droits, violations** : comme dans le
+    [cas de la PME de commerce en ligne](/08-cas-pratiques/29-pme-commerce-en-ligne/01-contexte-et-diagnostic/).
+</details>
+
+### D11. Combien de temps garder les journaux de connexion ?
+
+<ExerciseBlock title="Durées et fondements" difficulty={3}>
+  <p>
+    Combien de temps conserver les journaux de connexion, et sur quel fondement ? Le forum
+    change-t-il la réponse ?
+  </p>
+  <Quiz
+    client:visible
+    question="Pour quelle fonction de la plateforme une obligation légale de conservation des données d'identification des auteurs s'applique-t-elle ?"
+    options={[
+      { text: 'Pour toute la plateforme, puisque c\'est un service en ligne.', correct: false },
+      { text: 'Pour le forum, qui publie des contenus écrits par les élèves : la plateforme en est l\'hébergeur au sens de la LCEN.', correct: true },
+      { text: 'Pour le paiement, puisque les factures se conservent dix ans.', correct: false },
+    ]}
+    explanation="L'obligation de conservation de la LCEN vise les fournisseurs d'accès et les hébergeurs de contenus de tiers. Pour le reste de la plateforme, la référence est la recommandation de la CNIL (six mois à un an). Les dix ans valent pour les pièces comptables, pas pour les journaux techniques."
+  />
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé de D11</summary>
+
+  - **Pour la plateforme en général**, aucune loi n'impose de durée minimale : la référence est
+    la recommandation de la CNIL (délibération n° 2021-122), **six mois à un an**, une durée plus
+    longue devant être justifiée ([chapitre 14](/04-supervision-journalisation/14-journalisation/05-cadre-et-protection/)).
+  - **Le forum** publie des contenus écrits par les élèves : pour cette fonction, Savoirs en
+    ligne est **hébergeur** au sens de la LCEN, et doit conserver les données permettant
+    d'identifier l'auteur d'un contenu. Le décret n° 2021-1362 fixe les catégories de données et
+    leurs durées, de l'ordre d'**un an** pour les données techniques de connexion (dont
+    l'adresse IP) ; vérifiez la version en vigueur et l'articulation avec les décrets
+    d'injonction pris pour la sécurité nationale.
+  - **Le paiement** relève d'un autre raisonnement : les pièces comptables (factures) se
+    conservent dix ans, ce qui ne fait pas des journaux techniques de paiement des pièces
+    comptables.
+  - **Les journaux applicatifs de diagnostic** n'ont besoin que de quelques semaines.
+</details>
+
+### D12. Encadrer l'accès des administrateurs aux journaux
+
+<ExerciseBlock title="Rédiger la clause" difficulty={2}>
+  <p>
+    Rédigez la clause de la charte informatique (ou du contrat de travail) qui encadre l'accès des
+    administrateurs aux journaux.
+  </p>
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé de D12 (exemple de clause)</summary>
+
+  > « Les journaux techniques des systèmes de Savoirs en ligne contiennent des données
+  > personnelles des utilisateurs et des salariés. Ils sont consultés uniquement par les
+  > personnes habilitées, pour la sécurité, le diagnostic des incidents et le respect des
+  > obligations légales, à l'exclusion de toute autre finalité, notamment l'évaluation de
+  > l'activité individuelle des salariés. Chaque consultation de journaux contenant des données
+  > personnelles est elle-même journalisée. Toute extraction est limitée aux données
+  > nécessaires, rattachée à un ticket, et supprimée à la clôture de celui-ci. Les manquements
+  > constituent une faute susceptible de sanction disciplinaire. »
+
+  Les salariés sont informés de la journalisation de leurs actions, et le comité social et
+  économique est consulté sur les moyens de contrôle de l'activité
+  ([chapitre 14](/04-supervision-journalisation/14-journalisation/05-cadre-et-protection/)).
+</details>
+
+## E. Plan d'action
+
+### E13. Le plan sur six mois
+
+<ExerciseBlock title="Priorités et responsables" difficulty={3}>
+  <p>Établissez un plan sur six mois, avec priorités et responsables.</p>
+  <Quiz
+    client:visible
+    question="Que mettre dans le premier mois ?"
+    options={[
+      { text: "La migration des vidéos vers un réseau de diffusion : c'est la principale cause de saturation.", correct: false },
+      { text: "Une sauvegarde hors région, chiffrée et immuable, un premier test de restauration, une sonde externe et des alertes sur les symptômes.", correct: true },
+      { text: 'La mise en conformité RGPD complète : les sanctions sont les plus lourdes.', correct: false },
+    ]}
+    explanation="On traite d'abord le risque irréversible (la perte de la base) et l'aveuglement (aucune supervision) : ce sont les actions les moins coûteuses et celles qui conditionnent toutes les autres. La diffusion des vidéos et la conformité viennent ensuite, dans les mois 2 et 4."
+  />
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé de E13</summary>
+
+  Charge estimée en jours de travail ; les montants dépendent des devis.
+
+  | Mois | Actions | Responsable | Chapitres |
+  |------|---------|-------------|-----------|
+  | 1 | Sauvegarde hors région chiffrée et immuable, archivage des journaux de transactions, premier test de restauration ; sonde externe et alertes sur les symptômes ; page d'état | Vous, avec un développeur | 9 à 11, 13, 16, 19 |
+  | 2 | Vidéos vers le stockage objet et le réseau de diffusion ; second serveur d'application ; procédure d'incident et matrice de priorités | Développeurs ; vous | 17, 18, 21 |
+  | 3 | Réplique de la base dans une seconde zone, fiche de bascule exercée ; gestion des changements et des correctifs | Vous | 7 et 8 (livre), 12, 22 |
+  | 4 | RGPD : registre, contrats, transferts, âge et consentement, analyse d'impact, durées ; journaux centralisés et purgés | Vous avec la direction et un conseil | 14, 15, 25 (livre) |
+  | 5 | Accessibilité du lecteur vidéo, du parcours d'abonnement et des exercices (sous-titres, clavier) | Designer, développeurs | 26 (livre) |
+  | 6 | Objectifs de service et budget d'erreur ; exercice de reprise complet ; bilan | Toute l'équipe | 12, 24 |
+
+  **Sur le mois 5**, la directive (UE) 2019/882 s'applique aux services de commerce
+  électronique fournis aux consommateurs, mais exonère les **microentreprises** qui fournissent
+  des services : moins de dix personnes **et** un chiffre d'affaires annuel ou un total de bilan
+  annuel n'excédant pas 2 M€ (article 3, point 23). Avec cinq personnes et 2,5 M€ de chiffre
+  d'affaires, Savoirs en ligne n'est une microentreprise que si son total de bilan reste sous
+  2 M€ : la question doit être instruite, pas supposée. La directive exclut par ailleurs les
+  médias temporels préenregistrés publiés avant le 28 juin 2025 (article 2, paragraphe 4) : les
+  sous-titres du fonds existant ne seraient pas exigés par ce texte, ceux des nouveaux cours le
+  seraient, si le service entre dans le champ. Quelle que soit la réponse, les élèves en
+  situation de handicap sont des clients : l'accessibilité se justifie aussi sans obligation.
+</details>
+
+### E14. Les indicateurs de réussite
+
+Définissez les indicateurs qui diront, dans six mois, si le plan a réussi : pour chacun, la
+valeur initiale (mesurée ou non) et l'objectif.
+
+<details>
+  <summary>Corrigé de E14</summary>
+
+  | Indicateur | Initial | Objectif à 6 mois |
+  |------------|---------|-------------------|
+  | Disponibilité de l'API (mesurée en requêtes, sur 28 jours) | 96,2 % (mesurée en temps, sur un an) | 99,5 % |
+  | Temps moyen de rétablissement, depuis le début de l'impact | 4 h 30 | Moins de 45 min |
+  | Part des pannes détectées par la supervision avant un utilisateur | Inconnue | Plus de 90 % |
+  | Restauration prouvée | Jamais | Hebdomadaire (automatique), trimestrielle (complète) |
+  | RPO réel de la base | Plus d'une semaine, non prouvé | 5 minutes, vérifié par un test |
+  | Part des démarrages de vidéo en moins de 2 s | Inconnue (aucune mesure) | 99 % (le SLO de C8) |
+  | Conformité RGPD | Non évaluée | Livrables : registre, contrats, analyse des transferts, analyse d'impact, durées appliquées (pas de pourcentage, qui ne mesurerait rien) |
+
+  Deux pièges : annoncer une valeur initiale que l'on n'a jamais mesurée (sans supervision, le
+  temps de démarrage des vidéos est **inconnu**), et comparer deux mesures de nature différente
+  (96,2 % en temps sur un an, 99,5 % en requêtes sur 28 jours) sans le dire.
+</details>
+
+### E15. Le retour sur investissement
+
+<ExerciseBlock title="Justifier le plan devant la direction" difficulty={2}>
+  <p>
+    Estimez le retour sur investissement du plan, en précisant les limites du calcul. Hypothèse
+    sur le coût du plan (temps de l'équipe, prestations, surcoût d'hébergement la première
+    année) : 60 000 €.
+  </p>
+  <ReponseNumerique
+    client:visible
+    question="Heures d'indisponibilité évitées par an si l'on passe de 96,2 % à 99,5 % (arrondi à l'heure) ?"
+    attendu={289}
+    tolerance={1}
+    unite="h"
+    indice="332,9 h aujourd'hui, 43,8 h avec l'objectif."
+    solution="332,9 − 43,8 ≈ 289 heures évitées par an."
+  />
+</ExerciseBlock>
+
+<CalculateurJustification client:visible />
+
+<details>
+  <summary>Corrigé de E15</summary>
+
+  ```text
+  Indisponibilité actuelle : 333 h/an ; objectif 99,5 % : 43,8 h/an ; gain : 289 h/an
+  Gain annuel : 289 h × 1 085 €/h ≈ 314 000 €
+  Coût du plan (hypothèse) : 60 000 €
+  Retour sur investissement la première année : (314 000 − 60 000) ÷ 60 000 ≈ 423 %
+  Délai de retour : 60 000 ÷ (314 000 ÷ 12) ≈ 2,3 mois
+  ```
+
+  Ces chiffres sont cohérents entre eux, mais ils reposent entièrement sur des
+  **hypothèses** : le coût horaire de A3, qui surestime la perte directe dans un modèle par
+  abonnement ; l'atteinte de l'objectif de 99,5 % ; un coût du plan estimé. Présentez-les comme
+  un ordre de grandeur, avec une fourchette : en divisant le coût horaire par trois (bouton
+  « 3 » du calculateur), le gain reste supérieur à 100 000 € par an et le plan est remboursé en
+  moins de sept mois.
+
+  L'argument le plus solide n'est d'ailleurs pas financier : avec 74 incidents par an et une
+  sauvegarde jamais testée, l'entreprise peut perdre en une nuit les données de progression de
+  50 000 élèves.
+</details>
+
+<CommonError title="Présenter un retour sur investissement comme une certitude">
+  Un « 423 % » affiché seul invite la direction à demander d'où il sort, et le premier contrôleur
+  de gestion venu fera remarquer que les abonnés ont déjà payé. Montrez la fourchette et
+  l'hypothèse la plus fragile ; gardez l'argument du risque irréversible pour conclure.
+</CommonError>
+
+<KeyConcept title="Ce que l'exercice intégral doit montrer">
+  Un diagnostic chiffré et honnête sur ses mesures, des priorités justifiées par le risque, une
+  architecture à la portée de l'équipe, des obligations identifiées avec leur source, et un plan
+  dont on sait dire, dans six mois, s'il a réussi.
+</KeyConcept>
+
+Pour finir : la [synthèse du cours et les ressources](/08-cas-pratiques/32-exercices-de-synthese/07-synthese-et-ressources/).

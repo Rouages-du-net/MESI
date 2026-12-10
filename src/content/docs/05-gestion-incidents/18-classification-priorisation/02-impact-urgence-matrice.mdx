@@ -1,0 +1,130 @@
+---
+title: Impact, urgence et matrice de priorisation
+description: Évaluer séparément l'ampleur des dégâts et la vitesse à laquelle la situation s'aggrave, les définir par des faits vérifiables en quelques minutes, et les croiser dans une matrice 3 × 3.
+sidebar:
+  order: 2
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import MatricePriorisation from '@/components/interactive/MatricePriorisation';
+
+## Deux dimensions à évaluer séparément
+
+La priorité combine deux dimensions.
+
+- **L'impact** mesure l'**ampleur des dégâts** : combien d'utilisateurs, quel service, quelles
+  conséquences (financières, réglementaires, sur la sécurité ou les données).
+- **L'urgence** mesure la **vitesse à laquelle la situation devient grave** : l'impact
+  s'étend-il ? Existe-t-il un contournement ? Une échéance approche-t-elle (paie, clôture
+  comptable, départ d'un camion de livraison) ?
+
+Deux exemples montrent pourquoi on les sépare.
+
+- Le serveur d'archivage des factures de l'an dernier est en panne. Tout le service comptable
+  est privé des archives (**impact moyen**), mais personne n'en a besoin avant le contrôle
+  fiscal du mois prochain (**urgence faible**).
+- Le poste du seul commercial qui présente une démonstration à un gros client dans une heure ne
+  démarre plus. Une seule personne est touchée (**impact faible**), mais l'échéance est
+  immédiate (**urgence élevée**).
+
+Ni l'un ni l'autre n'est un P1, et aucun ne doit attendre indéfiniment. Avec une seule échelle
+de « gravité ressentie », le premier passerait avant le second, et la démonstration serait
+perdue.
+
+## La matrice impact × urgence
+
+La matrice la plus courante croise trois niveaux d'impact et trois niveaux d'urgence, et donne
+quatre priorités :
+
+| Impact \ Urgence | Urgence faible | Urgence moyenne | Urgence élevée |
+|---|---|---|---|
+| **Impact élevé** | P3 | P2 | **P1** |
+| **Impact moyen** | P4 | P3 | P2 |
+| **Impact faible** | P4 | P4 | P3 |
+
+Cette matrice est **symétrique** : un impact élevé peu urgent pèse autant qu'un impact faible
+très urgent (P3 tous les deux). C'est un choix ; certaines organisations la déforment pour
+donner plus de poids à l'impact. L'important est qu'elle soit **écrite, connue et appliquée de
+la même façon par tous**.
+
+<KeyConcept title="Pourquoi trois niveaux plutôt que deux ?">
+  Avec deux niveaux par axe, la grille n'a que quatre cases. Elle force à trancher d'emblée
+  entre « impact élevé, urgence faible » et « impact faible, urgence élevée », ou à leur donner
+  la même priorité, et chaque axe ne distingue que « grave » et « pas grave ». Or la majorité
+  des incidents réels sont intermédiaires : un service touché pour une partie de ses
+  utilisateurs, un contournement possible mais pénible. Le niveau « moyen » leur donne une
+  place naturelle.
+</KeyConcept>
+
+## Des critères observables
+
+Une matrice ne sert à rien si chacun interprète « impact élevé » à sa façon. Les niveaux doivent
+être définis par des **faits vérifiables en quelques minutes**, pas par des appréciations.
+
+**Impact** (un seul critère suffit) :
+
+| Niveau | Critères |
+|---|---|
+| **Élevé** | Service critique inutilisable pour la majorité de ses utilisateurs ; données perdues, corrompues ou exposées ; compromission de sécurité avérée ; conséquence réglementaire ou contractuelle directe |
+| **Moyen** | Service critique dégradé ou touché pour une partie de ses utilisateurs (par exemple 10 % ou plus) ; service non critique inutilisable pour la majorité ; un site ou un service entier touché |
+| **Faible** | Un utilisateur ou un petit groupe ; gêne sans blocage ; défaut esthétique |
+
+**Urgence** (un seul critère suffit) :
+
+| Niveau | Critères |
+|---|---|
+| **Élevée** | Des utilisateurs sont bloqués maintenant, sans contournement ; l'impact s'étend ; échéance métier dans les 4 heures |
+| **Moyenne** | Contournement possible mais coûteux (lent, manuel, partiel) ; service dégradé mais utilisable ; échéance dans les 2 jours |
+| **Faible** | Contournement acceptable, ou rien de bloquant avant plus de 2 jours |
+
+<CommonError title="Sans liste des services critiques, tout est critique">
+  Les critères reposent sur une **liste des services critiques** établie à l'avance et validée
+  par le métier. C'est la même liste que celle des plans de continuité
+  ([chapitre 12](/03-sauvegarde-continuite/12-plans-de-continuite-et-de-reprise/01-vocabulaire-et-demarche/)).
+  Sans elle, chaque responsable estime, de bonne foi, que son service est critique, et la
+  discussion recommence à chaque incident.
+</CommonError>
+
+La matrice ci-dessous applique ces critères. Partez d'un cas du chapitre, puis changez **un seul
+fait à la fois** : la part d'utilisateurs touchés, l'existence d'un contournement, une échéance.
+Observez quel critère fait basculer le niveau.
+
+<MatricePriorisation client:visible />
+
+Le cas « Paie lente, virements dans 3 h » montre l'intérêt de l'urgence : le même incident, sans
+échéance, n'aurait qu'une urgence moyenne (contournement coûteux) et serait un P3. La fuite de
+données RH montre le **plancher** : par la grille, P3 (impact élevé, mais l'accès fautif est
+coupé) ; une règle locale relève toute atteinte aux données à P2 au moins, ne serait-ce que pour
+instruire à temps les obligations de notification
+([chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/01-vocabulaire/)).
+
+## Les définitions à afficher
+
+En combinant les critères et la matrice, on obtient des définitions que l'on peut afficher dans
+le centre de support :
+
+| Priorité | Typiquement | Exemples |
+|---|---|---|
+| **P1** | Service critique arrêté pour tous, sans contournement ; fuite de données en cours | Site marchand inaccessible ; paiements refusés ; rançongiciel qui chiffre des serveurs |
+| **P2** | Service critique dégradé ou partiellement arrêté, avec des personnes bloquées ou une échéance proche ; service important arrêté ; panne de niveau P1 avec un contournement coûteux | Paie très lente trois heures avant l'envoi des virements ; messagerie inaccessible sur un site |
+| **P3** | Gêne réelle mais limitée ou contournable | Export PDF en erreur avec export tableur possible ; un utilisateur bloqué avant une échéance |
+| **P4** | Gêne mineure, sans échéance | Imprimante d'un étage en panne, une autre disponible ; faute d'orthographe dans un menu |
+
+<ExerciseBlock title="Un critère à la fois" difficulty={1}>
+  <Quiz
+    client:visible
+    contexte={`Messagerie (service critique) : lente pour 40 % des utilisateurs,
+les courriels finissent par partir. Pas d'échéance particulière.`}
+    question="Quelle priorité donnent les critères et la matrice ?"
+    options={[
+      { text: "P1 : la messagerie est un service critique.", correct: false },
+      { text: "P2 : impact moyen, urgence élevée.", correct: false },
+      { text: "P3 : impact moyen (service critique touché pour 40 %), urgence moyenne (dégradé mais utilisable).", correct: true },
+      { text: "P4 : personne n'est bloqué.", correct: false },
+    ]}
+    explanation="Critique ne veut pas dire P1 : il faudrait que le service soit inutilisable pour la majorité. Personne n'est bloqué et l'impact ne s'étend pas : urgence moyenne, d'où P3. Si la lenteur gagne des utilisateurs à vue d'œil, l'urgence devient élevée et l'incident passe P2 (page suivante : reclasser)."
+  />
+</ExerciseBlock>

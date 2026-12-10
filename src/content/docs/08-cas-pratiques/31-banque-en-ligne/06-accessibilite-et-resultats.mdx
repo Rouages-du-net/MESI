@@ -1,0 +1,154 @@
+---
+title: Accessibilité et résultats mesurés
+description: L'accessibilité des services bancaires depuis juin 2025, une authentification forte qui n'exclut personne, puis les mesures de 2026 et un incident majeur suivi heure par heure.
+sidebar:
+  order: 6
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+## L'accessibilité des services bancaires
+
+La directive (UE) 2019/882 relative aux exigences en matière d'accessibilité des produits et
+services cite explicitement les **services bancaires aux consommateurs** (article 2,
+paragraphe 2, point d) ; elle s'applique aux services fournis aux consommateurs après le
+**28 juin 2025**. Pour Banque Exemple, cela couvre le site, l'application mobile, les moyens
+d'identification et d'authentification et les informations remises aux clients. Pour ces
+services, l'annexe I (section IV, point e) demande en plus :
+
+- des méthodes d'identification, des signatures électroniques et des services de sécurité et
+  de paiement **perceptibles, utilisables, compréhensibles et robustes** ;
+- des informations **compréhensibles**, sans dépasser le niveau **B2** du cadre européen
+  commun de référence pour les langues.
+
+Les règles françaises de transposition, les autorités chargées du contrôle et les
+obligations propres aux grandes entreprises (déclaration d'accessibilité selon le
+référentiel RGAA, seuil de chiffre d'affaires) sont présentées au chapitre 26 du livre. Ces
+points de droit français n'ont pas été revérifiés pour ce cas : consultez les textes en
+vigueur.
+
+Les actions menées :
+
+- **audit** du site et de l'application mobile au regard de la norme EN 301 549 (critères
+  WCAG de niveaux A et AA pour le web, exigences propres aux applications mobiles) ;
+- **authentification forte** : la reconnaissance faciale et le clavier dont les touches
+  changent de place excluaient des clients aveugles ou ayant des troubles moteurs. Une
+  alternative est désormais proposée : validation dans l'application avec un code saisi sur
+  un clavier standard, compatible avec les lecteurs d'écran. L'authentification forte exigée
+  par la directive (UE) 2015/2366 sur les services de paiement (deux éléments indépendants
+  parmi connaissance, possession et inhérence) reste respectée : accessibilité et sécurité se
+  conçoivent ensemble ;
+- **délais de session** : une expiration sans avertissement, au milieu d'un virement,
+  pénalise les personnes qui saisissent lentement ; un avertissement avec possibilité de
+  prolonger a été ajouté (critère WCAG 2.2.1, « Réglage du délai ») ;
+- **exploitation** : les tests d'accessibilité automatisés entrent dans la chaîne de
+  livraison de l'application, et les **messages d'incident** (bandeau dans l'application, page
+  d'état, SMS) suivent des modèles accessibles et compréhensibles
+  ([chapitre 19](/05-gestion-incidents/19-communication/03-ecrire-les-messages/)).
+
+<Quiz
+  client:visible
+  question="Lequel de ces messages, affiché dans l'application pendant l'incident carte, respecte le mieux l'exigence de compréhensibilité ?"
+  options={[
+    { text: "« Incident technique en cours sur la plateforme monétique. »", correct: false },
+    { text: "« Les paiements par carte sont refusés depuis 19 h 42. Nos équipes rétablissent le service. Vos comptes ne sont pas débités pour les paiements refusés. »", correct: true },
+    { text: "« Dysfonctionnement du lien TLS avec le processeur d'autorisations ; un correctif est en cours de déploiement. »", correct: false },
+  ]}
+  explanation="Le bon message dit ce que le client constate, depuis quand, et ce qui compte pour lui (il n'est pas débité), avec des mots courants. Les deux autres parlent de l'organisation interne de la banque."
+/>
+
+## Les résultats mesurés
+
+| Indicateur | Avant (2024) | Après (2026) |
+|---|---|---|
+| Bascule automatique sur perte d'un site de la région A | Inexistante | Exercice de mars 2026 : arrêt brutal du site A1, nouveau primaire en A2 en **41 secondes**, aucune opération confirmée perdue (RPO nul vérifié par rapprochement) |
+| Bascule régionale | Jamais exercée | Exercice du dimanche 11 octobre 2026, de 6 h à 9 h : service rétabli en région B en **52 minutes** (objectif : 1 heure) ; retard de la réplique au moment de la coupure : **3,4 secondes** ; 2 virements instantanés rejoués après rapprochement avec la chambre de compensation |
+| Virements débités deux fois | 17 en 2024 | 0 depuis la mise en production de la fonction idempotente (avril 2025) |
+| Échecs par interblocage sous charge | Environ 1 exécution sur 5 au test de charge | 0 |
+| Restauration complète sur la plateforme isolée | Jamais | Chaque trimestre ; dernière durée mesurée : 5 h 40, pour un objectif de 24 h |
+| Registre d'informations sur les prestataires | Inexistant | Transmis à l'ACPR ; 64 contrats, dont 9 soutenant des fonctions critiques |
+
+L'exercice régional a été placé deux semaines avant le passage à l'heure d'hiver (dimanche
+25 octobre 2026) : un exercice chronométré la nuit du changement d'heure fausse les mesures et
+les horodatages de la main courante.
+
+## L'incident majeur de 2026
+
+Le **jeudi 18 juin 2026 à 19 h 42**, les autorisations de paiement par carte échouent pour tous
+les clients. La cause : un certificat expiré sur le lien avec le processeur de paiements,
+renouvelé à la main par un prestataire qui avait oublié l'échéance (le même défaut que le
+constat n° 4 de la [PME du chapitre 29](/08-cas-pratiques/29-pme-commerce-en-ligne/01-contexte-et-diagnostic/),
+à une autre échelle). Le service est rétabli à 20 h 29, soit **47 minutes** d'interruption.
+
+À 20 h 55, la classification est faite : un service critique est touché, et deux seuils sont
+franchis. Les 320 000 clients ne pouvaient plus payer par carte (plus de 100 000 clients), et
+l'incident a été relayé par la presse en ligne et les réseaux sociaux, tandis que le centre de
+relation clients recevait des centaines d'appels (atteinte à la réputation). La durée, elle,
+reste sous le seuil de 2 heures.
+
+| Date et heure | Étape | Délai |
+|---|---|---|
+| Jeu. 18/06 19:42 | Début de l'impact, détection par l'alerte sur le taux de refus | Prise de connaissance |
+| Jeu. 18/06 20:55 | Classification comme incident majeur | 1 h 13 après la prise de connaissance |
+| Jeu. 18/06 22:40 | **Notification initiale** à l'ACPR | 1 h 45 après la classification (limite : 4 h, soit vendredi 00:55) |
+| Sam. 20/06 17:00 | **Rapport intermédiaire** | 42 h 20 après la notification initiale (limite : dimanche 21/06 22:40, sans report possible pour une banque) |
+| Mer. 15/07 10:00 | **Rapport final** | 24 jours et 17 heures après le rapport intermédiaire (limite : lundi 20/07 17:00) |
+
+Rejouez cette chronologie avec l'exemple « Incident carte » du
+[classificateur](/08-cas-pratiques/31-banque-en-ligne/05-dora-article-par-article/#les-délais-de-déclaration).
+Les délais ont été tenus. Les clients ont aussi été informés, sans retard, par le bandeau de
+l'application et la page d'état, comme le demande l'article 19, paragraphe 3, de DORA quand
+leurs intérêts financiers sont touchés.
+
+Le retour d'expérience ([chapitre 20](/05-gestion-incidents/20-retours-experience/01-culture-sans-reproche/))
+a cependant relevé que la classification avait pris plus d'une heure, parce que la personne
+habilitée à la décider n'était pas joignable : un suppléant est désormais désigné chaque
+semaine.
+
+**Côté budget d'erreur**, les 47 minutes représentent **233 %** du budget de 28 jours de
+l'objectif de 99,95 % (20,2 minutes). La politique du
+[chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/04-budget-d-erreur/)
+gèle alors tous les déploiements tant que le budget n'est pas reconstitué ; en fenêtre
+glissante, l'incident en sort le 16 juillet. Les deux premières semaines du gel ont été
+consacrées à l'inventaire et à la supervision de **tous** les certificats, y compris ceux que
+gèrent les prestataires : l'alerte d'expiration du
+[chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/03-regles-d-alerte/)
+couvre désormais les points de terminaison des partenaires.
+
+<ExerciseBlock title="À vous" difficulty={1}>
+  <ReponseNumerique
+    client:visible
+    question="Quelle part (en %, sans décimale) du budget de 28 jours à 99,95 % les 47 minutes de l'incident carte consomment-elles ?"
+    attendu={233}
+    tolerance={1}
+    unite="%"
+    solution="Budget : 0,0005 × 28 × 1 440 = 20,16 min. 47 ÷ 20,16 = 2,33, soit 233 % : le budget est dépassé de plus du double."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Et quelle part (en %, sans décimale) d'un budget annuel à 99,99 % ?"
+    attendu={89}
+    tolerance={1}
+    unite="%"
+    solution="Budget annuel à 99,99 % : 0,0001 × 365 × 1 440 = 52,56 min. 47 ÷ 52,56 = 0,894, soit 89 % en un seul incident."
+  />
+</ExerciseBlock>
+
+<CommonError title="Superviser ses certificats, pas ceux des autres">
+  L'alerte d'expiration surveillait les certificats de la banque. Celui qui a expiré était
+  géré par un prestataire, sur un lien critique. La supervision doit suivre les
+  **dépendances** des fonctions critiques, quel qu'en soit le gestionnaire : c'est aussi ce que
+  demande DORA quand il fait recenser les dépendances (article 8) et gérer le risque lié aux
+  prestataires (article 28).
+</CommonError>
+
+<KeyConcept title="Des preuves, pas des promesses">
+  En deux ans, le dossier d'architecture est passé d'affirmations invérifiables (« RPO nul,
+  RTO nul ») à des mesures datées : 41 secondes, 52 minutes, 3,4 secondes de retard, 5 h 40 de
+  restauration, zéro double débit. C'est ce que l'ACPR peut contrôler, et ce sur quoi la
+  direction peut décider.
+</KeyConcept>

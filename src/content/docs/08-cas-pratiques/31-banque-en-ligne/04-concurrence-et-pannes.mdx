@@ -1,0 +1,181 @@
+---
+title: Concurrence, rejeux et pannes
+description: Double envoi, rejeu concurrent, panne au milieu et virements croisés, pas à pas puis sous charge avec pgbench.
+sidebar:
+  order: 4
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import SimulateurVirement from '@/components/interactive/SimulateurVirement';
+
+Une fonction correcte quand elle s'exécute seule peut être fausse dès que deux exécutions se
+croisent, ou qu'une connexion se coupe au mauvais moment. Le simulateur ci-dessous exécute
+deux sessions pas à pas, avec les règles de PostgreSQL au niveau d'isolation par défaut ;
+chaque comportement a ensuite été reproduit sur une vraie instance PostgreSQL 16.
+
+<SimulateurVirement client:visible />
+
+<ExerciseBlock title="Quatre scénarios à jouer" difficulty={2}>
+  <ol>
+    <li><strong>Double envoi</strong> : comparez les deux versions. Combien le compte 1 est-il débité dans chaque cas ?</li>
+    <li><strong>Rejeu concurrent</strong> : jouez les trois versions. À quelle étape la seconde session « rate »-t-elle le premier virement dans les deux premières ? Pourquoi la contrainte <code>UNIQUE</code> sauve-t-elle l'argent du client, mais pas sa tranquillité ?</li>
+    <li><strong>Panne au milieu</strong> : sans transaction, où sont passés les 30 € ? Avec la fonction, pourquoi le virement validé porte-t-il le numéro 2 ?</li>
+    <li><strong>Virements croisés</strong> : quelle session est annulée dans la version naïve, et pourquoi l'autre ne l'est-elle pas ?</li>
+  </ol>
+</ExerciseBlock>
+
+<details>
+  <summary>Éléments de réponse</summary>
+
+1. Sans clé, 60 € : deux virements distincts. Avec la fonction, 30 € : le second envoi
+   retrouve la clé et renvoie le virement n° 1.
+2. Dans les deux premières versions, la seconde session cherche la clé **avant** d'attendre
+   le verrou : le premier virement n'est pas encore validé, elle ne le voit pas. Sans
+   `UNIQUE`, elle débite une seconde fois. Avec `UNIQUE`, son insertion échoue
+   (`duplicate key`) : pas de double débit, mais le client reçoit une erreur pour un virement
+   qui a pourtant eu lieu, et risque de le refaire à la main.
+3. Sans transaction, le débit était validé aussitôt ; la coupure a empêché le crédit : 30 €
+   ont disparu de la somme des soldes, et le renvoi débite encore 30 €. Avec la fonction, la
+   coupure annule tout ; le numéro 1 a été consommé par l'insertion annulée (une séquence ne
+   revient jamais en arrière), d'où le numéro 2. Un trou dans la numérotation n'est pas une
+   anomalie.
+4. La première session entrée en attente est annulée : c'est elle dont le délai
+   `deadlock_timeout` expire d'abord, elle découvre le cycle et abandonne. L'autre obtient
+   alors le verrou et termine.
+</details>
+
+## Le rejeu concurrent, sur PostgreSQL
+
+Une première session appelle la fonction dans une transaction qu'elle garde ouverte deux
+secondes ; une demi-seconde plus tard, une seconde session envoie la même requête avec la
+même clé (sorties abrégées) :
+
+```console
+session 1 : BEGIN ; effectuer_virement('2222…', 1, 2, 10) → 4 ; pg_sleep(2) ; COMMIT
+session 2 : effectuer_virement('2222…', 1, 2, 10) → 4   (après avoir attendu la session 1)
+SELECT count(*) FROM virements WHERE cle_idempotence = '2222…';  →  1
+solde du compte 1 : 315.00 → 305.00  (débité une seule fois)
+```
+
+Avec une variante qui cherche la clé **avant** de verrouiller, la même expérience donne :
+
+```console
+session 1 : … → 5 ; COMMIT
+session 2 : ERROR:  duplicate key value violates unique constraint "virements_cle_idempotence_key"
+            DETAIL:  Key (cle_idempotence)=(3333…) already exists.
+```
+
+et, si l'on supprime en plus la contrainte `UNIQUE`, deux virements (n° 1 et n° 2) et deux
+débits pour la même clé.
+
+## La panne au milieu, sur PostgreSQL
+
+On coupe la session (`pg_terminate_backend`) pendant une pause placée entre le débit et le
+crédit, deux comptes partant de 100 € :
+
+```console
+--- sans transaction (deux UPDATE validés un à un)
+ 1 |  70.00
+ 2 | 100.00
+ somme : 170.00        ← 30 € ont disparu
+--- dans une transaction (BEGIN … COMMIT)
+ 1 | 100.00
+ 2 | 100.00
+ somme : 200.00        ← la base a tout annulé
+```
+
+## Sous charge : interblocages
+
+Pour mesurer l'effet de l'ordre de verrouillage, on compare la fonction à une version naïve
+qui met à jour le compte débité, puis le compte crédité :
+
+```sql
+CREATE FUNCTION virement_naif(p_debit bigint, p_credit bigint, p_montant numeric)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+    UPDATE comptes SET solde = solde - p_montant WHERE id = p_debit;
+    UPDATE comptes SET solde = solde + p_montant WHERE id = p_credit;
+END $$;
+```
+
+L'outil `pgbench` lance 8 clients qui exécutent chacun 100 fois le scénario suivant : un
+virement d'un compte tiré au hasard parmi 10 vers son voisin, puis le virement inverse.
+Chaque compte part de 1 000 000 € pour qu'aucun virement ne soit refusé faute de provision :
+on mesure la concurrence, pas les contrôles. Pour accélérer les essais, `deadlock_timeout`
+a été abaissé à 50 ms (il vaut 1 s par défaut).
+
+```text
+\set a random(1, 10)
+\set b (:a % 10) + 1
+\set m random(1, 100)
+SELECT effectuer_virement(gen_random_uuid(), :a, :b, :m);
+SELECT effectuer_virement(gen_random_uuid(), :b, :a, :m);
+```
+
+Le scénario `bench_naif.pgb` est identique, avec `virement_naif(:a, :b, :m)`. Pour `pgbench`,
+une « transaction » est une exécution complète du scénario, soit deux virements :
+
+```console
+$ pgbench -n -c 8 -j 4 -t 100 --max-tries=1 -f bench_naif.pgb banque
+number of transactions actually processed: 629/800
+number of failed transactions: 171 (21.375%)
+
+$ pgbench -n -c 8 -j 4 -t 100 --max-tries=1 -f bench_ordonne.pgb banque
+number of transactions actually processed: 800/800
+number of failed transactions: 0 (0.000%)
+```
+
+Avec la version naïve, environ une exécution sur cinq échoue (trois essais : 21,4 %, 18,5 %
+et 19,5 %). Le journal du serveur donne la cause :
+
+```text
+ERROR:  deadlock detected
+DETAIL:  Process 7458 waits for ShareLock on transaction 795; blocked by process 7453.
+         Process 7453 waits for ShareLock on transaction 801; blocked by process 7459.
+```
+
+Avec le verrouillage ordonné, aucun échec. Après les 800 exécutions, soit 1 600 virements, la
+somme des soldes est inchangée (10 000 000,00 €), le journal d'audit compte 1 600 lignes, et
+le solde de chaque compte est exactement égal à son solde initial plus les virements reçus
+moins les virements émis (écart total : 0,00 €).
+
+<ExerciseBlock title="À vous" difficulty={1}>
+  <ReponseNumerique
+    client:visible
+    question="Au premier essai naïf, 171 exécutions sur 800 ont échoué. Quel taux d'échec, en % (une décimale) ?"
+    attendu={21.4}
+    tolerance={0.06}
+    unite="%"
+    solution="171 ÷ 800 = 0,21375, soit 21,4 % : plus d'une exécution sur cinq."
+  />
+</ExerciseBlock>
+
+<KeyConcept title="Deux faces du même défaut">
+  PostgreSQL détecte les interblocages et annule une victime : la base reste cohérente, mais
+  le virement échoue et doit être rejoué. Un taux d'échec de 20 % sous charge, c'est autant
+  d'erreurs pour les clients et de nouvelles tentatives qui aggravent la charge. Et une
+  nouvelle tentative sans idempotence, c'est un double débit : les deux symptômes du constat
+  n° 4 avaient la même origine.
+</KeyConcept>
+
+<Quiz
+  client:visible
+  question="Le test pgbench montre 0 échec avec la fonction ordonnée. Cela prouve-t-il que la fonction est correcte ?"
+  options={[
+    { text: "Oui : 1 600 virements sans erreur ni écart, c'est une preuve.", correct: false },
+    { text: "Non : il montre l'absence d'interblocage et la conservation des montants dans ce scénario seulement.", correct: true },
+  ]}
+  explanation="Le scénario ne teste ni les découverts, ni les pannes au milieu d'une transaction, ni les autres niveaux d'isolation, ni les autres chemins du code qui modifieraient les soldes. Un test réussi montre qu'on n'a pas trouvé de défaut, pas qu'il n'y en a pas. D'où la défense en profondeur : contraintes dans la base, droits limités, rapprochement quotidien (la somme des soldes doit égaler la somme des mouvements), revue de code."
+/>
+
+<CommonError title="Rejouer automatiquement toute erreur">
+  Une bibliothèque cliente qui renvoie automatiquement toute requête en échec transforme un
+  délai dépassé en double débit, si l'opération n'est pas idempotente. Les nouvelles
+  tentatives ne sont sûres que pour des opérations idempotentes, avec un recul exponentiel et
+  un nombre limité d'essais (chapitre 23 :
+  [amplification des tentatives](/06-disponibilite-resilience/23-tests-de-resilience/02-injecter-et-se-proteger/)).
+</CommonError>

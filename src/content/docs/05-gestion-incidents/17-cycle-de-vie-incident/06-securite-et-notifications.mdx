@@ -1,0 +1,122 @@
+---
+title: Incidents de sécurité et notifications
+description: Ce qui change pour un incident de sécurité, les délais du RGPD, de NIS 2, de DORA et de l'assurance, leurs points de départ, et une frise pour les calculer.
+sidebar:
+  order: 6
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import FriseNotifications from '@/components/interactive/FriseNotifications';
+
+## Trois différences
+
+Un incident de sécurité (compte compromis, rançongiciel, fuite de données, intrusion) suit le
+même cycle que les autres, avec trois différences.
+
+1. **Les traces sont des preuves.** On isole avant d'effacer : on coupe l'accès réseau d'une
+   machine compromise plutôt que de l'éteindre ou de la réinstaller, on copie les journaux, on
+   note chaque action avec son horodatage. Réinstaller trop vite détruit ce qui permet de
+   comprendre l'étendue de l'attaque et, le cas échéant, d'appuyer la plainte.
+2. **La communication est plus restreinte.** Si la messagerie est compromise, l'attaquant
+   peut lire le canal de l'incident : on passe par un canal de secours. On limite le nombre de
+   personnes informées tant que l'étendue n'est pas connue.
+3. **Des délais légaux de notification peuvent s'appliquer.** Ils courent, week-end compris,
+   à partir du moment où l'organisation **a connaissance** de l'incident, sauf les rapports de
+   suite, qui partent de la notification précédente.
+
+## Qui notifier, et quand
+
+| Texte | Qui est concerné | Quoi, à qui | Délais |
+|---|---|---|---|
+| **RGPD**, art. 33 et 34 | Tout organisme qui traite des données personnelles | Violation de données personnelles, à la **CNIL**, sauf si elle est peu susceptible d'engendrer un risque pour les personnes ; aux personnes concernées si le risque est élevé | CNIL : dans les meilleurs délais et, si possible, **72 heures au plus tard** après en avoir pris connaissance ; au-delà, la notification explique le retard. Elle peut être complétée en plusieurs fois. Personnes concernées : dans les meilleurs délais |
+| **NIS 2** (directive (UE) 2022/2555), art. 23 | Entités essentielles et importantes des secteurs listés | Incident important, au CSIRT ou à l'autorité nationale (l'**ANSSI** en France) | Alerte précoce sous **24 heures** et notification d'incident sous **72 heures** après en avoir eu connaissance ; rapport final **un mois** au plus tard après la notification d'incident |
+| **DORA** (règlement (UE) 2022/2554), applicable depuis le 17 janvier 2025 | Entités financières (banques, assurances, entreprises d'investissement…) | Incident majeur lié aux TIC, à l'autorité compétente (ACPR ou AMF en France) | Selon le règlement délégué (UE) 2025/301 : notification initiale dans les **4 heures** suivant la classification comme majeur, au plus tard **24 heures** après la prise de connaissance ; rapport intermédiaire sous **72 heures** après la notification initiale ; rapport final **un mois** au plus tard après le dernier rapport intermédiaire |
+| **Code des assurances**, art. L. 12-10-1 | Victime d'une cyberattaque assurée contre ce risque | Plainte à la police ou à la gendarmerie | Au plus tard **72 heures** après la connaissance de l'atteinte, pour être indemnisé ; le contrat fixe en plus ses propres délais de déclaration |
+
+Quelques précisions :
+
+- Le **sous-traitant** (hébergeur, éditeur SaaS) qui constate une violation la notifie à son
+  client, le responsable du traitement, dans les meilleurs délais (RGPD, art. 33.2). C'est le
+  client qui notifie la CNIL. Les contrats fixent souvent un délai plus court, par exemple 24
+  ou 48 heures, pour lui laisser le temps de tenir les 72 heures.
+- **Toutes les violations** se documentent dans un registre interne, même celles qui ne sont
+  pas notifiées (RGPD, art. 33.5).
+- **NIS 2** est une directive : elle s'applique en France par sa loi de transposition, qui
+  désigne les entités et précise les modalités. Vérifiez le texte en vigueur et vos
+  obligations auprès de l'ANSSI. Une même attaque peut déclencher à la fois une notification
+  NIS 2 à l'ANSSI et une notification RGPD à la CNIL.
+- **DORA** : les délais sont fixés par des normes techniques qui peuvent évoluer, avec des
+  aménagements pour certaines entités le week-end ; la fonction conformité les intègre à la
+  procédure.
+- Certains secteurs ont leurs propres obligations (santé, communications électroniques,
+  opérateurs d'importance vitale).
+- Pour une petite structure sans équipe de sécurité, le dispositif public
+  **cybermalveillance.gouv.fr** oriente vers des prestataires et propose des fiches réflexes.
+
+Le [chapitre 12](/03-sauvegarde-continuite/12-plans-de-continuite-et-de-reprise/03-notifications-et-plan-de-reprise/)
+reprend ces notifications du point de vue du plan de reprise : qui décide, qui rédige, où sont
+les formulaires.
+
+## Calculer les échéances
+
+La frise part de l'heure de **prise de connaissance**. Les rapports de suite (rapport final
+NIS 2, rapport intermédiaire et final DORA) partent de la notification précédente : la frise
+suppose qu'elle a été envoyée à sa date limite, ce qui donne l'échéance la plus tardive
+possible. Un envoi plus tôt avance d'autant l'échéance suivante.
+
+<FriseNotifications client:visible />
+
+Avec la valeur par défaut (vendredi 6 mars 2026 à 17:30), l'alerte précoce NIS 2 tombe le
+**samedi 7 mars à 17:30** ; la notification à la CNIL, la notification d'incident NIS 2 et la
+plainte, le **lundi 9 mars à 17:30** ; le rapport final NIS 2, le **jeudi 9 avril à 17:30**.
+Une procédure qui suppose que « quelqu'un s'en occupera lundi matin » a déjà manqué une
+échéance.
+
+<CommonError title="Compter à partir de la fin de l'investigation">
+  « On notifiera quand on saura ce qui s'est passé » : les délais courent depuis la prise de
+  connaissance, pas depuis la compréhension. Les textes prévoient des notifications par
+  étapes : on notifie ce que l'on sait, puis on complète. Attendre fait presque toujours
+  dépasser les délais, ce qui est en soi un manquement.
+</CommonError>
+
+<KeyConcept title="Une question dès la qualification">
+  « Des données personnelles, ou un système relevant d'une réglementation, sont-ils
+  concernés ? » Si la réponse est oui ou « peut-être », le délégué à la protection des données
+  (DPO) et le responsable de la sécurité sont prévenus immédiatement, pas à la clôture.
+</KeyConcept>
+
+<ExerciseBlock title="Le clic du vendredi soir" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    contexte={`Vendredi 17:30 : un comptable signale avoir cliqué sur un lien et saisi son mot
+de passe. Les journaux montrent une connexion depuis l'étranger à sa messagerie à 16:50,
+puis le téléchargement de fichiers de paie (noms, salaires, IBAN).
+L'entreprise (120 salariés) n'est pas soumise à NIS 2 et a une assurance cyber.`}
+    question="Que faites-vous ?"
+    elements={[
+      { text: "Isoler le poste du réseau sans l'éteindre, et copier les journaux", correct: true },
+      { text: "Changer le mot de passe depuis un autre poste et fermer les sessions ouvertes", correct: true },
+      { text: "Prévenir le DPO et le responsable de la sécurité tout de suite", correct: true },
+      { text: "Notifier la CNIL au plus tard lundi à 17:30, quitte à compléter ensuite", correct: true, pourquoi: "Des données de paie ont été téléchargées : violation avec un risque pour les personnes." },
+      { text: "Porter plainte avant lundi 17:30", correct: true, pourquoi: "Condition d'indemnisation par l'assurance cyber (Code des assurances, art. L. 12-10-1)." },
+      { text: "Réinstaller le poste immédiatement pour repartir sur une base saine", correct: false, pourquoi: "On détruirait les traces qui permettent de mesurer l'étendue de l'attaque." },
+      { text: "Attendre lundi pour en parler à la direction", correct: false, pourquoi: "Les 72 heures courent tout le week-end." },
+    ]}
+    explanation="Le point de départ est la prise de connaissance (vendredi 17:30), pas la connexion de l'attaquant (16:50) : c'est à 17:30 que l'entreprise sait. L'information des salariés concernés se discute aussitôt : des IBAN et des salaires exposés présentent probablement un risque élevé."
+  />
+
+  <Quiz
+    client:visible
+    question="Une entité NIS 2 envoie sa notification d'incident dès le dimanche 8 mars à 10:00 (prise de connaissance le vendredi 6 à 17:30). Quand doit-elle remettre son rapport final ?"
+    options={[
+      { text: "Le lundi 6 avril à 17:30, un mois après la prise de connaissance.", correct: false },
+      { text: "Le mercredi 8 avril à 10:00, un mois après la notification d'incident.", correct: true },
+      { text: "Le jeudi 9 avril à 17:30, un mois après l'échéance des 72 heures.", correct: false },
+    ]}
+    explanation="Le rapport final part de la notification d'incident réellement envoyée. Notifier tôt avance l'échéance du rapport final, ce qui n'est pas une raison de tarder : l'investigation n'attend pas."
+  />
+</ExerciseBlock>

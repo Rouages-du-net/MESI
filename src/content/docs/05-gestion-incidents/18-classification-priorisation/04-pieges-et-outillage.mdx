@@ -1,0 +1,251 @@
+---
+title: Les pièges de la priorisation et l'outillage
+description: Tout est P1, la priorité selon le rang, le P4 éternel ; pourquoi un score pondéré sur 100 points classe mal une fuite de données, et un script qui applique la matrice en expliquant chaque décision.
+sidebar:
+  order: 4
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+## Six pièges courants
+
+| Piège | Symptôme | Remède |
+|---|---|---|
+| **Tout est P1** | Une part importante des incidents en P1 ; l'astreinte est réveillée chaque nuit | Critères écrits ; revue mensuelle des P1 ; le demandeur ne fixe pas la priorité |
+| **La priorité selon qui crie le plus fort** | Le directeur obtient un P1 pour son imprimante | La priorité découle des critères ; un utilisateur important peut relever l'urgence (échéance réelle), pas l'impact |
+| **Le P4 éternel** | Des P4 ouverts depuis six mois | Délai maximal même pour les P4 ; revue périodique : traiter, transformer en demande d'évolution, ou clore |
+| **La priorité figée** | Un P3 dont l'impact s'est étendu à tout un site reste P3 | Réévaluer à chaque point de situation ([page 3](/05-gestion-incidents/18-classification-priorisation/03-gravite-et-reclassement/)) |
+| **La priorité de confort** | L'équipe classe P3 pour ne pas avoir à appeler l'astreinte | Revue des incidents a posteriori, sans reproche, pour recalibrer |
+| **Le score magique** | Un outil calcule la priorité et personne ne la remet en cause | L'outil propose, un humain décide (plus bas) |
+
+Combien de P1 est « trop » ? Il n'existe pas de norme. Un ordre de grandeur souvent avancé est
+de quelques pour cent des incidents ; au-delà d'une dizaine de pour cent, il faut au minimum
+relire les P1 du mois avec les critères. Le bon repère est l'évolution dans le temps et la
+**revue** : chaque P1 devrait résister à la question « quel critère l'a fait classer P1 ? ».
+
+<KeyConcept title="Qui décrit, qui décide">
+  La **personne qui signale** décrit l'impact et l'urgence ; **l'équipe qui qualifie** en déduit
+  la priorité selon des règles publiques. Le demandeur peut contester une priorité avec des
+  faits (« la paie part dans trois heures »), pas avec son rang hiérarchique.
+</KeyConcept>
+
+## Première approche : un score pondéré, et ses défauts
+
+On trouve souvent des scripts qui calculent un **score additif sur 100 points** : tant de points
+pour le nombre d'utilisateurs, tant pour le chiffre d'affaires perdu, tant pour la criticité du
+service, etc. En voici une version condensée.
+
+<details>
+  <summary>Le script score_pondere.py (à ne pas suivre aveuglément)</summary>
+
+  ```python
+  def score_pondere(inc):
+      """Score additif sur 100 points (approche courante, à ne pas suivre aveuglément)."""
+      score = 0
+      u = inc.get("users_affected", 0)                      # 30 points
+      score += 30 if u > 1000 else 20 if u > 100 else 10 if u > 10 else 5
+      rev = inc.get("revenue_impact_per_hour", 0)           # 25 points
+      score += 25 if rev > 10000 else 15 if rev > 1000 else 5 if rev > 100 else 0
+      crit = {"CRITICAL": 20, "HIGH": 15, "MEDIUM": 10, "LOW": 5}
+      score += crit.get(inc.get("service_criticality", "LOW"), 5)   # 20 points
+      if not inc.get("workaround_available"):               # 15 points
+          score += 15
+      elif inc.get("workaround_complexity") == "HIGH":
+          score += 10
+      else:
+          score += 5
+      if inc.get("public_facing"):                          # 10 points
+          score += 10
+      elif inc.get("vip_impacted"):
+          score += 7
+      else:
+          score += 2
+      priorite = "P1" if score >= 70 else "P2" if score >= 50 else "P3" if score >= 30 else "P4"
+      return score, priorite
+
+  cas = {
+      "Site marchand arrêté": dict(users_affected=5000, revenue_impact_per_hour=15000,
+                                   service_criticality="CRITICAL", workaround_available=False,
+                                   public_facing=True),
+      "Gêne mineure": dict(users_affected=3, service_criticality="LOW",
+                           workaround_available=True, workaround_complexity="LOW"),
+      "Fuite de données RH": dict(users_affected=2, service_criticality="CRITICAL",
+                                  workaround_available=False),
+  }
+  for nom, inc in cas.items():
+      print(nom, "->", *score_pondere(inc))
+  ```
+</details>
+
+```console
+$ python3 score_pondere.py
+Site marchand arrêté -> 100 P1
+Gêne mineure -> 17 P4
+Fuite de données RH -> 42 P3
+```
+
+Les deux premiers cas donnent le résultat attendu (le premier atteint 30 + 25 + 20 + 15 + 10 =
+100 points). Le troisième montre le défaut de fond : **une fuite de données personnelles sur
+deux comptes du service RH obtient P3**, parce qu'elle touche peu d'utilisateurs et ne fait pas
+perdre de chiffre d'affaires.
+
+<ExerciseBlock title="Que reprocher au score ?" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    question="Quels défauts ce script présente-t-il ?"
+    elements={[
+      { text: "Les critères se compensent : beaucoup de points sur un critère secondaire rattrapent l'absence de points sur un critère décisif", correct: true, pourquoi: "Or un seul critère grave (données, sécurité) suffit à rendre un incident grave." },
+      { text: "L'urgence n'existe pas", correct: true, pourquoi: "Rien ne distingue une panne de la paie trois heures avant les virements d'une panne de la paie le 10 du mois." },
+      { text: "Les seuils sont arbitraires", correct: true, pourquoi: "Pourquoi 70 points pour un P1 ? Personne ne peut l'expliquer à un utilisateur qui conteste." },
+      { text: "Le « VIP » rapporte des points", correct: true, pourquoi: "Cinq points de plus que n'importe qui pour la même panne : c'est inscrire dans l'outil la priorité selon le rang." },
+      { text: "Certaines données sont inconnues au moment de qualifier", correct: true, pourquoi: "Le chiffre d'affaires perdu par heure s'estime après coup ; au bout de cinq minutes, on ne le connaît pas." },
+      { text: "Il est écrit en Python", correct: false, pourquoi: "Le langage n'y est pour rien : c'est la méthode (une somme de points) qui pose problème." },
+    ]}
+    explanation="Un score additif donne une impression de rigueur, mais il cache des choix que personne n'a discutés. La matrice, avec des critères dont un seul suffit, rend ces choix explicites."
+  />
+</ExerciseBlock>
+
+## Version corrigée : la matrice, avec ses motifs
+
+Le script suivant applique les critères et la matrice de la
+[page 2](/05-gestion-incidents/18-classification-priorisation/02-impact-urgence-matrice/). Il
+ne calcule pas de score : il **explique** chaque décision, ce qui permet de la contester sur des
+faits. Un plancher garantit qu'une atteinte aux données ou à la sécurité n'est jamais classée
+sous P2. La matrice interactive de la page 2 applique exactement la même logique.
+
+<details>
+  <summary>Le script priorisation.py</summary>
+
+  ```python
+  # priorisation.py : impact x urgence, avec justification
+  from dataclasses import dataclass
+  from typing import Optional
+
+  MATRICE = {  # (impact, urgence) -> priorité
+      ("élevé", "élevée"): "P1", ("élevé", "moyenne"): "P2", ("élevé", "faible"): "P3",
+      ("moyen", "élevée"): "P2", ("moyen", "moyenne"): "P3", ("moyen", "faible"): "P4",
+      ("faible", "élevée"): "P3", ("faible", "moyenne"): "P4", ("faible", "faible"): "P4",
+  }
+
+  @dataclass
+  class Incident:
+      service_critique: bool             # le service figure dans la liste des services critiques
+      part_utilisateurs: float           # part des utilisateurs du service touchés (0 à 1)
+      inutilisable: bool                 # True : bloqués ; False : dégradé (lent, partiel)
+      donnees_ou_securite: bool = False  # données perdues, corrompues, exposées ; compromission
+      reglementaire: bool = False        # conséquence réglementaire ou contractuelle directe
+      contournement: str = "aucun"       # "aucun", "coûteux", "acceptable"
+      aggravation: bool = False          # l'impact s'étend à vue d'oeil
+      echeance_h: Optional[float] = None # heures avant une échéance métier (paie, clôture...)
+
+  def evaluer_impact(i):
+      if i.donnees_ou_securite:
+          return "élevé", "données ou sécurité compromises"
+      if i.reglementaire:
+          return "élevé", "conséquence réglementaire ou contractuelle directe"
+      if i.service_critique and i.inutilisable and i.part_utilisateurs >= 0.5:
+          return "élevé", "service critique inutilisable pour la majorité"
+      if i.service_critique and i.part_utilisateurs >= 0.1:
+          return "moyen", f"service critique, {i.part_utilisateurs:.0%} des utilisateurs touchés"
+      if i.inutilisable and i.part_utilisateurs >= 0.5:
+          return "moyen", f"service non critique inutilisable pour {i.part_utilisateurs:.0%}"
+      return "faible", "impact limité à quelques utilisateurs, ou gêne sans blocage"
+
+  def evaluer_urgence(i):
+      if i.aggravation:
+          return "élevée", "l'impact s'étend"
+      if i.echeance_h is not None and i.echeance_h <= 4:
+          return "élevée", f"échéance métier dans {i.echeance_h:g} h"
+      if i.inutilisable and i.contournement == "aucun":
+          return "élevée", "personnes bloquées, sans contournement"
+      if i.contournement == "coûteux":
+          return "moyenne", "contournement coûteux"
+      if i.contournement == "aucun":           # dégradé : lent ou partiel, mais utilisable
+          return "moyenne", "service dégradé mais utilisable"
+      if i.echeance_h is not None and i.echeance_h <= 48:
+          return "moyenne", f"échéance métier dans {i.echeance_h:g} h"
+      return "faible", "contournement acceptable, pas d'échéance proche"
+
+  def prioriser(i):
+      impact, pourquoi_i = evaluer_impact(i)
+      urgence, pourquoi_u = evaluer_urgence(i)
+      priorite = MATRICE[(impact, urgence)]
+      motifs = [f"impact {impact} ({pourquoi_i})", f"urgence {urgence} ({pourquoi_u})"]
+      if i.donnees_ou_securite and priorite in ("P3", "P4"):   # plancher de sécurité
+          priorite = "P2"
+          motifs.append("relevé à P2 : données ou sécurité compromises (plancher)")
+      return priorite, motifs
+
+  if __name__ == "__main__":
+      cas = {
+          "Site marchand arrêté": Incident(True, 1.0, True),
+          "Fuite de données RH": Incident(False, 0.0, False, donnees_ou_securite=True,
+                                          contournement="acceptable"),  # accès fautif coupé
+          "Paie lente, virements dans 3 h": Incident(True, 1.0, False,
+                                                     contournement="coûteux", echeance_h=3),
+          "VPN d'un commercial, démo dans 2 h": Incident(False, 0.01, True, echeance_h=2),
+          "Imprimante d'un étage": Incident(False, 0.05, True, contournement="acceptable"),
+          "Messagerie lente pour 40 %": Incident(True, 0.4, False),
+      }
+      for nom, inc in cas.items():
+          priorite, motifs = prioriser(inc)
+          print(f"{nom} -> {priorite}")
+          for m in motifs:
+              print("   ", m)
+  ```
+</details>
+
+```console
+$ python3 priorisation.py
+Site marchand arrêté -> P1
+    impact élevé (service critique inutilisable pour la majorité)
+    urgence élevée (personnes bloquées, sans contournement)
+Fuite de données RH -> P2
+    impact élevé (données ou sécurité compromises)
+    urgence faible (contournement acceptable, pas d'échéance proche)
+    relevé à P2 : données ou sécurité compromises (plancher)
+Paie lente, virements dans 3 h -> P2
+    impact moyen (service critique, 100% des utilisateurs touchés)
+    urgence élevée (échéance métier dans 3 h)
+VPN d'un commercial, démo dans 2 h -> P3
+    impact faible (impact limité à quelques utilisateurs, ou gêne sans blocage)
+    urgence élevée (échéance métier dans 2 h)
+Imprimante d'un étage -> P4
+    impact faible (impact limité à quelques utilisateurs, ou gêne sans blocage)
+    urgence faible (contournement acceptable, pas d'échéance proche)
+Messagerie lente pour 40 % -> P3
+    impact moyen (service critique, 40% des utilisateurs touchés)
+    urgence moyenne (service dégradé mais utilisable)
+```
+
+Deux détails comptent dans `evaluer_urgence`. L'absence de contournement ne rend l'urgence
+élevée que si les personnes sont **bloquées** : un service lent mais utilisable est déjà, de
+fait, un contournement coûteux. Sans cette condition, la messagerie lente pour 40 % des
+utilisateurs passerait P2 au lieu de P3. Et l'ordre des tests suit l'ordre de gravité : le
+premier critère rempli l'emporte.
+
+Ce script reste un **outil d'aide**. Il propose une priorité au moment de la qualification ; la
+personne qui qualifie peut la modifier en notant pourquoi. Si les modifications manuelles sont
+fréquentes et vont toujours dans le même sens, ce sont **les critères qu'il faut revoir**.
+
+<CommonError title="Remplacer le jugement par l'outil">
+  Un outil de priorisation se trompe dès qu'un cas sort de ses critères : une panne sans impact
+  visible qui supprime la dernière redondance, une échéance que personne n'a saisie. Il doit
+  afficher ses motifs, accepter une correction motivée, et ses corrections doivent être relues
+  régulièrement.
+</CommonError>
+
+<Quiz
+  client:visible
+  question="Le directeur général appelle : son imprimante personnelle est en panne, une imprimante d'étage est à dix mètres. Il exige un P1. Que répondre ?"
+  options={[
+    { text: "Accepter le P1 : c'est le directeur général.", correct: false },
+    { text: "P4 selon les critères (impact faible, contournement acceptable), sauf fait nouveau : une échéance réelle, par exemple un document à signer dans l'heure, relèverait l'urgence.", correct: true },
+    { text: "Refuser de traiter le ticket tant qu'il n'a pas été saisi dans l'outil.", correct: false },
+  ]}
+  explanation="Le rang ne change pas l'impact. Une échéance réelle peut relever l'urgence : impact faible et urgence élevée donnent P3. C'est la règle publique qui protège l'équipe dans cette conversation."
+/>

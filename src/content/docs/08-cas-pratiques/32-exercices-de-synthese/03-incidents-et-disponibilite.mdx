@@ -1,0 +1,132 @@
+---
+title: "Questionnaire : incidents et disponibilité"
+description: Questions 16 à 23 du questionnaire de synthèse, sur les parties V et VI (matrice de priorités, notification à la CNIL, MTTR, retour d'expérience sans reproche, réplique synchrone unique, taux de consommation du budget d'erreur, arbitre, SLO et SLA).
+sidebar:
+  order: 3
+---
+
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+## Partie V : gestion des incidents
+
+<ExerciseBlock title="Questions 16 à 19" difficulty={2}>
+  <Quiz
+    client:visible
+    question="Q16. Selon la matrice impact × urgence du chapitre 18, un incident d'impact élevé et d'urgence moyenne est un :"
+    options={[
+      { text: 'P1', correct: false },
+      { text: 'P2', correct: true },
+      { text: 'P3', correct: false },
+      { text: 'P4', correct: false },
+    ]}
+    explanation="Ligne « impact élevé », colonne « urgence moyenne » : P2. Le P1 est réservé à l'impact élevé et à l'urgence élevée. Voir la matrice interactive du chapitre 18."
+  />
+  <Quiz
+    client:visible
+    question="Q17. Une violation de données personnelles doit être notifiée à la CNIL :"
+    options={[
+      { text: 'uniquement si le risque pour les personnes est élevé', correct: false },
+      { text: "dans les meilleurs délais et, si possible, 72 heures au plus tard après en avoir pris connaissance, sauf si elle n'est pas susceptible d'engendrer un risque pour les droits et libertés des personnes", correct: true },
+      { text: 'dans le mois qui suit sa découverte', correct: false },
+      { text: 'uniquement si plus de 1 000 personnes sont concernées', correct: false },
+    ]}
+    explanation="Article 33 du RGPD : notification sauf absence de risque ; au-delà de 72 heures, la notification est accompagnée des motifs du retard. Le risque élevé est le seuil de la communication aux personnes concernées (article 34), pas celui de la notification à la CNIL. Aucun seuil en nombre de personnes n'existe. Chapitres 17 et 25 (ce dernier pas encore adapté)."
+  />
+  <Quiz
+    client:visible
+    question="Q18. Le MTTR, tel que ce cours recommande de le mesurer, part :"
+    options={[
+      { text: "de l'ouverture du ticket", correct: false },
+      { text: "du début de l'impact pour les utilisateurs", correct: true },
+      { text: "de la prise en charge par un technicien", correct: false },
+      { text: 'de la clôture du ticket', correct: false },
+    ]}
+    explanation="Partir de l'ouverture du ticket ignore le temps de détection, souvent le plus long. Il n'existe pas de définition normalisée unique du MTTR (repair, restore, resolve selon les auteurs) : d'où l'importance d'écrire la sienne et de s'y tenir. Chapitres 17 et 24."
+  />
+  <Quiz
+    client:visible
+    question="Q19. Un retour d'expérience « sans reproche » consiste à :"
+    options={[
+      { text: 'ne pas rechercher les causes', correct: false },
+      { text: "analyser les conditions et les facteurs qui ont rendu l'erreur possible, plutôt que de chercher un coupable", correct: true },
+      { text: 'garder le rapport confidentiel', correct: false },
+      { text: "ne pas proposer d'action", correct: false },
+    ]}
+    explanation="Chercher un coupable fait taire les témoins et laisse en place les conditions de la prochaine erreur. Le « sans reproche » n'exclut ni l'analyse des causes, ni les actions, ni la diffusion du rapport. Chapitre 20."
+  />
+</ExerciseBlock>
+
+Pour revoir ces notions : [la matrice impact × urgence](/05-gestion-incidents/18-classification-priorisation/02-impact-urgence-matrice/),
+[sécurité et notifications](/05-gestion-incidents/17-cycle-de-vie-incident/06-securite-et-notifications/),
+[mesurer MTTD, MTTA, MTTR](/05-gestion-incidents/17-cycle-de-vie-incident/07-mesurer/),
+[la culture sans reproche](/05-gestion-incidents/20-retours-experience/01-culture-sans-reproche/).
+
+## Partie VI : disponibilité et résilience
+
+<ExerciseBlock title="Questions 20 à 23" difficulty={3}>
+  <Quiz
+    client:visible
+    contexte={`# postgresql.conf du primaire
+synchronous_standby_names = 'replique1'
+synchronous_commit = on`}
+    question="Q20. Une base PostgreSQL a une seule réplique synchrone. La réplique tombe en panne. Que se passe-t-il par défaut ?"
+    options={[
+      { text: 'le primaire repasse automatiquement en asynchrone', correct: false },
+      { text: 'les validations de transaction sur le primaire attendent : les écritures se bloquent', correct: true },
+      { text: 'la réplique devient primaire', correct: false },
+      { text: "rien, la réplique synchrone n'a aucun effet sur le primaire", correct: false },
+    ]}
+    explanation="C'est le piège de la réplique synchrone unique : PostgreSQL ne repasse jamais seul en asynchrone, les COMMIT attendent un accusé de réception qui ne vient pas. Parades : deux réplicas candidats avec ANY 1 (synchronous_standby_names = 'ANY 1 (r1, r2)'), ou un repli contrôlé en asynchrone, décidé et tracé. Chapitre 21."
+  />
+  <Quiz
+    client:visible
+    question="Q21. Avec un objectif de 99,9 % sur 30 jours, un taux de consommation du budget d'erreur de 14,4 mesuré sur une heure signifie :"
+    options={[
+      { text: 'que 14,4 % des requêtes échouent', correct: false },
+      { text: "que 2 % du budget du mois ont été consommés en une heure", correct: true },
+      { text: 'que le budget sera épuisé dans 14,4 jours', correct: false },
+      { text: "que l'objectif est respecté", correct: false },
+    ]}
+    explanation="Le taux de consommation est le taux d'erreur rapporté au taux autorisé : 14,4 × 0,1 % = 1,44 % d'erreurs (et non 14,4 %). À ce rythme, une heure consomme 14,4 × 1 h ÷ 720 h = 2 % du budget de 30 jours, et le budget entier serait épuisé en 720 ÷ 14,4 = 50 heures, environ deux jours (et non 14,4 jours). Chapitres 16 et 24."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Q21 bis. Avec le même objectif de 99,9 %, quel taux d'erreur, en %, correspond à un taux de consommation de 14,4 ?"
+    attendu={1.44}
+    tolerance={0.005}
+    unite="%"
+    indice="Taux de consommation = taux d'erreur ÷ (100 % − objectif)."
+    solution="14,4 × (100 % − 99,9 %) = 14,4 × 0,1 % = 1,44 %."
+  />
+  <Quiz
+    client:visible
+    question="Q22. Le moyen le plus sûr d'éviter le split-brain entre deux sites est :"
+    options={[
+      { text: 'un lien réseau plus rapide', correct: false },
+      { text: 'un arbitre (quorum, témoin) placé sur un troisième site', correct: true },
+      { text: 'une bascule manuelle plus rapide', correct: false },
+      { text: 'des horloges synchronisées', correct: false },
+    ]}
+    explanation="Avec un témoin sur un troisième site, le site qui perd le contact avec la majorité ne peut plus se déclarer actif. Un lien plus rapide peut toujours être coupé ; la vitesse de la bascule et les horloges n'empêchent pas deux sites isolés de se croire chacun seul survivant. Chapitres 12 et 22."
+  />
+  <Quiz
+    client:visible
+    question="Q23. Pourquoi l'objectif interne (SLO) est-il fixé plus haut que l'engagement contractuel (SLA) ?"
+    options={[
+      { text: 'pour facturer davantage', correct: false },
+      { text: "pour laisser à l'équipe le temps de réagir avant que le contrat ne soit violé", correct: true },
+      { text: "parce que la loi l'impose", correct: false },
+      { text: 'ce n\'est pas le cas : ils doivent être égaux', correct: false },
+    ]}
+    explanation="La marge entre SLO et SLA laisse le temps de réagir ; un SLA égal au SLO fait payer des pénalités à la moindre dérive. Aucun texte n'impose cet écart : c'est une pratique de pilotage. Chapitre 24."
+  />
+</ExerciseBlock>
+
+Pour revoir ces notions : [réplication et sites](/06-disponibilite-resilience/21-architectures-haute-disponibilite/03-replication-et-sites/),
+[le simulateur de quorum](/06-disponibilite-resilience/22-redondance-et-bascule/03-bascule-et-split-brain/),
+[le budget d'erreur](/06-disponibilite-resilience/24-mesurer-la-disponibilite/04-budget-d-erreur/),
+[SLI, SLO, SLA](/06-disponibilite-resilience/24-mesurer-la-disponibilite/03-sli-slo-sla/).
+
+La suite porte sur la [conformité et les cas pratiques](/08-cas-pratiques/32-exercices-de-synthese/04-conformite-et-cas-pratiques/).

@@ -1,0 +1,158 @@
+---
+title: "Questions sur le cas de la banque"
+description: Six questions de synthèse sur le cas Banque Exemple (architecture, idempotence, tests, délais DORA, objectif de disponibilité, accessibilité), avec leur corrigé.
+sidebar:
+  order: 7
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import ClassificateurDora from '@/components/interactive/ClassificateurDora';
+
+Répondez d'abord par écrit, en quelques lignes, puis ouvrez le corrigé. Les questions
+reprennent tout le chapitre ; les outils des pages précédentes aident à vérifier les chiffres.
+
+## 1. Expliquer à un directeur
+
+Un directeur a lu dans le dossier d'architecture : « actif-actif Paris – région B, deux
+primaires synchrones, moins de 5 ms ». Expliquez-lui pourquoi ce schéma n'est pas réaliste,
+et ce que l'option retenue garantit réellement.
+
+<details>
+  <summary>Corrigé</summary>
+
+Trois raisons. La **physique** : à 450 km, un aller-retour dans la fibre prend au moins
+5,9 ms (chemin réel 30 % plus long que la ligne droite), avant tout traitement ; chaque
+écriture synchrone paierait ce délai. Le **logiciel** : PostgreSQL n'a qu'un primaire ; deux
+bases qui acceptent des écritures en même temps exigent une gestion des conflits, inacceptable
+pour des soldes, ou une base distribuée par consensus, avec ses propres compromis (dont une
+troisième région pour survivre à la perte d'une des deux). La **réalité** : le dossier décrivait
+une réplique asynchrone non supervisée.
+
+L'option retenue garantit : aucune opération confirmée perdue si un site de la région A tombe
+(deux répliques synchrones candidates, bascule automatique en moins de deux minutes, mesurée à
+41 secondes) ; au plus quelques secondes perdues si toute la région A disparaît (réplique
+asynchrone supervisée, rapprochement avec les systèmes amont), avec une bascule décidée par la
+cellule de crise en moins d'une heure (52 minutes mesurées) ; la restauration à un instant
+donné depuis un stockage immuable contre les erreurs et les rançongiciels.
+</details>
+
+## 2. L'ordre des opérations
+
+<ExerciseBlock title="Question 2" difficulty={2}>
+  <Quiz
+    client:visible
+    question="Pourquoi la fonction de virement vérifie-t-elle la clé d'idempotence après avoir verrouillé les comptes, et non au tout début ?"
+    options={[
+      { text: "Pour des raisons de performance : la recherche de clé est plus rapide sur des lignes verrouillées.", correct: false },
+      { text: "Parce qu'un second envoi simultané attend alors le premier sur le verrou, puis voit son virement validé et renvoie le même identifiant.", correct: true },
+      { text: "Parce que PostgreSQL interdit de lire la table virements avant de verrouiller la table comptes.", correct: false },
+    ]}
+    explanation="Vérifiée au début, la clé ne serait pas encore visible si le premier envoi n'a pas validé : le second poursuivrait, puis échouerait sur la contrainte UNIQUE (au mieux, une erreur pour le client) ou, sans elle, débiterait deux fois. L'essai concurrent sur PostgreSQL l'a montré : même identifiant 4, un seul débit."
+  />
+</ExerciseBlock>
+
+## 3. Ce que prouve un test
+
+Le test avec `pgbench` montre 0 échec avec la fonction ordonnée. Cela prouve-t-il que la
+fonction est correcte ?
+
+<details>
+  <summary>Corrigé</summary>
+
+Non. Il montre l'absence d'interblocage et la conservation des montants **dans ce scénario**
+(10 comptes, 8 clients, virements entre comptes voisins dans les deux sens). Il ne teste ni
+les découverts, ni les pannes au milieu d'une transaction, ni les autres niveaux d'isolation,
+ni les autres chemins du code qui modifieraient les soldes. Un test réussi montre qu'on n'a pas
+trouvé de défaut, pas qu'il n'y en a pas. C'est pourquoi on combine plusieurs défenses :
+contraintes `CHECK` dans la base, droits limités du rôle applicatif, contrôles de
+rapprochement quotidiens (la somme des soldes doit être égale à la somme des mouvements),
+revue de code.
+</details>
+
+## 4. Un samedi à 23 heures
+
+Un incident touche les virements instantanés pendant 25 minutes, le samedi 12 septembre 2026 à
+23 h. L'équipe d'astreinte le classe majeur le dimanche à 9 h. Quels délais DORA
+s'appliquent ?
+
+<ClassificateurDora client:visible preset="samedi" />
+
+<details>
+  <summary>Corrigé</summary>
+
+La classification intervient 10 heures après la prise de connaissance, donc dans les
+24 heures : la notification initiale est due **4 heures après la classification**, sans
+dépasser 24 heures après la prise de connaissance, soit le plus tôt de dimanche 13 h et de
+dimanche 23 h : **dimanche 13 h**. Le report à midi le jour ouvrable suivant ne s'applique pas
+à la notification initiale ni au rapport intermédiaire d'un établissement de crédit
+(règlement délégué (UE) 2025/301, article 5, paragraphe 5) : les délais courent le week-end.
+
+Le rapport intermédiaire suit au plus tard 72 heures après l'envoi de la notification
+initiale (mercredi 16 septembre à 13 h si elle part à la limite), le rapport final un mois au
+plus tard après le dernier rapport intermédiaire.
+
+Le retour d'expérience devra aussi examiner pourquoi la classification a attendu dix heures :
+un incident sur un service critique se classe pendant la nuit, par une personne d'astreinte
+habilitée. Si la classification avait été repoussée au-delà de 24 heures, la notification
+serait due 4 heures après elle (article 5, paragraphe 2), mais le retard de classification
+lui-même serait difficile à justifier devant l'ACPR.
+</details>
+
+## 5. 99,99 % pour l'année ?
+
+<ExerciseBlock title="Question 5" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Le comité de direction veut afficher 99,99 % de disponibilité pour l'année. Combien de minutes d'indisponibilité cela laisse-t-il (deux décimales) ?"
+    attendu={52.56}
+    tolerance={0.006}
+    unite="min"
+    indice="0,0001 × 365 × 24 × 60."
+    solution="0,0001 × 525 600 = 52,56 min sur l'année."
+  />
+</ExerciseBlock>
+
+Que répondez-vous au comité, chiffres à l'appui ?
+
+<details>
+  <summary>Corrigé</summary>
+
+99,99 % sur un an laissent **52,6 minutes** d'indisponibilité. L'incident carte de 2026
+(47 minutes) en aurait consommé 89 % à lui seul ; une seule bascule régionale (52 minutes
+mesurées) en consommerait 99 %. Afficher 99,99 % reviendrait à s'engager au-delà de ce que
+l'architecture et l'organisation permettent, ce que le chapitre 24 déconseille : on ne
+s'engage pas au-dessus de ce qu'on mesure. Pour l'atteindre, il faudrait une bascule régionale
+automatique et des écritures réparties sur au moins trois régions (option C′), avec leurs
+coûts, leurs risques et la latence ajoutée à chaque écriture. On propose plutôt 99,95 % sur
+l'année (263 minutes), mesuré par service et par fonction, avec un budget d'erreur et une
+politique écrite.
+</details>
+
+## 6. L'authentification forte
+
+<ExerciseBlock title="Question 6" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    question="L'authentification forte reposait uniquement sur la reconnaissance faciale ou sur un clavier dont les touches changent de place. Quelles mesures corrigent le problème d'accessibilité sans affaiblir la sécurité ?"
+    elements={[
+      { text: "Proposer, en plus, la validation dans l'application avec un code saisi sur un clavier standard compatible avec les lecteurs d'écran", correct: true, pourquoi: "Le téléphone enregistré (possession) et le code (connaissance) restent deux facteurs indépendants." },
+      { text: "Proposer une clé physique de sécurité", correct: true, pourquoi: "Possession, associée à un code ou à une donnée biométrique de l'appareil : deux facteurs." },
+      { text: "Remplacer l'authentification forte par un simple mot de passe pour les clients qui le demandent", correct: false, pourquoi: "Un seul facteur : l'authentification forte exigée pour les paiements n'est plus respectée." },
+      { text: "Supprimer la reconnaissance faciale pour tout le monde", correct: false, pourquoi: "Inutile : elle convient à beaucoup de clients. Le problème est qu'elle était la seule méthode." },
+    ]}
+    explanation="Une méthode unique fondée sur une capacité (voir l'écran, être reconnu par la caméra, viser des touches qui bougent) exclut des clients, alors que la directive (UE) 2019/882 demande des méthodes d'identification et de sécurité perceptibles, utilisables, compréhensibles et robustes. On élargit le choix de méthodes, chacune satisfaisant l'authentification forte (deux éléments indépendants parmi connaissance, possession et inhérence) : on ne baisse pas le niveau."
+  />
+</ExerciseBlock>
+
+<KeyConcept title="Ce que le cas réunit">
+  Une base de données correcte face aux rejeux, une architecture dont les compromis sont
+  écrits, des exercices qui produisent des mesures, une procédure d'incident qui classe et
+  déclare dans les délais, un service que tous les clients peuvent utiliser : à ce niveau
+  d'exigence, l'exploitation, le développement et la conformité travaillent sur les mêmes
+  preuves. Les [exercices de synthèse](/08-cas-pratiques/32-exercices-de-synthese/01-questionnaire/)
+  reprennent l'ensemble du livre.
+</KeyConcept>

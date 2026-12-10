@@ -36,6 +36,16 @@ const sidebar = [
     ],
   },
   {
+    label: 'V. Gestion des incidents',
+    items: [
+      { slug: '05-gestion-incidents' },
+      chapitre('05-gestion-incidents/17-cycle-de-vie-incident', "17. Cycle de vie d'un incident"),
+      chapitre('05-gestion-incidents/18-classification-priorisation', '18. Classification et priorisation'),
+      chapitre('05-gestion-incidents/19-communication', "19. Communication pendant et après l'incident"),
+      chapitre('05-gestion-incidents/20-retours-experience', "20. Retours d'expérience"),
+    ],
+  },
+  {
     label: 'VI. Disponibilité et résilience',
     items: [
       { slug: '06-disponibilite-resilience' },
@@ -43,6 +53,16 @@ const sidebar = [
       chapitre('06-disponibilite-resilience/22-redondance-et-bascule', '22. Redondance et bascule'),
       chapitre('06-disponibilite-resilience/23-tests-de-resilience', '23. Tests de résilience'),
       chapitre('06-disponibilite-resilience/24-mesurer-la-disponibilite', '24. Mesurer la disponibilité'),
+    ],
+  },
+  {
+    label: 'VIII. Cas pratiques',
+    items: [
+      { slug: '08-cas-pratiques' },
+      chapitre('08-cas-pratiques/29-pme-commerce-en-ligne', '29. Cas : une PME de commerce en ligne'),
+      chapitre('08-cas-pratiques/30-editeur-saas-sante', '30. Cas : un éditeur SaaS dans la santé'),
+      chapitre('08-cas-pratiques/31-banque-en-ligne', '31. Cas : une banque en ligne'),
+      chapitre('08-cas-pratiques/32-exercices-de-synthese', '32. Exercices de synthèse'),
     ],
   },
 ];

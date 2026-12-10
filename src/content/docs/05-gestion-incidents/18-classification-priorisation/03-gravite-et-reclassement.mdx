@@ -1,0 +1,122 @@
+---
+title: Gravité, incident majeur et reclassement
+description: Distinguer gravité, priorité et procédure d'incident majeur ; faire évoluer la priorité avec les faits, relever sans hésiter, abaisser avec prudence, et mesurer les délais sans se flatter.
+sidebar:
+  order: 3
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SimulateurReclassement from '@/components/interactive/SimulateurReclassement';
+
+## Gravité et priorité
+
+Certaines organisations distinguent la **gravité** (ou sévérité, *severity*, souvent notée
+SEV1 à SEV4) de la **priorité**.
+
+- La **gravité** mesure l'impact technique ou métier de l'incident lui-même : « SEV1 : panne
+  totale ». Elle est fixée par l'équipe technique et ne dépend pas du moment.
+- La **priorité** fixe l'**ordre de traitement et les moyens engagés**, compte tenu de
+  l'urgence et des autres incidents en cours.
+
+En général elles vont ensemble, mais pas toujours. Prenons une panne totale, le samedi à 20 h,
+d'un service utilisé seulement en semaine, de 8 h à 18 h. Elle est grave (SEV1, impact élevé),
+mais personne n'en a besoin avant lundi 8 h, dans 36 heures : l'urgence est moyenne, et la
+matrice donne **P2**. Avec les délais d'exemple de ce chapitre
+([page 5](/05-gestion-incidents/18-classification-priorisation/05-delais-et-mesure/)), un P2
+est pris en charge dans l'heure par la personne d'astreinte et rétabli sous 24 heures,
+c'est-à-dire avant dimanche 20 h, sans réveiller toute une équipe ni déclencher la procédure
+d'incident majeur. À l'inverse, un défaut mineur sur la page d'accueil le matin d'un lancement
+commercial très médiatisé peut devenir prioritaire.
+
+Ce cours utilise une seule échelle, **P1 à P4**, qui intègre déjà l'urgence. Si votre
+organisation utilise les deux, documentez **qui fixe chacune** et **laquelle déclenche les délais
+et l'astreinte**.
+
+<KeyConcept title="L'incident majeur est une procédure, pas une priorité de plus">
+  L'**incident majeur**
+  ([chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/01-vocabulaire/)) n'est pas un
+  « P0 » : c'est une **procédure** que l'on déclenche (responsable désigné, canal dédié,
+  communication régulière, retour d'expérience obligatoire). On la déclenche pour les P1 et,
+  selon les règles locales, pour certains P2.
+</KeyConcept>
+
+## Reclasser en cours d'incident
+
+La priorité attribuée à la qualification repose sur les informations disponibles à ce
+moment-là, souvent incomplètes. Elle doit **évoluer avec la situation**.
+
+<Diagramme
+  titre="Faire évoluer la priorité d'un incident en cours"
+  code={`flowchart TD
+    A[Priorité initiale<br/>sur les faits connus] --> B{Nouveaux faits ?}
+    B -->|L'impact s'étend<br/>ou une échéance approche| C[Relever la priorité]
+    B -->|Service rétabli, contournement en place<br/>ou impact plus faible que prévu| D[Abaisser la priorité]
+    B -->|Rien de nouveau| E[Garder la priorité]
+    C --> F[Noter l'heure et le motif<br/>prévenir la communication]
+    D --> G{Service stable<br/>depuis 30 min ?}
+    G -->|Oui| F
+    G -->|Non| E`}
+/>
+
+Trois règles :
+
+1. **Relever sans hésiter, abaisser avec prudence.** Une situation qui semble stabilisée peut
+   rechuter : dans l'incident fil rouge du chapitre 17, le service est retombé cinq minutes après
+   le redémarrage des serveurs. On attend une période de stabilité (ici 30 minutes) avant
+   d'abaisser une priorité.
+2. **Tracer chaque changement** : heure, ancienne et nouvelle priorité, motif, auteur. Sans
+   cela, le retour d'expérience et le calcul des délais deviennent impossibles.
+3. **Distinguer le reclassement du rétablissement.** Quand un contournement rétablit le service,
+   l'incident peut passer de P1 à P3 pour la suite (la correction définitive). Mais pour les
+   indicateurs, la durée du P1 s'arrête au rétablissement : on ne « sort » pas un incident de son
+   délai P1 en l'abaissant à la 3<sup>e</sup> heure alors que les utilisateurs sont toujours
+   bloqués.
+
+## Quel délai pour un incident reclassé ?
+
+Pour le délai de rétablissement, la règle la plus courante est de mesurer l'incident selon **la
+plus haute priorité qu'il a atteinte**, depuis son début. Si un incident ouvert en P3 devient P1
+au bout d'une heure, il est compté comme un P1. Certaines organisations **relancent le
+compteur** au moment du reclassement : c'est acceptable si c'est écrit, mais cela flatte les
+chiffres.
+
+Pour le délai de **prise en charge**, la plus haute priorité poserait un problème inverse : un
+incident ouvert en P3 et devenu P1 après une heure aurait « dépassé » ses 15 minutes avant même
+d'être un P1. On le juge donc généralement sur la priorité en vigueur au moment de la
+qualification. Là encore, l'essentiel est que la règle soit écrite.
+
+<SimulateurReclassement client:visible />
+
+Dans le premier scénario, l'incident est rétabli à 13 h 40 : 4 h 40 depuis l'ouverture, au-delà
+des 4 heures d'un P1, mais seulement 3 h 40 depuis le reclassement. La même réalité donne un
+dépassement ou un succès selon la méthode. Dans le deuxième, abaisser le P1 à 13 h, alors que
+le service ne revient qu'à 16 h 30, ferait passer 6 h 30 de panne pour un P3 dans les délais :
+c'est exactement ce que la règle 3 interdit.
+
+<CommonError title="Reclasser pour faire entrer l'incident dans les délais">
+  Abaisser une priorité parce que le délai va être dépassé, ou mesurer avec la priorité finale,
+  revient à maquiller les indicateurs. Le symptôme est visible dans les données : des
+  abaissements juste avant l'échéance, rarement suivis d'un rétablissement. La revue mensuelle
+  des incidents devrait regarder chaque reclassement à la baisse.
+</CommonError>
+
+<ExerciseBlock title="Rechute" difficulty={2}>
+  <Quiz
+    client:visible
+    contexte={`10:30  P1 ouvert : portail client inaccessible
+10:50  redémarrage des serveurs, le portail répond
+10:52  « on passe en P3, c'est réglé »
+10:55  le portail retombe`}
+    question="Qu'aurait dû faire l'équipe à 10:52 ?"
+    options={[
+      { text: "Abaisser en P3, comme elle l'a fait : le service était rétabli.", correct: false },
+      { text: "Garder le P1, surveiller, et n'abaisser qu'après 30 minutes de stabilité (au plus tôt vers 11:20).", correct: true },
+      { text: "Clore l'incident et ouvrir un problème.", correct: false },
+    ]}
+    explanation="Deux minutes de fonctionnement ne sont pas une stabilité. En abaissant trop tôt, l'équipe démobilise les personnes et la communication au moment où le service va rechuter, et l'incident fil rouge l'a montré. Relever sans hésiter, abaisser avec prudence."
+  />
+</ExerciseBlock>

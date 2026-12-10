@@ -1,0 +1,142 @@
+---
+title: Astreinte et priorités
+description: Remplacer une « garde » informelle par une astreinte organisée (rotation, délais, contreparties, repos), calculer sa charge réelle, et adapter les critères d'impact au soin sans casser la matrice de priorités.
+sidebar:
+  order: 4
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import PlanificateurAstreinte from '@/components/interactive/PlanificateurAstreinte';
+
+## De la « garde » à l'astreinte
+
+Le constat n° 4 décrivait une astreinte de fait : deux ingénieurs joignables en permanence, sans
+planning ni contrepartie, censés réagir en 5 minutes. Elle est remplacée par une **astreinte
+organisée** selon le [chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/05-astreinte/)
+et le cadre du Code du travail (articles L. 3121-9 et suivants).
+
+| Élément | Avant | Après |
+|---|---|---|
+| Organisation | Deux personnes « toujours joignables » | Rotation hebdomadaire sur 6 personnes (5 exploitants et un développeur volontaire), passation le lundi à 10 h ; chaque semaine, un primaire et un secondaire |
+| Charge | Permanente | Environ 9 semaines par an comme primaire, et autant comme secondaire |
+| Délai attendu | 5 minutes, de jour comme de nuit | Accusé de réception sous 15 minutes, intervention sous 30 minutes |
+| Contreparties | Aucune | Indemnité d'astreinte, et interventions payées comme temps de travail effectif, selon l'accord d'entreprise de janvier 2026 |
+| Repos | Non suivi | Après une intervention de nuit, reprise décalée : l'accord prévoit 11 heures de repos consécutives à compter de la fin de l'intervention |
+| Bruit | 30 alertes par semaine en moyenne | Seules les alertes `critical` appellent ; objectif de moins de deux appels nocturnes par semaine d'astreinte, revu chaque mois |
+
+La mise en place passe par un accord collectif ou, à défaut, par une décision de l'employeur
+après avis du comité social et économique (CSE) et information de l'inspection du travail
+(articles L. 3121-11 et L. 3121-12). Les modalités précises (montant de l'indemnité,
+récupération) relèvent de cet accord et de la convention collective : les ressources humaines
+les valident.
+
+<CommonError title="Oublier le secondaire dans le calcul de la charge">
+  « Une semaine sur six, soit environ 9 semaines par an » : la première version du plan comptait
+  ainsi. Mais si le secondaire est pris dans la même rotation, chacun est **aussi** secondaire
+  environ 9 semaines par an : 17 semaines d'astreinte au total, toutes à compenser, même si le
+  secondaire est rarement appelé. C'est un tiers de l'année : un argument pour élargir la
+  rotation, ou confier le second niveau à une autre équipe.
+</CommonError>
+
+## Calculer la charge et vérifier les délais
+
+Le planificateur reprend les valeurs du plan. Comparez les trois scénarios, puis cherchez une
+organisation qui tienne le délai d'intervention même quand le primaire ne répond pas. Dans le
+scénario « avant », on suppose, au pire, que les 30 alertes hebdomadaires pouvaient toutes
+appeler de nuit.
+
+<PlanificateurAstreinte client:visible />
+
+Le planificateur révèle un défaut du plan : avec un accusé de réception sous 15 minutes et une
+escalade au secondaire au bout de 15 minutes, le secondaire peut n'accuser réception qu'à la
+30ᵉ minute, c'est-à-dire au moment où l'intervention devrait déjà avoir commencé. Le plan
+corrigé ramène l'escalade à 10 minutes : prise en charge au plus tard à 25 minutes.
+
+<ExerciseBlock title="Charge et repos" difficulty={1}>
+  <ReponseNumerique
+    client:visible
+    question="0,8 appel nocturne par semaine d'astreinte, environ 8,7 semaines par an comme primaire : combien de nuits interrompues par an pour chaque primaire (arrondi à l'unité) ?"
+    attendu={7}
+    tolerance={0}
+    unite="nuits"
+    solution="0,8 × 52 ÷ 6 ≈ 6,9, soit environ 7 nuits par an. Avec des interventions de 50 minutes en moyenne, cela fait près de 6 heures de travail de nuit par an et par personne, à payer comme temps de travail effectif."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Une intervention se termine à 3 h 30. Avec la règle de l'accord (11 heures de repos à compter de la fin de l'intervention), à quelle heure l'ingénieur peut-il reprendre au plus tôt ? (Heures décimales : 14 h 30 = 14,5.)"
+    attendu={14.5}
+    tolerance={0}
+    unite="h"
+    solution="3 h 30 + 11 h = 14 h 30. Sa journée est décalée d'autant : c'est prévu dans le planning, pas laissé à son initiative."
+  />
+</ExerciseBlock>
+
+<KeyConcept title="Le mode dégradé, pas l'ingénieur, protège le patient pendant les premières minutes">
+  Un délai d'intervention de 30 minutes est compatible avec un service dont l'arrêt touche la
+  sécurité des patients **grâce au mode dégradé** : dès que le service ne répond plus, l'équipe
+  de soins imprime des plans à jour. Exiger 5 minutes de jour comme de nuit serait à la fois
+  intenable humainement et risqué juridiquement : la Cour de justice de l'Union européenne admet
+  qu'une astreinte aux contraintes très fortes, comme un délai d'intervention de quelques
+  minutes, puisse être requalifiée en temps de travail (chapitre 17). On fait reposer la
+  sécurité sur une organisation robuste, pas sur la vitesse de réaction d'une personne réveillée
+  en pleine nuit.
+</KeyConcept>
+
+## Priorités : adapter les critères, pas la matrice
+
+La priorité « P1-médical » disparaît : elle n'avait pas sa place hors de la
+[matrice impact × urgence](/05-gestion-incidents/18-classification-priorisation/02-impact-urgence-matrice/).
+Les critères d'**impact** sont en revanche précisés pour le contexte de soins, ce que le
+chapitre 18 recommande : des critères observables, propres au service.
+
+| Impact | Critères propres à Soins Connect |
+|---|---|
+| **Élevé** | Plan de soins ou administration des traitements indisponible pour au moins un établissement ; données de santé exposées, perdues ou corrompues ; doute sur l'exactitude d'un plan de soins affiché |
+| **Moyen** | Lenteur forte (plus de 5 s) aux heures de transmission ; fonction secondaire indisponible (facturation, statistiques, messagerie interne) |
+| **Faible** | Gêne d'un utilisateur, défaut d'affichage sans conséquence sur le soin |
+
+Avec une urgence élevée (des soignants bloqués maintenant), un plan de soins indisponible dans
+un seul EHPAD la nuit est un **P1** : c'est exactement ce que voulait exprimer « P1-médical »,
+sans casser la matrice. Le dernier critère d'impact élevé compte particulièrement : **un plan de
+soins faux est plus dangereux qu'un plan de soins absent**, parce qu'on ne s'en méfie pas.
+
+Pour chaque incident P1, la procédure ajoute deux étapes propres au secteur :
+
+- **informer les établissements touchés** par téléphone, en plus de la page d'état, pour qu'ils
+  passent en mode dégradé sans attendre ([chapitre 19](/05-gestion-incidents/19-communication/04-page-de-statut-et-crise/)) ;
+- **poser la question réglementaire** dès la qualification : des données de santé sont-elles
+  exposées ou altérées ? Si oui, le délégué à la protection des données (DPO) est appelé
+  immédiatement et les établissements clients sont informés, pour qu'ils puissent notifier la
+  CNIL dans les 72 heures et, s'il s'agit d'un incident de sécurité de leur système
+  d'information, le signaler au CERT Santé de l'Agence du numérique en santé, par le portail de
+  signalement. Cette obligation de signalement vise les établissements de santé et, depuis 2022,
+  les établissements médico-sociaux, dont les EHPAD clients ([chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/06-securite-et-notifications/)).
+
+<Quiz
+  client:visible
+  question="Une aide-soignante signale à 4 h que le plan de soins d'un résident affiche le traitement d'un autre résident. Quelle priorité ?"
+  options={[
+    { text: "P3 : une seule utilisatrice, un seul dossier.", correct: false },
+    { text: "P2 : le service fonctionne, il ne s'agit que d'un affichage.", correct: false },
+    { text: "P1 : doute sur l'exactitude d'un plan de soins (impact élevé), soignants qui doivent agir maintenant (urgence élevée).", correct: true },
+  ]}
+  explanation="Le nombre d'utilisateurs touchés n'est pas le seul critère d'impact : un risque direct pour un patient, et une possible atteinte à l'intégrité de données de santé, suffisent à classer l'impact en élevé."
+/>
+
+<SelectionMultiple
+  client:visible
+  question="Pour ce même incident, quelles actions sont attendues ?"
+  elements={[
+    { text: "Demander à l'établissement de passer en mode dégradé pour l'unité et de vérifier le traitement sur le dossier papier ou auprès du médecin", correct: true, pourquoi: "La sécurité du patient d'abord : on ne se fie plus à l'écran tant que la cause n'est pas connue." },
+    { text: "Chercher si d'autres dossiers sont touchés (requête de contrôle, journaux d'accès et de modification)", correct: true, pourquoi: "Un dossier faux signalé en cache souvent d'autres, que personne n'a remarqués." },
+    { text: "Retirer un déploiement ou une migration récents s'ils sont la cause probable", correct: true, pourquoi: "Atténuer avant de comprendre (chapitre 17)." },
+    { text: "Corriger le dossier directement en base pour gagner du temps", correct: false, pourquoi: "On détruirait les traces nécessaires à l'enquête, et l'on interviendrait sur des données de santé sans validation : l'activité 5 exige une validation préalable des interventions." },
+    { text: "Prévenir le DPO et l'établissement, responsable du traitement", correct: true, pourquoi: "Une atteinte possible à l'intégrité de données de santé est une violation potentielle au sens du RGPD." },
+  ]}
+  explanation="Incident majeur, retour d'expérience obligatoire (chapitre 20), et conservation des traces dès le début."
+/>

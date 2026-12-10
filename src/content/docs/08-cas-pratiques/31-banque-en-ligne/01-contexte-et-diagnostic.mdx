@@ -1,0 +1,189 @@
+---
+title: "Cas : une banque en ligne, contexte et diagnostic"
+description: Une banque sans agence, des virements instantanés à toute heure, un dossier d'architecture qui promet l'impossible et huit constats à classer.
+sidebar:
+  order: 1
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import CalculateurReplication from '@/components/interactive/CalculateurReplication';
+
+Une banque en ligne n'a pas d'agence où accueillir ses clients quand le système d'information
+est arrêté : le site et l'application **sont** la banque. Ses clients paient par carte à toute
+heure, envoient des virements instantanés le dimanche soir et attendent un solde juste au
+centime. Ce cas traite des questions qui deviennent centrales à ce niveau d'exigence : la
+**cohérence des données**, la **répartition sur plusieurs sites** et le règlement européen
+**DORA**, applicable depuis le 17 janvier 2025.
+
+<TeacherNote title="Organisation du chapitre (environ 5 h)">
+  <ul>
+    <li>Contexte et diagnostic : 40 min. Faire classer les huit constats <strong>avant</strong> de lire la suite, par groupes de trois ou quatre.</li>
+    <li>Architecture cible et compromis : 1 h, avec le comparateur des options.</li>
+    <li>Un virement correct, puis concurrence et pannes : 1 h 30. Le SQL de ces pages a été exécuté sur PostgreSQL 16.15 ; si les étudiants disposent d'une instance, faites-leur rejouer les essais.</li>
+    <li>DORA article par article, avec le classificateur : 1 h.</li>
+    <li>Accessibilité et résultats mesurés : 30 min.</li>
+    <li>Questions de synthèse : 30 min, en autonomie.</li>
+  </ul>
+  Le cas réinvestit les parties III à VI. Il suppose connus la réplication (chapitre 21), la
+  bascule et le <em>split-brain</em> (chapitre 22), le budget d'erreur (chapitre 24) et les
+  délais de notification (chapitre 17). Les références réglementaires ont été vérifiées sur les
+  textes publiés au Journal officiel de l'Union européenne ; les points de droit français qui
+  n'ont pas pu l'être sont signalés dans le texte.
+</TeacherNote>
+
+Les entreprises, les personnes et les incidents de ce cas sont **fictifs**. L'entreprise
+s'appuie sur une seule plateforme d'hébergement, décrite par ses caractéristiques plutôt que
+par une marque, et aucun prix n'est donné : les tarifs changent trop vite et ne changent rien
+au raisonnement. Les deux autres cas de la partie traitent d'une
+[PME de commerce en ligne](/08-cas-pratiques/29-pme-commerce-en-ligne/01-contexte-et-diagnostic/)
+et d'un [éditeur de logiciel pour les établissements de soins](/08-cas-pratiques/30-editeur-saas-sante/01-contexte-et-diagnostic/).
+
+## Le contexte
+
+**Banque Exemple** est un établissement de crédit agréé et supervisé par l'Autorité de
+contrôle prudentiel et de résolution (ACPR). Son site est `banque.exemple.fr`.
+
+| Critère | Valeur |
+|---|---|
+| Clients | 320 000 particuliers |
+| Effectif | 520 salariés, dont 70 à la direction des systèmes d'information (exploitation, sécurité, développement) |
+| Canaux | Application mobile (85 % des connexions), site web, centre de relation clients |
+| Services | Comptes courants, cartes de paiement, virements SEPA dont **virements instantanés**, épargne, crédit à la consommation |
+| Volumes | 1,2 million de virements instantanés par mois ; autorisations de paiement par carte 24 h sur 24 |
+| Prestataires critiques | Un opérateur de centres de données et de nuage (une seule plateforme), un processeur de paiements par carte, l'éditeur du logiciel de tenue de comptes |
+
+**La plateforme d'hébergement** exploite en Île-de-France trois centres de données distants
+de 20 à 40 km (les sites A1, A2 et A3, qui forment la **région A**) et un quatrième à environ
+450 km (la **région B**).
+
+### Plus de fenêtre de nuit
+
+Le règlement (UE) 2024/886 a modifié le règlement SEPA : les prestataires de services de
+paiement de la zone euro doivent permettre de **recevoir** des virements instantanés depuis le
+9 janvier 2025 et d'en **envoyer** depuis le 9 octobre 2025. Le virement instantané est défini
+comme un virement « exécuté immédiatement, 24 heures sur 24 et quel que soit le jour civil » ;
+la banque du bénéficiaire doit mettre les fonds à disposition **dans un délai de dix secondes**
+à compter de la réception de l'ordre par la banque du payeur. Si la confirmation n'arrive pas
+dans ce délai, la banque du payeur doit rétablir immédiatement le compte du payeur.
+
+Il n'y a donc plus de « fenêtre de nuit » pour arrêter la chaîne de paiement. En volume,
+1,2 million de virements par mois représentent 40 000 par jour, soit **0,46 par seconde** en
+moyenne, et quelques-uns par seconde aux heures de pointe : la difficulté n'est pas le débit,
+c'est la **disponibilité** et la **cohérence**.
+
+<ExerciseBlock title="Vérifier un ordre de grandeur" difficulty={1}>
+  <ReponseNumerique
+    client:visible
+    question="Avec un mois de 30 jours, combien de virements instantanés par seconde en moyenne (deux décimales) ?"
+    attendu={0.46}
+    tolerance={0.006}
+    unite="par seconde"
+    indice="1 200 000 ÷ (30 × 86 400)."
+    solution="1 200 000 ÷ 30 = 40 000 par jour ; 40 000 ÷ 86 400 s = 0,46 par seconde. Un seul serveur traite ce débit sans effort : ce n'est pas la capacité qui est en jeu."
+  />
+</ExerciseBlock>
+
+## Le diagnostic initial
+
+En janvier 2025, à l'entrée en application de DORA, la direction des risques demande une revue
+de l'architecture et de l'exploitation. Le dossier d'architecture affirme :
+
+> « Actif-actif entre Paris et la région B, deux bases PostgreSQL primaires en réplication
+> bi-synchrone, latence inférieure à 5 ms, RPO nul, RTO nul. »
+
+La revue montre une autre réalité :
+
+| N° | Constat | Chapitres du livre |
+|---|---|---|
+| 1 | Il n'y a **qu'un** primaire PostgreSQL, sur le site A1. La « deuxième base primaire » est une réplique **asynchrone** en région B, dont le retard n'est pas supervisé ; il a atteint 4 minutes lors d'un traitement de nuit | 21 |
+| 2 | Aucune bascule vers la région B n'a jamais été exercée ; la procédure tient en une page et date de 2022 | 11, 12 |
+| 3 | Les sauvegardes sont copiées en région B, mais **avec les mêmes comptes d'administration** que la production ; aucune copie immuable | 9 |
+| 4 | Le code de virement du logiciel de tenue de comptes a été écrit pour une seule instance : sous charge, des interblocages apparaissent, et des virements rejoués après une coupure réseau ont été **débités deux fois** (17 cas en 2024, régularisés à la main) | 6, 7 |
+| 5 | Le processus de gestion des incidents ne prévoit ni la classification selon les critères de DORA, ni les délais de déclaration à l'ACPR | 17, 18 |
+| 6 | Aucun registre des contrats de prestations informatiques ; aucune stratégie de sortie pour la plateforme d'hébergement, dont dépendent toutes les fonctions critiques | 27 |
+| 7 | Tests de sécurité : un test d'intrusion annuel, sans programme d'ensemble | 23, 27 |
+| 8 | L'application mobile n'a jamais été évaluée en accessibilité ; l'authentification forte repose uniquement sur la reconnaissance faciale ou sur la saisie d'un code sur un clavier dont les touches changent de place | 26 |
+
+Les chapitres 6, 7, 26 et 27 du livre (maintenance corrective, gestion des changements,
+accessibilité, normes et réglementations) ne sont pas encore adaptés dans ce cours. Pour les
+autres : [sauvegarde](/03-sauvegarde-continuite/09-strategies-de-sauvegarde/03-regle-3-2-1-et-rancongiciels/),
+[tests de restauration](/03-sauvegarde-continuite/11-tests-de-restauration/01-pourquoi-les-restaurations-echouent/),
+[plans de reprise](/03-sauvegarde-continuite/12-plans-de-continuite-et-de-reprise/01-vocabulaire-et-demarche/),
+[incidents](/05-gestion-incidents/17-cycle-de-vie-incident/01-vocabulaire/),
+[classification](/05-gestion-incidents/18-classification-priorisation/03-gravite-et-reclassement/),
+[réplication](/06-disponibilite-resilience/21-architectures-haute-disponibilite/03-replication-et-sites/),
+[tests de résilience](/06-disponibilite-resilience/23-tests-de-resilience/01-principes/).
+
+<ExerciseBlock title="À vous d'abord" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    question="Avant de lire la suite : quels constats faut-il traiter en priorité, parce qu'ils exposent à une perte d'argent ou de données dès aujourd'hui ?"
+    elements={[
+      { text: "1. Réplique régionale asynchrone non supervisée", correct: true, pourquoi: "Personne ne sait ce qu'on perdrait en cas de sinistre régional : 4 minutes de retard, ce sont des milliers d'opérations. Superviser le retard prend une journée." },
+      { text: "3. Sauvegardes administrées avec les comptes de production", correct: true, pourquoi: "Un attaquant qui prend la production efface aussi les sauvegardes : c'est le scénario type des rançongiciels (chapitre 9)." },
+      { text: "4. Doubles débits et interblocages", correct: true, pourquoi: "Le défaut produit déjà des pertes pour les clients (17 cas en 2024) ; il se reproduira à chaque coupure réseau." },
+      { text: "7. Pas de programme de tests de sécurité", correct: false, pourquoi: "Important et exigé par DORA, mais il se construit sur des mois ; il ne crée pas à lui seul une perte immédiate." },
+      { text: "8. Accessibilité de l'application", correct: false, pourquoi: "Obligation réelle depuis juin 2025 et clients exclus aujourd'hui, mais la correction passe par un audit puis des versions de l'application : à planifier, pas à traiter dans la semaine." },
+    ]}
+    explanation="Les constats 2, 5 et 6 relèvent de l'organisation et de la conformité : ils se traitent en parallèle, sur quelques mois. Les constats 1, 3 et 4 exposent à une perte dès aujourd'hui, et deux d'entre eux se corrigent vite. Comme dans le cas de la PME (chapitre 29), le classement combine la gravité, la probabilité et le coût de la correction."
+  />
+</ExerciseBlock>
+
+## Un schéma impossible
+
+Le constat n° 1 mérite qu'on s'y arrête : le schéma du dossier d'architecture est
+**physiquement et techniquement irréaliste**.
+
+**La physique.** Entre deux sites distants de 450 km, avec un câble 30 % plus long que la
+ligne droite, la lumière met au minimum 2 × 450 × 1,3 ÷ 200 ≈ **5,9 ms** pour un aller-retour
+dans la fibre, et les équipements réseau ajoutent leur part. Une écriture synchrone entre ces
+deux sites ne peut pas descendre sous ce plancher : « moins de 5 ms » est impossible. Un
+traitement qui enchaîne 10 000 écritures confirmées une à une y perd près d'une minute
+(58,5 s).
+
+<CalculateurReplication client:visible />
+
+**Le logiciel.** PostgreSQL n'a pas de mode « deux primaires synchrones ». La réplication
+native désigne **un** primaire, qui accepte les écritures, et des répliques, synchrones ou
+asynchrones, qui les reçoivent. Écrire sur deux sites à la fois demande soit une réplication
+logique bidirectionnelle avec gestion des conflits, soit une base de données distribuée
+([chapitre 21](/06-disponibilite-resilience/21-architectures-haute-disponibilite/03-replication-et-sites/)).
+Pour des soldes bancaires, un conflit d'écriture n'est pas acceptable.
+
+**Le RTO nul n'existe pas.** Même dans la meilleure architecture, il faut détecter la panne
+et décider ([chapitre 22](/06-disponibilite-resilience/22-redondance-et-bascule/03-bascule-et-split-brain/)).
+
+<CommonError title="Croire le dossier d'architecture">
+  Un dossier d'architecture est une **affirmation**, pas une preuve. Seuls la configuration
+  réelle (`synchronous_standby_names`, `pg_stat_replication`), les mesures (retard de
+  réplication, durée de bascule) et les exercices disent ce que l'architecture fait. C'est
+  aussi ce qu'attend DORA : des tests, pas des descriptions.
+</CommonError>
+
+<Quiz
+  client:visible
+  contexte={`primaire=# SELECT application_name, sync_state, replay_lag FROM pg_stat_replication;
+ application_name | sync_state |    replay_lag
+------------------+------------+-----------------
+ b1               | async      | 00:03:58.214311`}
+  question="Que montre cette requête, lancée sur le primaire du site A1 pendant le traitement de nuit ?"
+  options={[
+    { text: "La réplique b1 est synchrone : le dossier d'architecture est exact.", correct: false },
+    { text: "La réplique b1 est asynchrone et rejoue les écritures avec près de 4 minutes de retard : un sinistre sur la région A ferait perdre ces 4 minutes.", correct: true },
+    { text: "La réplique b1 est en panne.", correct: false },
+  ]}
+  explanation="sync_state = async : le primaire n'attend pas b1 pour confirmer une écriture. replay_lag mesure le retard de rejeu. C'est la mesure qui contredit le dossier, et c'est elle qu'il faut superviser, avec une alerte (chapitres 13 et 16)."
+/>
+
+<KeyConcept title="Ce que le cas va montrer">
+  Une architecture se choisit par **compromis** explicites : chaque milliseconde ajoutée à une
+  écriture, chaque seconde de RPO acceptée, chaque bascule laissée à la décision humaine se
+  justifie par un scénario et se vérifie par un exercice. La page suivante compare trois
+  options pour la base de tenue de comptes.
+</KeyConcept>

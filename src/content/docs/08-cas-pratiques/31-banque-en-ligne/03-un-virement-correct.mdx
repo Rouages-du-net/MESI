@@ -1,0 +1,255 @@
+---
+title: Un virement correct
+description: Cinq garanties sans lesquelles aucun virement n'est sûr, une fonction PostgreSQL qui les met en œuvre, et ses essais fonctionnels.
+sidebar:
+  order: 3
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Le constat n° 4 (interblocages, doubles débits) n'est pas un problème d'infrastructure : c'est
+du code qui ne tient compte ni de la concurrence ni des rejeux. Ajouter des serveurs ou des
+répliques n'y changera rien. La réparation définitive passe par une correction du logiciel,
+livrée comme un changement (chapitres 6 et 7 du livre).
+
+Voici une version minimale, mais correcte, du virement interne, sous forme de fonction
+PostgreSQL. Elle ne reproduit pas un système bancaire (comptabilité en partie double, devises,
+dates de valeur, plafonds, lutte contre la fraude en sont absents) : elle montre les **cinq
+garanties** sans lesquelles aucun virement n'est sûr.
+
+1. **Une seule transaction** : débit, crédit, enregistrement du virement et ligne d'audit
+   réussissent ensemble ou échouent ensemble.
+2. **Des contrôles avant toute écriture** : montant strictement positif avec au plus deux
+   décimales, comptes distincts, comptes existants, provision suffisante.
+3. **Un verrouillage dans un ordre déterministe** : les deux comptes sont verrouillés par
+   `SELECT … FOR UPDATE`, toujours le plus petit identifiant d'abord, pour que deux virements
+   croisés ne s'attendent jamais mutuellement.
+4. **L'idempotence** : le client fournit une clé unique par virement ; si la même requête est
+   rejouée (coupure réseau, double clic, nouvelle tentative automatique), elle renvoie le
+   résultat du premier traitement au lieu de débiter une seconde fois.
+5. **Un journal d'audit** que l'application ne peut ni modifier ni effacer.
+
+## Le schéma et la fonction
+
+```sql
+-- virement.sql : schéma minimal et fonction de virement interne (PostgreSQL 16)
+-- Pédagogique : un vrai système bancaire tient une comptabilité en partie double,
+-- gère les devises, les dates de valeur, les plafonds, la lutte contre la fraude, etc.
+
+CREATE TABLE comptes (
+    id                 bigint PRIMARY KEY,
+    titulaire          text           NOT NULL,
+    solde              numeric(15,2)  NOT NULL DEFAULT 0,
+    decouvert_autorise numeric(15,2)  NOT NULL DEFAULT 0 CHECK (decouvert_autorise >= 0),
+    CONSTRAINT solde_minimal CHECK (solde >= -decouvert_autorise)   -- filet de sécurité
+);
+
+CREATE TABLE virements (
+    id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    cle_idempotence uuid          NOT NULL UNIQUE,      -- fournie par le client
+    compte_debit    bigint        NOT NULL REFERENCES comptes(id),
+    compte_credit   bigint        NOT NULL REFERENCES comptes(id),
+    montant         numeric(15,2) NOT NULL CHECK (montant > 0),
+    cree_le         timestamptz   NOT NULL DEFAULT now(),
+    CHECK (compte_debit <> compte_credit)
+);
+
+CREATE TABLE journal_audit (
+    id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    horodatage timestamptz NOT NULL DEFAULT clock_timestamp(),
+    acteur     text        NOT NULL,
+    action     text        NOT NULL,
+    details    jsonb       NOT NULL
+);
+
+CREATE FUNCTION effectuer_virement(p_cle uuid, p_debit bigint, p_credit bigint,
+                                   p_montant numeric)
+RETURNS bigint
+LANGUAGE plpgsql
+SECURITY DEFINER                      -- s'exécute avec les droits du propriétaire
+SET search_path = public, pg_temp     -- indispensable avec SECURITY DEFINER
+AS $$
+DECLARE
+    v_existant virements%ROWTYPE;
+    v_solde    numeric(15,2);
+    v_decouv   numeric(15,2);
+    v_id       bigint;
+BEGIN
+    -- 1. Contrôles des paramètres, avant toute écriture
+    IF p_cle IS NULL OR p_debit IS NULL OR p_credit IS NULL OR p_montant IS NULL THEN
+        RAISE EXCEPTION 'paramètre manquant' USING ERRCODE = '22004';
+    END IF;
+    IF p_montant <= 0 OR p_montant <> round(p_montant, 2) THEN
+        RAISE EXCEPTION 'montant invalide : %', p_montant USING ERRCODE = '22023';
+    END IF;
+    IF p_debit = p_credit THEN
+        RAISE EXCEPTION 'comptes débité et crédité identiques' USING ERRCODE = '22023';
+    END IF;
+
+    -- 2. Verrouiller les deux comptes TOUJOURS dans le même ordre (plus petit id d'abord) :
+    --    deux virements croisés A→B et B→A ne peuvent plus s'attendre mutuellement.
+    PERFORM 1 FROM comptes WHERE id = least(p_debit, p_credit) FOR UPDATE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'compte inexistant : %', least(p_debit, p_credit) USING ERRCODE = 'P0002';
+    END IF;
+    PERFORM 1 FROM comptes WHERE id = greatest(p_debit, p_credit) FOR UPDATE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'compte inexistant : %', greatest(p_debit, p_credit) USING ERRCODE = 'P0002';
+    END IF;
+
+    -- 3. Idempotence, APRÈS le verrouillage : une requête rejouée en parallèle attend
+    --    la première, puis la retrouve ici au lieu de débiter une seconde fois.
+    SELECT * INTO v_existant FROM virements WHERE cle_idempotence = p_cle;
+    IF FOUND THEN
+        IF (v_existant.compte_debit, v_existant.compte_credit, v_existant.montant)
+           = (p_debit, p_credit, p_montant) THEN
+            RETURN v_existant.id;                       -- rejeu : même résultat, aucun effet
+        END IF;
+        RAISE EXCEPTION 'clé d''idempotence déjà utilisée pour un autre virement'
+              USING ERRCODE = '23505';
+    END IF;
+
+    -- 4. Provision suffisante ?
+    SELECT solde, decouvert_autorise INTO v_solde, v_decouv FROM comptes WHERE id = p_debit;
+    IF v_solde - p_montant < -v_decouv THEN
+        RAISE EXCEPTION 'provision insuffisante sur le compte %', p_debit USING ERRCODE = 'P0001';
+    END IF;
+
+    -- 5. Écritures : elles réussissent toutes ou aucune (une seule transaction)
+    INSERT INTO virements (cle_idempotence, compte_debit, compte_credit, montant)
+    VALUES (p_cle, p_debit, p_credit, p_montant)
+    RETURNING id INTO v_id;
+    UPDATE comptes SET solde = solde - p_montant WHERE id = p_debit;
+    UPDATE comptes SET solde = solde + p_montant WHERE id = p_credit;
+    INSERT INTO journal_audit (acteur, action, details)
+    VALUES (session_user, 'virement',
+            jsonb_build_object('virement', v_id, 'debit', p_debit, 'credit', p_credit,
+                               'montant', p_montant, 'cle', p_cle));
+    RETURN v_id;
+END;
+$$;
+
+-- Le rôle de l'application ne peut QUE appeler la fonction et lire ; il ne peut ni
+-- modifier un solde directement, ni effacer le journal d'audit.
+CREATE ROLE appli LOGIN;
+REVOKE ALL ON comptes, virements, journal_audit FROM PUBLIC;
+REVOKE ALL ON FUNCTION effectuer_virement(uuid, bigint, bigint, numeric) FROM PUBLIC;
+GRANT SELECT ON comptes, virements TO appli;
+GRANT EXECUTE ON FUNCTION effectuer_virement(uuid, bigint, bigint, numeric) TO appli;
+```
+
+## Les choix qui comptent
+
+- **`numeric(15,2)`, jamais de nombre à virgule flottante.** En virgule flottante,
+  `0.1 + 0.2` ne vaut pas exactement `0.3`. Un montant en euros se stocke en décimal exact, ou
+  en centimes entiers.
+- **La contrainte `CHECK (solde >= -decouvert_autorise)`** double le contrôle de provision :
+  si un autre chemin du code oubliait le contrôle, la base refuserait quand même l'écriture.
+- **L'idempotence est vérifiée après le verrouillage.** Si deux requêtes identiques arrivent
+  en même temps, la seconde attend la fin de la première sur le verrou du compte ; au niveau
+  d'isolation par défaut de PostgreSQL (*read committed*), sa lecture suivante voit le
+  virement validé et renvoie son identifiant. La contrainte `UNIQUE` sur la clé reste un filet
+  de sécurité. La page suivante le montre pas à pas.
+- **`SECURITY DEFINER`** fait exécuter la fonction avec les droits de son propriétaire :
+  l'application n'a **aucun** droit d'écriture direct sur les tables. Le `SET search_path`
+  empêche de détourner la fonction en créant, dans un schéma où l'on peut écrire, des objets
+  homonymes de ceux qu'elle utilise ; `pg_temp` est placé en dernier pour la même raison.
+- **Les refus ne laissent pas de trace dans `journal_audit`**, puisque l'exception annule la
+  transaction. Les tentatives refusées sont tracées par l'application dans ses journaux
+  ([chapitre 14](/04-supervision-journalisation/14-journalisation/05-cadre-et-protection/)),
+  et les plus suspectes (rafales de refus, montants anormaux) alimentent la détection de
+  fraude.
+
+## Les essais fonctionnels
+
+Sur une instance jetable de PostgreSQL 16.15, avec un compte 1 doté de 100 € sans découvert
+et un compte 2 doté de 50 € et de 200 € de découvert autorisé :
+
+```console
+--- virement normal 30 € de 1 vers 2
+ effectuer_virement
+--------------------
+                  1
+--- rejeu de la même requête (même clé)
+                  1
+--- même clé, autre montant
+ERROR:  clé d'idempotence déjà utilisée pour un autre virement
+--- montant négatif
+ERROR:  montant invalide : -500
+--- montant à trois décimales
+ERROR:  montant invalide : 10.005
+--- compte inexistant
+ERROR:  compte inexistant : 99
+--- même compte
+ERROR:  comptes débité et crédité identiques
+--- provision insuffisante (solde 70, pas de découvert ; 70,01 € demandés)
+ERROR:  provision insuffisante sur le compte 1
+--- découvert autorisé : le compte 2 (80 €, découvert 200 €) vire 250 € au compte 1
+                  2
+--- état final
+ id |  solde
+----+---------
+  1 |  320.00
+  2 | -170.00
+ virements : 2 ; lignes du journal d'audit : 2
+```
+
+Le rejeu n'a produit ni second virement ni second débit. Connecté avec le rôle de
+l'application :
+
+```console
+banque=> UPDATE comptes SET solde = 1000000 WHERE id = 1;
+ERROR:  permission denied for table comptes
+banque=> DELETE FROM journal_audit;
+ERROR:  permission denied for table journal_audit
+banque=> INSERT INTO virements (cle_idempotence, compte_debit, compte_credit, montant)
+         VALUES (gen_random_uuid(), 1, 2, 1);
+ERROR:  permission denied for table virements
+banque=> SELECT effectuer_virement(gen_random_uuid(), 1, 2, 5);
+ effectuer_virement
+--------------------
+                  3
+```
+
+<ExerciseBlock title="Vérifier sa lecture" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    question="Dans la fonction, quels éléments empêchent un double débit quand le client renvoie sa requête après une coupure réseau ?"
+    elements={[
+      { text: "La clé d'idempotence fournie par le client et recherchée avant toute écriture", correct: true, pourquoi: "C'est le mécanisme principal : la requête rejouée retrouve le virement et renvoie son identifiant." },
+      { text: "La contrainte UNIQUE sur cle_idempotence", correct: true, pourquoi: "Filet de sécurité : si un autre chemin du code oubliait la recherche, la seconde insertion échouerait au lieu de débiter." },
+      { text: "Le verrouillage des comptes avant la recherche de la clé", correct: true, pourquoi: "Il couvre le cas où les deux envois arrivent en même temps : le second attend que le premier ait validé, puis le trouve." },
+      { text: "Le type numeric(15,2)", correct: false, pourquoi: "Il évite les erreurs d'arrondi, pas les doubles débits." },
+      { text: "SECURITY DEFINER", correct: false, pourquoi: "Il protège contre une écriture directe sur les tables, pas contre un rejeu de la fonction." },
+    ]}
+    explanation="Une clé générée par le serveur ne servirait à rien : le client qui renvoie sa requête doit renvoyer la MÊME clé. Elle est donc créée par l'application mobile avant le premier envoi, et conservée jusqu'à ce qu'une réponse arrive."
+  />
+</ExerciseBlock>
+
+<CommonError title="Générer la clé d'idempotence côté serveur">
+  Si le serveur attribue une nouvelle clé à chaque requête reçue, deux envois de la même
+  demande portent deux clés différentes : l'idempotence ne protège plus de rien. La clé
+  identifie **l'intention** du client (ce virement-là), pas la requête HTTP.
+</CommonError>
+
+<Quiz
+  client:visible
+  question="Un développeur propose de remplacer le contrôle de provision de la fonction par la seule contrainte CHECK (solde >= -decouvert_autorise), « puisque la base refuse de toute façon ». Qu'en pensez-vous ?"
+  options={[
+    { text: "C'est équivalent : on peut supprimer le contrôle dans la fonction.", correct: false },
+    { text: "La contrainte reste utile, mais le contrôle explicite donne une erreur claire et un code d'erreur propre, avant toute écriture ; les deux se complètent.", correct: true },
+    { text: "La contrainte est inutile : il faut la supprimer.", correct: false },
+  ]}
+  explanation="La contrainte est un filet de sécurité commun à tous les chemins du code. Le contrôle explicite produit un message compréhensible (« provision insuffisante ») que l'application peut traduire pour le client, alors qu'une violation de contrainte arrive après l'insertion du virement et produit une erreur technique. La défense en profondeur garde les deux."
+/>
+
+<KeyConcept title="La base, dernière ligne de défense">
+  Contraintes `CHECK` et `UNIQUE`, droits limités du rôle applicatif, fonction qui porte les
+  règles : la base garantit la cohérence même si un autre programme, un script de reprise ou
+  une erreur humaine passe à côté du code de l'application. Pour des soldes bancaires, c'est
+  le minimum.
+</KeyConcept>

@@ -1,0 +1,194 @@
+---
+title: "Questions sur le cas"
+description: Six questions sur le cas de Maison Lainière, avec leur corrigé ; ordre des priorités, réplique et sauvegarde, budget d'erreur et absence d'astreinte, microentreprise, capacité N+1, incident pendant le Black Friday.
+sidebar:
+  order: 7
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+<TeacherNote title="Déroulement (30 à 40 min)">
+  Questions 1, 2 et 5 en autonomie, avec les outils interactifs ; questions 3 et 6 en débat
+  collectif, en faisant jouer la gérante par un étudiant ; question 4 en binômes, en exigeant
+  une conclusion écrite et justifiée.
+</TeacherNote>
+
+## 1. Pourquoi d'abord le certificat et le port ouvert ?
+
+<ExerciseBlock title="Question 1" difficulty={2}>
+  <p>
+    Pourquoi le certificat TLS et le port PostgreSQL ouvert passent-ils avant la réplique de la
+    base, alors que la perte de la base est le risque le plus grave ?
+  </p>
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé de la question 1</summary>
+
+  Le classement combine la gravité, la probabilité **et l'échéance**, ainsi que le coût de la
+  correction. Le certificat expire dans 23 jours : la panne est certaine si l'on ne fait rien,
+  et la correction prend une heure. Le port PostgreSQL ouvert sur Internet peut être exploité à
+  tout moment, et sa fermeture prend quelques heures avec les précautions nécessaires. La
+  réplique demande plusieurs semaines de préparation (montée de version, tests). On traite
+  d'abord les risques **imminents et peu coûteux à réduire**, puis les risques graves qui
+  demandent du temps. Pendant ce délai, une copie quotidienne de l'export hors de `bdd1`, puis
+  la sauvegarde hors site (phase 2, mars) couvrent déjà la perte de la base, avec un RTO plus
+  long.
+</details>
+
+## 2. La réplique suffit-elle ?
+
+<ExerciseBlock title="Question 2" difficulty={1}>
+  <Quiz
+    client:visible
+    contexte="La direction propose de supprimer la sauvegarde, puisque la réplique en zone B « contient déjà toutes les données »."
+    question="Que répondez-vous ?"
+    options={[
+      { text: "D'accord : la réplique est à jour à quelques secondes près, c'est mieux qu'une sauvegarde de la nuit.", correct: false },
+      { text: "Non : la réplique recopie aussi les erreurs et les attaques, et elle est dans la même région, administrée par les mêmes comptes.", correct: true },
+      { text: "D'accord, à condition de passer la réplique en mode synchrone.", correct: false },
+    ]}
+    explanation="Voir le corrigé détaillé ci-dessous."
+  />
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé de la question 2</summary>
+
+  Une réplique n'est pas une sauvegarde (chapitres 9 et 10). Elle recopie en quelques secondes
+  une suppression accidentelle, une corruption logicielle ou un chiffrement par rançongiciel ;
+  elle ne permet pas de revenir à hier. Elle protège contre la **panne matérielle ou la perte
+  d'une zone** ; la sauvegarde, contre les **erreurs et les attaques**. Il faut les deux. En
+  outre, la réplique est dans la même région et administrée par les mêmes comptes : elle ne
+  protège ni contre la perte de la région, ni contre un administrateur compromis, contrairement
+  à la copie immuable dans la deuxième région. Une réplique synchrone n'y changerait rien, et
+  bloquerait les écritures si elle tombait.
+</details>
+
+## 3. Pas d'astreinte la nuit
+
+<ExerciseBlock title="Question 3" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Panne totale autorisée par mois de 30 jours avec un objectif de 99,5 %, en minutes ?"
+    attendu={216}
+    tolerance={0.5}
+    unite="min"
+    solution="0,5 % × 30 × 24 × 60 = 216 minutes, soit 3 h 36."
+  />
+  <p>Justifiez ensuite le choix de ne pas avoir d'astreinte la nuit hors période de pic.</p>
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé de la question 3</summary>
+
+  0,5 % × 30 × 24 × 60 = **216 minutes**, soit 3 h 36 par mois de 30 jours. Une panne
+  survenant à 23 h et traitée à 8 h dure 9 heures : mesurée en temps, elle consomme à elle seule
+  deux mois et demi de budget. Le choix de ne pas avoir d'astreinte n'est donc pas justifié par
+  le budget en temps, mais par un **arbitrage écrit** : la nuit, le trafic est faible, et la
+  mesure en requêtes (chapitre 24) pèse moins une panne nocturne que la mesure en temps ; une
+  astreinte légale et soutenable coûte cher pour une équipe d'une personne et demie ; les
+  pannes de nuit ont été rares. La direction accepte ce risque **par écrit**, et la décision est
+  revue si les pannes nocturnes se multiplient. Pendant les pics, où le coût d'une heure est
+  multiplié, l'astreinte est achetée au prestataire.
+</details>
+
+## 4. Microentreprise ?
+
+<ExerciseBlock title="Question 4" difficulty={2}>
+  <p>
+    Un concurrent de 8 salariés et 1,5 M€ de chiffre d'affaires est-il soumis aux exigences
+    d'accessibilité du commerce électronique ? Et Maison Lainière si elle passait à 9 salariés,
+    avec le même chiffre d'affaires de 3 M€ ?
+  </p>
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé de la question 4</summary>
+
+  Le concurrent occupe moins de 10 personnes et réalise moins de 2 M€ de chiffre d'affaires :
+  c'est une **microentreprise** au sens de la directive (UE) 2019/882, exonérée pour ses
+  services. Il reste libre, et avisé, de rendre son site accessible.
+
+  Maison Lainière à 9 salariés remplirait le critère d'effectif. Son chiffre d'affaires de
+  3 M€ dépasse le seuil, mais la directive admet le chiffre d'affaires **ou** le total du
+  bilan : si son bilan n'excède pas 2 M€, elle **serait** une microentreprise, donc exonérée ;
+  s'il les dépasse aussi, elle ne le serait pas. Il faut vérifier les trois chiffres et
+  documenter la conclusion, en s'appuyant sur le texte de transposition en vigueur (chapitre 26
+  du livre). Une entreprise qui réduit son effectif pour échapper à l'obligation garde
+  d'ailleurs ses clients handicapés : l'exonération ne les fait pas disparaître.
+</details>
+
+## 5. Pourquoi un troisième serveur ?
+
+<ExerciseBlock title="Question 5" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Avec deux serveurs de 40 req/s et un pic estimé à 37 req/s, utilisation du serveur restant après la perte de l'autre, en % (arrondi à l'unité) ?"
+    attendu={92}
+    tolerance={1}
+    unite="%"
+    solution="36,7 ÷ 40 ≈ 92 % (37 ÷ 40 = 92,5 %) : le serveur passe, sans marge. Le pic réel a d'ailleurs été de 41 req/s, soit 102,5 %."
+  />
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé de la question 5</summary>
+
+  La capacité se calcule **en perdant un serveur** (chapitre 21). Avec deux serveurs, la perte
+  de l'un laisse 40 requêtes par seconde pour un pic estimé à 37 : 92 % d'utilisation, sans
+  marge pour une estimation fausse. Le pic réel a été de 41 requêtes par seconde : il aurait
+  saturé le serveur restant. Avec trois serveurs, la perte de l'un laisse 80 requêtes par
+  seconde : 46 % d'utilisation pour l'estimation, 51 % pour le pic réel, sous le seuil de 70 à
+  80 % visé au chapitre 21.
+</details>
+
+## 6. L'alerte de 20 h 15
+
+<ExerciseBlock title="Question 6" difficulty={3}>
+  <p>
+    Pendant le Black Friday, l'alerte <code>CommandeBudgetErreurConsommationRapide</code> se
+    déclenche à 20 h 15 : 8 % des validations de commande échouent depuis une dizaine de
+    minutes. Quelle priorité, quelles premières actions ?
+  </p>
+  <Quiz
+    client:visible
+    question="Quelle est la première chose à faire, une fois l'incident majeur déclaré ?"
+    options={[
+      { text: "Chercher la cause racine dans le code de la dernière version.", correct: false },
+      { text: "Regarder ce qui a changé et atténuer : dépendances (prestataire de paiement), métriques par serveur pour retirer un serveur malade, désactivation d'une fonction non essentielle.", correct: true },
+      { text: "Attendre la fin du pic pour ne rien aggraver.", correct: false },
+    ]}
+    explanation="On atténue d'abord, on cherche la cause ensuite (chapitre 17). Pendant le gel, aucun changement n'a été autorisé : les dépendances externes sont les premiers suspects."
+  />
+</ExerciseBlock>
+
+<details>
+  <summary>Corrigé de la question 6</summary>
+
+  L'alerte est cohérente : avec un objectif de 99,5 %, le seuil de consommation rapide est de
+  14,4 × 0,5 % = 7,2 % d'erreurs ; 8 % le dépasse. Avec 3 % d'erreurs seulement, ni cette
+  alerte ni celle de consommation lente (seuil de 6 × 0,5 % = 3 %, comparaison stricte) ne se
+  déclencherait à coup sûr : un seuil se vérifie avant de bâtir un scénario dessus.
+
+  C'est un **P1** : service critique (validation de commande), impact élevé (8 % des
+  commandes échouent au moment le plus important de l'année), urgence élevée. On déclare un
+  incident majeur : un responsable (l'astreinte du prestataire), le canal dédié, la gérante
+  prévenue, un premier message sur la page d'état dans les 15 minutes (chapitres 17 et 19).
+
+  Premières actions : vérifier ce qui a changé (aucun changement autorisé pendant le gel :
+  regarder les dépendances, en particulier le prestataire de paiement), lire les métriques par
+  serveur pour savoir si un seul est en cause (le retirer du répartiteur), vérifier la base.
+  On **atténue d'abord** (retirer un serveur malade, désactiver une fonction non essentielle
+  comme les recommandations) et l'on cherche la cause ensuite. Un retour d'expérience suit,
+  même si l'incident ne dure que dix minutes.
+</details>
+
+Pour aller plus loin, le cas suivant change d'échelle et de contraintes :
+[un éditeur SaaS dans la santé](/08-cas-pratiques/30-editeur-saas-sante/01-contexte-et-diagnostic/),
+avec des données de santé, une certification obligatoire et une astreinte de nuit. Les
+[exercices de synthèse](/08-cas-pratiques/32-exercices-de-synthese/01-questionnaire/)
+reprennent l'ensemble du cours.

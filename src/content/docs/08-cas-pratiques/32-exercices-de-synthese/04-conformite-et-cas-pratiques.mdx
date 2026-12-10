@@ -1,0 +1,122 @@
+---
+title: "Questionnaire : conformité et cas pratiques"
+description: Questions 24 à 30 du questionnaire de synthèse, sur les parties VII et VIII (délégué à la protection des données, accessibilité du commerce électronique, certification HDS, valeur de preuve des journaux, règlement DORA), puis le bilan du questionnaire.
+sidebar:
+  order: 4
+---
+
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import Quiz from '@/components/interactive/Quiz';
+import BilanQuestionnaire from '@/components/interactive/BilanQuestionnaire';
+
+## Partie VII : conformité et accessibilité
+
+Les chapitres 25 à 28 du livre (RGPD, accessibilité, normes et réglementations, traçabilité)
+ne sont pas encore adaptés dans ce cours. Les questions restent : elles portent sur des
+obligations que les cas pratiques appliquent.
+
+<ExerciseBlock title="Questions 24 à 27" difficulty={2}>
+  <Quiz
+    client:visible
+    question="Q24. Un éditeur de logiciel en ligne, sous-traitant de ses clients, traite à grande échelle des données de santé. La désignation d'un délégué à la protection des données :"
+    options={[
+      { text: "n'est obligatoire que pour les responsables de traitement", correct: false },
+      { text: "n'est obligatoire qu'au-delà de 250 salariés", correct: false },
+      { text: "est obligatoire : l'article 37 du RGPD vise aussi les sous-traitants dont l'activité de base est un traitement à grande échelle de données sensibles", correct: true },
+      { text: 'est facultative pour les données de santé', correct: false },
+    ]}
+    explanation="L'article 37, paragraphe 1, point c), du RGPD vise « le responsable du traitement et le sous-traitant » dont les activités de base consistent en un traitement à grande échelle de catégories particulières de données (article 9), dont les données de santé. Le seuil de 250 salariés concerne l'allègement de la tenue du registre (article 30, paragraphe 5), pas le délégué. Chapitres 25 et 30 du livre ; voir aussi le cas de l'éditeur SaaS de santé."
+  />
+  <Quiz
+    client:visible
+    question="Q25. Depuis le 28 juin 2025, les exigences d'accessibilité de la directive (UE) 2019/882 s'appliquent aux services de commerce électronique :"
+    options={[
+      { text: "des seules entreprises de plus de 250 M€ de chiffre d'affaires", correct: false },
+      { text: 'des seuls organismes publics', correct: false },
+      { text: "de tous les prestataires, à l'exception des microentreprises", correct: true },
+      { text: "d'aucun prestataire privé, la directive ne visant que les produits", correct: false },
+    ]}
+    explanation="La directive exonère les microentreprises qui proposent des services (article 4, paragraphe 5). Une microentreprise, au sens de la directive (article 3, point 23), emploie moins de dix personnes et a un chiffre d'affaires annuel ou un total de bilan annuel qui n'excède pas 2 M€. Le seuil de 250 M€ relève d'un autre régime, plus ancien : l'obligation française d'accessibilité des services en ligne de certaines grandes entreprises (loi n° 2005-102 et son décret d'application). La directive vise bien des services (dont le commerce électronique), pas seulement des produits. Chapitres 26 et 29 du livre."
+  />
+  <Quiz
+    client:visible
+    question="Q26. La certification HDS est exigée :"
+    options={[
+      { text: "de tout organisme qui traite des données de santé, y compris un hôpital qui héberge lui-même ses données", correct: false },
+      { text: "de l'hébergeur de données de santé pour le compte d'un tiers, pour chaque activité d'hébergement qu'il exerce", correct: true },
+      { text: 'uniquement des hébergeurs situés hors de France', correct: false },
+      { text: 'uniquement des applications mobiles de santé', correct: false },
+    ]}
+    explanation="L'obligation du code de la santé publique vise l'hébergement de données de santé pour le compte d'un tiers ; le certificat porte sur les activités d'hébergement exercées (le référentiel en distingue six). Un établissement qui héberge ses propres données n'a pas à être certifié. Chapitres 27 et 30 du livre."
+  />
+  <Quiz
+    client:visible
+    question="Q27. Pour qu'un journal d'administration conserve sa valeur de preuve, le principe essentiel est :"
+    options={[
+      { text: 'de le chiffrer sur le serveur lui-même', correct: false },
+      { text: "que la personne dont les actions sont tracées ne puisse pas effacer ou modifier ses propres traces, grâce à une copie en temps réel hors de la machine", correct: true },
+      { text: 'de le conserver dix ans', correct: false },
+      { text: "de l'imprimer chaque mois", correct: false },
+    ]}
+    explanation="Les protections locales n'arrêtent pas un administrateur, ni un attaquant devenu administrateur ; seule une copie déjà partie vers un système qu'il ne contrôle pas est hors de sa portée. Chapitre 14 du cours (protection des journaux) et chapitre 28 du livre."
+  />
+</ExerciseBlock>
+
+## Partie VIII : cas pratiques
+
+<ExerciseBlock title="Questions 28 à 30" difficulty={2}>
+  <Quiz
+    client:visible
+    question="Q28. Dans le règlement DORA (règlement (UE) 2022/2554), l'article 12 porte sur :"
+    options={[
+      { text: 'les tests de pénétration fondés sur la menace (TLPT)', correct: false },
+      { text: 'les politiques et procédures de sauvegarde, de restauration et de rétablissement', correct: true },
+      { text: 'la notification des incidents majeurs', correct: false },
+      { text: 'les clauses contractuelles avec les prestataires', correct: false },
+    ]}
+    explanation="Repères dans DORA : article 11, réponse et rétablissement ; article 12, sauvegarde, restauration et rétablissement ; articles 17 à 19, gestion, classification et déclaration des incidents ; articles 24 à 27, tests, dont les tests de pénétration fondés sur la menace (article 26) ; articles 28 à 30, risque lié aux prestataires tiers de services TIC, dont les dispositions contractuelles (article 30). Voir le cas de la banque en ligne."
+  />
+  <Quiz
+    client:visible
+    contexte={`-- Verrouiller les deux comptes TOUJOURS dans le même ordre (plus petit id d'abord)
+PERFORM 1 FROM comptes WHERE id = least(p_debit, p_credit) FOR UPDATE;
+PERFORM 1 FROM comptes WHERE id = greatest(p_debit, p_credit) FOR UPDATE;`}
+    question="Q29. Dans la fonction de virement du cas de la banque en ligne, verrouiller les deux comptes toujours dans le même ordre sert à :"
+    options={[
+      { text: 'accélérer les virements', correct: false },
+      { text: "empêcher que deux virements croisés s'attendent mutuellement (interblocage)", correct: true },
+      { text: "garantir l'idempotence", correct: false },
+      { text: 'vérifier la provision', correct: false },
+    ]}
+    explanation="Un virement de A vers B verrouille A puis attend B ; un virement simultané de B vers A verrouille B puis attend A : interblocage. Avec un ordre fixe, les deux commencent par le même compte et l'un attend simplement l'autre. L'idempotence est assurée par une clé unique, la provision par un contrôle explicite et une contrainte CHECK."
+  />
+  <Quiz
+    client:visible
+    question="Q30. Pour un incident majeur au sens de DORA, la notification initiale doit être faite :"
+    options={[
+      { text: 'dans les 72 heures suivant la prise de connaissance', correct: false },
+      { text: 'dans les 4 heures suivant la classification comme majeur, et au plus tard 24 heures après la prise de connaissance', correct: true },
+      { text: 'dans le mois qui suit la résolution', correct: false },
+      { text: 'immédiatement, avant toute analyse', correct: false },
+    ]}
+    explanation="Délais fixés par l'article 5 du règlement délégué (UE) 2025/301 : notification initiale dans les 4 heures suivant la classification comme majeur et au plus tard 24 heures après la prise de connaissance (si l'incident n'est classé majeur qu'après ces 24 heures, 4 heures à compter de la classification) ; rapport intermédiaire au plus tard 72 heures après la notification initiale ; rapport final au plus tard un mois après le dernier rapport intermédiaire. La souplesse accordée quand un délai tombe un week-end ou un jour férié ne s'applique pas à la notification initiale ni au rapport intermédiaire des établissements de crédit. Les 72 heures sont celles du RGPD. Chapitres 12 et 31."
+  />
+</ExerciseBlock>
+
+Pour revoir ces notions : le [cas de la banque en ligne](/08-cas-pratiques/31-banque-en-ligne/01-contexte-et-diagnostic/)
+et le [cas de l'éditeur SaaS de santé](/08-cas-pratiques/30-editeur-saas-sante/01-contexte-et-diagnostic/).
+
+## Bilan
+
+Reportez ici les questions manquées des quatre pages. Une question à plusieurs réponses (Q4,
+Q10) compte comme manquée si une case au moins était fausse ; la question Q21 bis ne compte pas
+dans le score.
+
+<BilanQuestionnaire client:visible />
+
+<KeyConcept title="Un questionnaire ne remplace pas la mise en situation">
+  Les trente questions vérifient des notions isolées. Le métier consiste à les combiner sous
+  contrainte de temps et de moyens : c'est l'objet de l'
+  [exercice intégral](/08-cas-pratiques/32-exercices-de-synthese/05-mise-en-situation-analyse/).
+</KeyConcept>

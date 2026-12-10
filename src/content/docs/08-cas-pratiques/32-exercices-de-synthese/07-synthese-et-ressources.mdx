@@ -1,0 +1,170 @@
+---
+title: Synthèse finale et ressources
+description: Ce qu'il faut retenir des huit parties du livre en une page, la liste de contrôle de l'exploitant, et une sélection d'ouvrages, de sites officiels et de normes pour continuer.
+sidebar:
+  order: 7
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+
+Le livre et ce cours ont suivi le parcours d'un service, de sa mise en exploitation à sa mise en
+conformité, en posant à chaque étape la même question : **comment savoir que cela marche
+vraiment ?**
+
+<Diagramme
+  titre="Carte de l'exploitation d'un système d'information : maintenir, changer, sauvegarder, voir, réagir, tenir, respecter"
+  description="Exploitation du SI. Maintenir : types de maintenance, organisation et astreinte, indicateurs. Changer : changements, CMDB, correctifs. Sauvegarder : règle 3-2-1-1-0, RPO et RTO, tests de restauration, PCA et PRA. Voir : métriques, journaux, alertes. Réagir : incidents, priorités, communication, retours d'expérience. Tenir : redondance, réplication, chaos, budget d'erreur. Respecter : RGPD, accessibilité, certifications, traçabilité."
+  code={`mindmap
+  root((Exploitation du SI))
+    Maintenir
+      Types de maintenance
+      Organisation et astreinte
+      Indicateurs
+    Changer
+      Changements
+      CMDB
+      Correctifs
+    Sauvegarder
+      3-2-1-1-0
+      RPO et RTO
+      Tests de restauration
+      PCA et PRA
+    Voir
+      Métriques
+      Journaux
+      Alertes
+    Réagir
+      Incidents
+      Priorités
+      Communication
+      Retours d'expérience
+    Tenir
+      Redondance
+      Réplication
+      Chaos
+      Budget d'erreur
+    Respecter
+      RGPD
+      Accessibilité
+      Certifications
+      Traçabilité`}
+/>
+
+## Les huit parties en une phrase chacune
+
+- **Maintenir** (partie I du livre) suppose un vocabulaire commun (les types de maintenance des
+  normes NF EN 13306 et ISO/IEC/IEEE 14764), une organisation (rôles, astreinte légale,
+  documentation et fiches réflexes) et des indicateurs définis avant d'être mesurés.
+- **Changer sans casser** (partie II du livre) repose sur un circuit proportionné au risque, une
+  connaissance des dépendances (CMDB) et une politique de correctifs qui juge le risque réel
+  plutôt que le seul score.
+- **Sauvegarder** ([partie III](/03-sauvegarde-continuite/)) n'a de sens que si l'on sait
+  restaurer : objectifs fixés avec le métier, copie hors site et immuable, restaurations testées
+  et chronométrées, plans de continuité et de reprise exercés, scénario cyber distinct.
+- **Voir** ([partie IV](/04-supervision-journalisation/)), c'est mesurer ce que vivent les
+  utilisateurs, garder des journaux utiles, protégés et conservés le temps nécessaire, et
+  n'alerter que sur ce qui demande une action.
+- **Réagir** ([partie V](/05-gestion-incidents/)), c'est déclarer tôt, prioriser selon des
+  critères écrits, communiquer régulièrement, notifier dans les délais légaux, et apprendre sans
+  chercher de coupable.
+- **Tenir** ([partie VI](/06-disponibilite-resilience/)), c'est supprimer les points de
+  défaillance unique en comprenant ce que coûte chaque redondance, choisir entre réplication
+  synchrone et asynchrone selon la distance et le risque, tester les pannes avant qu'elles
+  n'arrivent, et piloter la fiabilité par un budget d'erreur.
+- **Respecter le droit** (partie VII du livre), c'est connaître les textes qui s'appliquent
+  vraiment à son organisation (RGPD, accessibilité, HDS, NIS 2, DORA…), distinguer l'obligation
+  de la recommandation, et conserver les preuves.
+- **Assembler** (partie VIII) : les cas de la
+  [PME](/08-cas-pratiques/29-pme-commerce-en-ligne/01-contexte-et-diagnostic/), de
+  l'[éditeur de santé](/08-cas-pratiques/30-editeur-saas-sante/01-contexte-et-diagnostic/) et de
+  la [banque](/08-cas-pratiques/31-banque-en-ligne/01-contexte-et-diagnostic/) montrent que les
+  mêmes principes valent pour une entreprise de douze personnes et pour une banque, à des
+  échelles très différentes, et que la meilleure solution est celle que l'équipe peut réellement
+  maîtriser.
+
+<KeyConcept title="La question qui traverse tout le cours">
+  Une sauvegarde jamais restaurée, une alerte jamais déclenchée, une bascule jamais exercée, une
+  obligation jamais vérifiée dans le texte : à chaque fois, on croit que cela marche. Le métier
+  de l'exploitant consiste à remplacer ces croyances par des preuves.
+</KeyConcept>
+
+## Liste de contrôle de l'exploitant
+
+À copier dans le wiki de l'équipe et à revoir chaque trimestre.
+
+```markdown
+## Données et continuité
+- [ ] Objectifs de RPO et de RTO fixés par scénario, avec le métier
+- [ ] Sauvegardes chiffrées, dont une copie hors site et immuable, administrée par des comptes séparés
+- [ ] Contrôle après chaque sauvegarde ; restauration automatique chaque semaine ; restauration complète chronométrée chaque trimestre pour les systèmes critiques (chapitre 11)
+- [ ] Plan de reprise exercé au moins une fois par an, avec un scénario cyber
+
+## Supervision et incidents
+- [ ] Indicateurs de service mesurés du point de vue des utilisateurs, objectifs et budget d'erreur écrits
+- [ ] Alertes sur les symptômes, sur l'absence de données, et sur la chaîne d'alerte elle-même
+- [ ] Journaux centralisés, protégés, conservés pendant une durée justifiée, puis supprimés
+- [ ] Procédure d'incident, matrice de priorités, modèles de messages, page d'état hors de la plateforme
+- [ ] Question réglementaire posée dès la qualification (RGPD, NIS 2, DORA, réglementation sectorielle)
+
+## Changements et sécurité
+- [ ] Circuit des changements proportionné au risque, CMDB à jour, gel des périodes sensibles
+- [ ] Correctifs appliqués selon une politique fondée sur l'exploitation réelle des failles
+- [ ] Accès d'administration nominatifs, tracés, hors de portée des personnes tracées
+
+## Conformité
+- [ ] Registre des traitements, contrats de sous-traitance, transferts hors UE analysés
+- [ ] Accessibilité évaluée selon le régime applicable, et vérifiée à chaque changement
+- [ ] Certifications et réglementations sectorielles identifiées et suivies, avec la date de vérification
+```
+
+<Quiz
+  client:visible
+  question="Votre supervision affiche « sauvegarde_succes = 1 » depuis trois semaines. Quelle case de la liste de contrôle cela suffit-il à cocher ?"
+  options={[
+    { text: 'Contrôle après chaque sauvegarde', correct: false },
+    { text: 'Restauration automatique chaque semaine', correct: false },
+    { text: "Aucune : sans l'âge de la dernière exécution, cette valeur peut être celle d'un script arrêté depuis trois semaines, et un succès de sauvegarde ne prouve pas qu'on sait restaurer.", correct: true },
+  ]}
+  explanation="C'est la question du cours appliquée à elle-même : une métrique qui ne bouge plus peut signifier « tout va bien » ou « plus rien ne tourne ». Il faut la fraîcheur de la mesure, et une restauration réelle pour prouver la sauvegarde."
+/>
+
+## Ressources pour aller plus loin
+
+### Ouvrages
+
+| Thème | Référence |
+|-------|-----------|
+| Fiabilité des services | Betsy Beyer, Chris Jones, Jennifer Petoff, Niall Richard Murphy (dir.), *Site Reliability Engineering*, O'Reilly, 2016 ; consultable gratuitement sur [sre.google](https://sre.google/books/) |
+| Fiabilité, mise en pratique | Betsy Beyer, Niall Richard Murphy, David K. Rensin, Kent Kawahara, Stephen Thorne (dir.), *The Site Reliability Workbook*, O'Reilly, 2018 ; même site |
+| Supervision | Julien Pivotto, Brian Brazil, *Prometheus: Up & Running*, 2ᵉ édition, O'Reilly, 2023 (1ʳᵉ édition : Brian Brazil, 2018) |
+| Données distribuées | Martin Kleppmann, Chris Riccomini, *Designing Data-Intensive Applications*, 2ᵉ édition, O'Reilly, 2026 (1ʳᵉ édition : Martin Kleppmann, 2017) |
+| Robustesse des applications | Michael T. Nygard, *Release It!*, 2ᵉ édition, Pragmatic Bookshelf, 2018 |
+| Ingénierie du chaos | Casey Rosenthal, Nora Jones, *Chaos Engineering*, O'Reilly, 2020 |
+
+### Sites officiels et documentation de référence
+
+| Organisme | Adresse | Ce qu'on y trouve |
+|-----------|---------|-------------------|
+| CNIL | [cnil.fr](https://www.cnil.fr/) | Guide de la sécurité des données personnelles, recommandation sur la journalisation, référentiels de durées de conservation, recommandations sur les mineurs |
+| ANSSI | [cyber.gouv.fr](https://cyber.gouv.fr/) | Guides (journalisation, sauvegarde, gestion de crise, administration sécurisée), informations sur NIS 2 |
+| CERT-FR | [cert.ssi.gouv.fr](https://www.cert.ssi.gouv.fr/) | Alertes et avis de sécurité |
+| Cybermalveillance.gouv.fr | [cybermalveillance.gouv.fr](https://www.cybermalveillance.gouv.fr/) | Assistance et fiches réflexes pour les petites structures |
+| DINUM | [accessibilite.numerique.gouv.fr](https://accessibilite.numerique.gouv.fr/) | RGAA, obligations, modèles de déclaration |
+| W3C | [w3.org/WAI](https://www.w3.org/WAI/) | WCAG et ressources d'accessibilité |
+| Agence du numérique en santé | [esante.gouv.fr](https://esante.gouv.fr/) | Référentiel et procédure de certification HDS, PGSSI-S |
+| ACPR | [acpr.banque-france.fr](https://acpr.banque-france.fr/) | Mise en œuvre de DORA dans le secteur financier |
+| Légifrance, EUR-Lex | [legifrance.gouv.fr](https://www.legifrance.gouv.fr/), [eur-lex.europa.eu](https://eur-lex.europa.eu/) | Textes officiels, versions consolidées |
+| PostgreSQL, Prometheus | [postgresql.org/docs](https://www.postgresql.org/docs/), [prometheus.io/docs](https://prometheus.io/docs/) | Documentation de référence des outils utilisés dans ce cours |
+
+### Normes et référentiels
+
+À consulter dans leur édition en vigueur : NF EN 13306 (terminologie de la maintenance),
+ISO/IEC/IEEE 14764 (maintenance du logiciel), ISO/IEC 20000-1 (management des services),
+ISO/IEC 27001 et 27002 (sécurité de l'information), ISO 22301 (continuité d'activité), ITIL 4
+(gestion des services), référentiel HDS, RGAA et norme EN 301 549.
+
+Le droit et les référentiels évoluent vite : les dates du livre sont arrêtées au
+7 décembre 2026. Avant d'appliquer une règle juridique ou normative, vérifiez sa version en
+vigueur sur la source officielle.

@@ -1,0 +1,136 @@
+---
+title: Reconstituer la chronologie
+description: Rassembler les sources horodatées, les ramener à une même horloge malgré les fuseaux et les changements d'heure, séparer ce que faisait le système de ce que savaient les personnes, et en tirer les durées clés.
+sidebar:
+  order: 2
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import ReconstructeurChronologie from '@/components/interactive/ReconstructeurChronologie';
+
+La chronologie est le cœur du REX. Elle se prépare **avant** la réunion, par l'animateur, à
+partir de sources horodatées :
+
+- le canal de l'incident et les notes du scribe ;
+- les alertes de la supervision et les graphiques des métriques ;
+- les journaux : application, système, répartiteur de charge, audit des actions
+  d'administration ;
+- l'historique des déploiements et des changements de configuration ;
+- les tickets (support, fournisseur) et les messages envoyés.
+
+On ne la reconstruit pas de mémoire en séance : chacun se souvient d'une version
+différente, et les heures « de tête » sont fausses de dix minutes dans un sens ou dans
+l'autre.
+
+## Deux colonnes : le système et les personnes
+
+Une bonne chronologie distingue **ce que le système faisait** et **ce que les personnes
+savaient et faisaient** à chaque instant. C'est l'écart entre les deux qui explique les
+décisions.
+
+| Heure (Paris) | Système | Équipe |
+|---|---|---|
+| 08:40 | Version 2.3.1 déployée sur les 4 serveurs | Tests de fumée OK |
+| 08:45 | La mémoire croît de façon continue | Aucune alerte (pas de règle sur la mémoire) |
+| 10:30 | Processus arrêtés faute de mémoire, erreurs 502 | — |
+| 10:50 | Redémarrage : service rétabli… | Hypothèse : saturation ponctuelle |
+| 10:55 | … nouvelle saturation | — |
+
+À 10:50, l'astreinte redémarre les serveurs parce qu'elle voit une saturation mémoire et
+**ignore** le déploiement du matin. Avec ce qu'elle savait, ce redémarrage était raisonnable.
+La question utile n'est donc pas « pourquoi a-t-elle redémarré ? » mais « pourquoi
+l'information sur le déploiement n'était-elle pas sous ses yeux ? » : elle n'était visible que
+dans l'outil de déploiement.
+
+## Ramener toutes les sources à la même horloge
+
+Les sources d'un même incident n'écrivent pas l'heure de la même façon. Les journaux et les
+outils de déploiement écrivent souvent en UTC (c'est la bonne pratique, voir
+[chapitre 14](/04-supervision-journalisation/14-journalisation/04-heure-et-rotation/)) ; le
+canal de discussion, le support et les notes manuscrites, en heure locale. En février, Paris
+est à UTC+1 ; d'avril à octobre, à UTC+2. Trier les événements sur l'heure écrite produit une
+chronologie fausse, et des durées fausses.
+
+<KeyConcept title="Tout convertir en UTC, puis afficher en heure locale">
+  Chaque horodatage est converti en UTC selon le fuseau de **sa** source ; on trie ; on
+  affiche ensuite en heure locale pour les lecteurs, en indiquant le fuseau. Un horodatage
+  qui porte son décalage (`2026-02-16T09:30:00Z`, `2026-02-16T10:30:00+01:00`) se convertit
+  sans ambiguïté ; une heure « nue » (`10:30`) dépend de la source.
+</KeyConcept>
+
+Le reconstructeur ci-dessous charge les sources de l'incident fil rouge, puis celles d'un
+incident survenu la nuit du passage à l'heure d'été. Comparez la fusion naïve et la fusion en
+UTC : quelles durées changent, et quel événement change de place ?
+
+<ReconstructeurChronologie client:visible />
+
+Dans le fil rouge, la fusion naïve place le courriel du client (10:32, heure de Paris)
+**après** l'alerte de la sonde (09:36 UTC, soit 10:36 à Paris) : on conclurait que la
+supervision a vu la panne la première, alors qu'un utilisateur l'a signalée 4 minutes plus
+tôt. La prise en charge semble prendre 62 minutes au lieu de 2, et l'incident 2 h 15 au lieu
+de 1 h 15.
+
+### Les nuits de changement d'heure
+
+En 2026, l'heure d'été commence le **dimanche 29 mars** : à 02:00 (heure de Paris), les
+horloges passent à 03:00. Elle finit le **dimanche 25 octobre** : à 03:00, les horloges
+reviennent à 02:00. Dans les deux cas, le changement a lieu à 01:00 UTC. Conséquences :
+
+- le 29 mars, aucune heure entre 02:00 et 02:59 n'existe à Paris. Une note « vers 2 h 30 » est
+  forcément approximative : il faut la recaler sur une autre source ;
+- le 25 octobre, chaque heure entre 02:00 et 02:59 existe **deux fois** ; sans le décalage
+  (`+02:00` ou `+01:00`), on ne sait pas laquelle ;
+- une durée calculée par simple soustraction d'heures locales est fausse d'une heure si
+  l'intervalle traverse le changement.
+
+<CommonError title="Mesurer depuis l'ouverture du ticket">
+  Les durées se mesurent depuis le **début de l'impact**, établi par les journaux et les
+  métriques, pas depuis l'ouverture du ticket ni depuis l'alerte. Dans le fil rouge, le ticket
+  est ouvert à 10:36 ; partir de là ferait disparaître les 6 premières minutes de panne
+  ([chapitre 18](/05-gestion-incidents/18-classification-priorisation/01-categoriser/)).
+</CommonError>
+
+## Les durées clés
+
+Une fois la chronologie établie, on en tire les durées qui alimentent les indicateurs du
+[chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/01-vocabulaire/) (MTTD, MTTA, MTTR) :
+
+| Durée | De… à… | Fil rouge |
+|---|---|---|
+| Changement → impact | Déploiement de 08:40 → premières erreurs de 10:30 | 1 h 50 |
+| Détection | Début de l'impact → alerte de la supervision (10:36) | 6 min |
+| Prise en charge | Alerte → prise en charge par l'astreinte (10:38) | 2 min |
+| Première atténuation | Début → redémarrage de 10:50 (efficace 5 minutes) | 20 min |
+| Rétablissement | Début → retour à la version 2.3.0 vérifié par les sondes (11:45) | 1 h 15 |
+
+Le rétablissement de 10:50 n'a pas tenu : l'incident ne s'arrête qu'au rétablissement
+**durable**, vérifié par les mêmes sondes que la détection. Et le rétablissement n'est pas la
+résolution : la cause (la fuite de la version 2.3.1) ne disparaît qu'avec la version 2.3.2,
+dans le cadre de la gestion du problème.
+
+<ExerciseBlock title="La nuit du 29 mars" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Sur le serveur de base, l'alerte part à 00:58 UTC. L'outil d'astreinte (heure de Paris) enregistre l'acquittement à 03:10. Combien de minutes l'astreinte a-t-elle mis à prendre en charge ?"
+    attendu={12}
+    tolerance={0}
+    unite="min"
+    indice="À 03:10, Paris est déjà à l'heure d'été (UTC+2)."
+    solution="03:10 à Paris le 29 mars, après le changement de 01:00 UTC, c'est 01:10 UTC. La prise en charge a donc pris 01:10 − 00:58 = 12 minutes, et non 2 h 12 (03:10 − 00:58) ni 1 h 12 (en retirant l'heure d'hiver). Le reconstructeur le confirme."
+  />
+  <Quiz
+    client:visible
+    question="Les notes de l'astreinte, écrites le matin, indiquent « vers 2 h 30, premier essai de redémarrage de la base ». Que faites-vous de cette ligne ?"
+    options={[
+      { text: "Je la place à 02:30 UTC.", correct: false },
+      { text: "Je la supprime : elle est fausse.", correct: false },
+      { text: "Je la garde, signalée comme imprécise : 02:30 n'existe pas à Paris cette nuit-là ; je cherche l'heure exacte dans le journal de la base ou l'historique des commandes.", correct: true },
+      { text: "Je la place à 01:30 UTC en supposant l'heure d'hiver.", correct: false },
+    ]}
+    explanation="Une note écrite après coup reste précieuse (elle dit ce que la personne a fait et pensé), mais son heure doit être recalée sur une source automatique. Cette nuit-là, une heure locale entre 02:00 et 02:59 ne correspond à aucun instant : la personne a pu lire 01:30 ou 03:30."
+  />
+</ExerciseBlock>

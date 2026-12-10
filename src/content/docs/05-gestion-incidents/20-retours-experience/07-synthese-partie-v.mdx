@@ -1,0 +1,126 @@
+---
+title: Synthèse de la partie V
+description: Les idées à retenir sur la gestion des incidents, la checklist du responsable d'exploitation avant, pendant et après, et les indicateurs à suivre chaque mois.
+sidebar:
+  order: 7
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+
+<Diagramme
+  titre="Carte de la partie V : cycle de vie, priorisation, communication, retour d'expérience"
+  description="Gestion des incidents. Cycle de vie : événement, alerte, incident, problème ; seuil de déclaration bas ; rôles et canal dédié ; atténuer avant de comprendre ; escalade fonctionnelle et hiérarchique ; astreinte encadrée ; notifications légales. Priorisation : impact et urgence ; critères observables ; reclassement tracé ; délais mesurés honnêtement. Communication : premier message sous 15 min ; mises à jour à heure fixe ; pas de spéculation ni de promesse ; page de statut indépendante. Retour d'expérience : sans reproche, culture juste ; facteurs contributifs ; actions vérifiables ; partage."
+  code={`mindmap
+  root((Gestion des incidents))
+    Cycle de vie
+      Événement, alerte, incident, problème
+      Seuil de déclaration bas
+      Rôles et canal dédié
+      Atténuer avant de comprendre
+      Escalade fonctionnelle et hiérarchique
+      Astreinte encadrée
+      Notifications légales
+    Priorisation
+      Impact et urgence
+      Critères observables
+      Reclassement tracé
+      Délais mesurés honnêtement
+    Communication
+      Premier message sous 15 min
+      Mises à jour à heure fixe
+      Pas de spéculation ni de promesse
+      Page de statut indépendante
+    Retour d'expérience
+      Sans reproche, culture juste
+      Facteurs contributifs
+      Actions vérifiables
+      Partage`}
+/>
+
+## Les idées à retenir
+
+1. Un incident se termine quand le **service est rétabli** ; un problème, quand la **cause est
+   éliminée** ([chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/01-vocabulaire/)).
+2. **Dans le doute, on déclare** ; pendant un incident majeur, **un responsable coordonne sans
+   diagnostiquer**.
+3. **Atténuer d'abord** : « qu'est-ce qui a changé ? » mène souvent au retour arrière.
+4. L'astreinte et les **notifications légales** se préparent à froid : 72 heures pour
+   notifier une violation de données personnelles à la CNIL (RGPD, article 33) ; pour les
+   entités soumises à NIS 2, alerte précoce sous 24 heures, notification sous 72 heures,
+   rapport final sous un mois.
+5. La priorité découle de **critères écrits et observables**, pas du rang de la personne qui
+   appelle ; on mesure **depuis le début de l'impact**
+   ([chapitre 18](/05-gestion-incidents/18-classification-priorisation/01-categoriser/)).
+6. On communique **vite, à heure fixe, sans spéculer ni promettre**
+   ([chapitre 19](/05-gestion-incidents/19-communication/01-principes-et-publics/)).
+7. Le REX cherche des **facteurs contributifs**, pas un coupable ; ses actions sont
+   **vérifiées** ([chapitre 20](/05-gestion-incidents/20-retours-experience/01-culture-sans-reproche/)).
+
+<KeyConcept title="Le fil rouge en une ligne">
+  Portail indisponible 1 h 15 un lundi matin, rétabli dans le délai P1 de 4 h mais pour près
+  de deux fois le budget d'erreur du mois ; aucune personne en cause, cinq barrières trouées,
+  cinq actions avec un responsable, une échéance et un test.
+</KeyConcept>
+
+## Checklist du responsable d'exploitation
+
+```markdown
+## Avant
+- [ ] Liste des services critiques validée par le métier
+- [ ] Critères de priorité et d'incident majeur écrits et publiés
+- [ ] Rôles d'incident majeur connus ; canal de secours défini
+- [ ] Astreinte planifiée, encadrée (accord collectif ou, à défaut, décision de
+      l'employeur après avis du CSE), outillée
+- [ ] Procédure de notification (RGPD, NIS 2, DORA selon le cas) avec les contacts DPO
+      et sécurité
+- [ ] Modèles de messages validés ; page de statut hébergée indépendamment
+- [ ] Retour arrière testé pour chaque application
+- [ ] Critères de REX écrits
+
+## Pendant
+- [ ] Incident déclaré, priorité et motif notés
+- [ ] Responsable nommé, canal ouvert, scribe ou chronologie en place
+- [ ] Question « qu'est-ce qui a changé ? » posée
+- [ ] Question « données personnelles ou système réglementé ? » posée
+- [ ] Premier message sous 15 min (P1), mises à jour à l'heure annoncée
+- [ ] Escalade selon les délais prévus ; passation de relais explicite
+- [ ] Rétablissement vérifié par les mêmes sondes que la détection
+
+## Après
+- [ ] Message de rétablissement, puis compte rendu écrit (P1)
+- [ ] Problème ouvert si un contournement a été appliqué
+- [ ] REX sous 5 jours ouvrés si les critères sont remplis
+- [ ] Chronologie en UTC, fuseau indiqué, durées mesurées depuis le début de l'impact
+- [ ] Actions avec responsable unique, échéance et vérification ; suivi mensuel
+- [ ] Indicateurs mis à jour (MTTD, MTTA, MTTR, part détectée par la supervision)
+```
+
+## Indicateurs mensuels
+
+| Indicateur | Calcul | Usage |
+|---|---|---|
+| MTTD, MTTA, MTTR (avec médiane et pire cas) | Voir le chapitre 17 | Où se perd le temps |
+| Part des incidents détectés par la supervision | Détectés par alerte ÷ total | Qualité de la supervision |
+| Respect des délais par priorité | Dans les délais ÷ total, par priorité | À lire avec la distribution des durées |
+| Incidents répétés | Liés à un problème connu ÷ total | Efficacité de la gestion des problèmes |
+| REX réalisés | REX faits ÷ incidents remplissant les critères | Viser 100 % |
+| Actions de REX faites et vérifiées | Faites et vérifiées ÷ échues | Les REX changent-ils quelque chose ? |
+| Charge d'astreinte | Alertes et nuits interrompues par semaine | Risque d'épuisement |
+
+<Quiz
+  client:visible
+  question="Ce mois-ci : 100 % des P1 rétablis dans les délais, 40 % des actions de REX échues faites et vérifiées, et 3 incidents sur 5 signalés par des utilisateurs avant la supervision. Quel est le signal le plus préoccupant ?"
+  options={[
+    { text: "Aucun : les délais P1 sont tenus.", correct: false },
+    { text: "La part des incidents détectés par la supervision (40 %), avec des actions de REX qui ne sont ni faites ni vérifiées pour la majorité : les mêmes trous de détection risquent de rester ouverts.", correct: true },
+    { text: "Le nombre de P1, forcément trop élevé.", correct: false },
+  ]}
+  explanation="Les délais contractuels tenus peuvent masquer une détection tardive (les durées comptées depuis le ticket, pas depuis l'impact) et des REX sans effet. Les indicateurs se lisent ensemble : détection, réalisation des actions, répétition des incidents."
+/>
+
+La partie VI prolonge cette démarche : mesurer la disponibilité que la gestion des incidents
+fait bouger ([chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/01-que-mesurer/)),
+et provoquer des pannes contrôlées pour tester les barrières avant qu'un incident ne le fasse
+([chapitre 23](/06-disponibilite-resilience/23-tests-de-resilience/01-principes/)).

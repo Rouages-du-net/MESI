@@ -1,0 +1,188 @@
+---
+title: "Cas : une PME de commerce en ligne"
+description: Maison Lainière, boutique en ligne de douze personnes sans équipe d'exploitation, son architecture de départ, les douze constats du diagnostic, et un exercice pour établir vous-même les priorités avant de lire le plan.
+sidebar:
+  order: 1
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import ExerciceChantiersPme from '@/components/interactive/ExerciceChantiersPme';
+
+> Une petite entreprise a les mêmes risques qu'une grande, sans les mêmes moyens.
+
+Une PME n'a ni équipe d'exploitation, ni astreinte, ni responsable de la sécurité. Elle peut
+pourtant perdre ses données, être indisponible le jour où elle fait son chiffre, ou se faire
+voler les données de ses clients. Ce cas montre comment fixer les priorités quand on ne peut
+pas tout faire, et comment les pratiques du cours se réduisent à l'essentiel sans perdre leur
+sens. L'entreprise, les personnes et les incidents sont **fictifs** ; les domaines utilisent
+`exemple.fr`.
+
+**Objectifs du cas**
+
+- établir un diagnostic d'exploitation et le classer par risque ;
+- construire un plan d'action réaliste pour une équipe d'une personne et demie ;
+- réutiliser les scripts de sauvegarde, de test de restauration et de supervision des parties
+  III et IV ;
+- préparer un pic de charge annuel (soldes, Black Friday) ;
+- traiter les obligations d'une PME : RGPD, accessibilité du commerce électronique, paiement
+  par carte.
+
+<TeacherNote title="Organisation du cas (environ 4 h)">
+  <ul>
+    <li>Contexte, diagnostic et exercice de priorisation : 45 min. Faire placer les douze
+      chantiers en groupes de trois <strong>avant</strong> toute lecture du plan, confronter les
+      choix des groupes, puis seulement comparer au plan proposé.</li>
+    <li>Urgences et données (page 2) : 50 min ; les scripts peuvent être rejoués sur la
+      plateforme de travaux pratiques (PostgreSQL et restic).</li>
+    <li>Voir et réagir, conformité (pages 3 et 4) : 50 min.</li>
+    <li>Pic de charge (page 5) : 40 min, avec le calculateur et le simulateur nginx.</li>
+    <li>Résultats et questions (pages 6 et 7) : 35 min ; les questions 3 et 6 se prêtent à un
+      débat collectif.</li>
+  </ul>
+  <p>
+    Le cas renvoie aux parties III à VI du cours ; les chapitres 1 à 8 (fondamentaux,
+    changements) et 25 à 28 (conformité) du livre ne sont pas encore adaptés en ligne : les
+    renvois vers eux sont donnés en texte.
+  </p>
+</TeacherNote>
+
+## Le contexte
+
+**Maison Lainière** vend en ligne des vêtements et des fils à tricoter. Le site est
+`boutique.exemple.fr`.
+
+| Critère | Valeur |
+|---|---|
+| Effectif | 12 salariés, dont **un développeur** à temps plein et **une administratrice systèmes** à mi-temps (l'autre moitié de son temps va au support et à la logistique) |
+| Chiffre d'affaires | 3,0 M€ en 2025, entièrement en ligne |
+| Activité courante | Environ 5 500 visites et 110 commandes par jour, panier moyen de 75 € |
+| Pics | Soldes d'hiver (janvier) et d'été (juin-juillet), **Black Friday** (fin novembre) : jusqu'à 8 fois le trafic habituel |
+| Catalogue | 5 000 références, 40 000 photos |
+| Base de données | PostgreSQL 15, 60 Go |
+| Paiement | Prestataire de services de paiement externe : le client est **redirigé** vers la page de paiement du prestataire ; aucun numéro de carte ne transite par les serveurs de Maison Lainière |
+| Courriels | Prestataire d'envoi de courriels transactionnels |
+
+<ExerciseBlock title="Les chiffres sont-ils cohérents ?" difficulty={1}>
+  <ReponseNumerique
+    client:visible
+    question="Chiffre d'affaires annuel déduit de l'activité courante (110 commandes de 75 € par jour), en millions d'euros (deux décimales) ?"
+    attendu={3.01}
+    tolerance={0.01}
+    unite="M€"
+    indice="Commandes par jour × panier moyen × 365 jours."
+    solution="110 × 75 × 365 = 3 011 250 €, soit 3,0 M€ : cohérent avec le chiffre annoncé. Et 110 commandes pour 5 500 visites font un taux de conversion de 2 %, valeur courante dans le commerce en ligne."
+  />
+</ExerciseBlock>
+
+**L'hébergement** est confié à une seule plateforme de nuage, décrite par ses caractéristiques
+plutôt que par une marque. Elle propose en France une **région** de **trois zones** (trois
+centres de données indépendants, à quelques dizaines de kilomètres les uns des autres : voir
+[les sites et la réplication](/06-disponibilite-resilience/21-architectures-haute-disponibilite/03-replication-et-sites/)),
+des machines virtuelles, un stockage objet avec verrouillage des objets et un service DNS. Une
+deuxième région, à plusieurs centaines de kilomètres, est disponible chez le même fournisseur.
+Aucun prix n'est donné : les tarifs changent trop vite et ne changent rien au raisonnement.
+
+**L'architecture de départ** est simple :
+
+```text
+Internet
+   │
+   ▼
+web1  (nginx : TLS, répartition)          zone A
+   │
+   ├──▶ app1 (application, port 8080)     zone A
+   └──▶ app2 (application, port 8080)     zone A
+            │
+            ▼
+         bdd1 (PostgreSQL 15, 60 Go)      zone A
+```
+
+Tout est dans la même zone. La sauvegarde est un `pg_dump` lancé chaque nuit par cron sur
+`bdd1`, écrit sur le disque de `bdd1`, et copié « quand on y pense » sur l'ordinateur portable
+de l'administratrice.
+
+<Quiz
+  client:visible
+  question="Combien de points uniques de défaillance comptez-vous dans cette architecture, en dehors de la plateforme elle-même ?"
+  options={[
+    { text: "Aucun : il y a deux serveurs d'application.", correct: false },
+    { text: "Deux composants (web1 et bdd1), plus la zone A tout entière.", correct: true },
+    { text: "Un seul : bdd1.", correct: false },
+  ]}
+  explanation="app1 et app2 se remplacent l'une l'autre, mais web1 et bdd1 sont seuls dans leur rôle, et tous les serveurs partagent la même zone : un incident de zone arrête tout. La sauvegarde, sur bdd1, disparaît avec lui. Voir les points uniques de défaillance au chapitre 21."
+/>
+
+## Le diagnostic initial
+
+En février 2026, après le Black Friday raté de novembre 2025 (le site est resté inaccessible
+3 h 10 le vendredi 28 novembre au soir), la direction demande un état des lieux.
+L'administratrice et un consultant passent deux jours à interroger, lire les configurations et
+tester. Les constats sont classés selon la grille de risque du chapitre 7 du livre : gravité
+si le risque se réalise × probabilité.
+
+| N° | Constat | Gravité | Probabilité | Risque | Chapitres |
+|---|---|---|---|---|---|
+| 1 | Sauvegarde sur le serveur sauvegardé, aucune copie hors site fiable, **jamais restaurée** | Élevée (perte de toutes les commandes) | Moyenne | **Élevé** | 9, 11 |
+| 2 | Base unique, dans la même zone que tout le reste ; aucune procédure de reconstruction | Élevée | Moyenne | **Élevé** | 10, 12, 21 |
+| 3 | Aucune supervision des symptômes : le fournisseur envoie un courriel si une machine ne répond plus au `ping` | Élevée (panne découverte par les clients) | Élevée | **Élevé** | 13, 16 |
+| 4 | Certificat TLS renouvelé à la main ; il expire dans 23 jours | Élevée (site inaccessible) | Élevée (si personne n'y pense) | **Élevé** | 5, 16 |
+| 5 | Ports de PostgreSQL (5432) et de l'exportateur de métriques (9100) ouverts sur Internet ; connexion SSH par mot de passe | Élevée (intrusion) | Moyenne | **Élevé** | 8, 13 |
+| 6 | Correctifs du système en retard de quatre mois | Élevée | Moyenne | **Élevé** | 8 |
+| 7 | Pas de plan pour le pic du Black Friday ; aucun test de charge | Élevée | Élevée (c'est arrivé) | **Élevé** | 7, 21 |
+| 8 | Journaux applicatifs contenant adresses IP et courriels en clair, conservés sans limite ; disque des journaux à 78 % | Moyenne | Élevée | **Élevé** | 14 |
+| 9 | Aucune procédure d'incident ; la direction apprend les pannes par les réseaux sociaux | Moyenne | Élevée | **Élevé** | 17 à 19 |
+| 10 | Aucun registre des traitements ; contrat d'envoi de courriels sans clauses de sous-traitance ; durées de conservation non définies | Moyenne (sanction, atteinte aux personnes) | Moyenne | Moyen | 25 |
+| 11 | Accessibilité jamais évaluée : le panier ne s'utilise pas au clavier, le formulaire de commande a un captcha uniquement visuel | Moyenne (clients exclus, non-conformité) | Élevée | **Élevé** | 26 |
+| 12 | Une seule personne sait remettre le site en route ; rien n'est écrit | Élevée | Moyenne | **Élevé** | 3 |
+
+<CommonError title="Onze priorités « élevées », c'est zéro priorité">
+  Presque tout est classé « élevé » : c'est fréquent lors d'un premier diagnostic, et c'est un
+  piège. Une équipe d'une personne et demie ne peut pas mener onze chantiers à la fois. La
+  grille gravité × probabilité ne suffit plus : il faut un second critère.
+</CommonError>
+
+<KeyConcept title="Le diagnostic n'est pas un audit de conformité">
+  Il cherche les risques pour le service et pour les données, pas les écarts à une norme. Il se
+  fait **avec** les personnes qui exploitent, sans chercher de coupable
+  ([culture sans reproche](/05-gestion-incidents/20-retours-experience/01-culture-sans-reproche/)) :
+  l'administratrice à mi-temps a fait ce qu'elle a pu avec le temps dont elle disposait, et
+  c'est elle qui connaît le système.
+</KeyConcept>
+
+## À vous : établir les priorités
+
+Avant de lire le plan d'action, placez chaque chantier dans le temps. Les moyens : environ
+deux jours par semaine de l'administratrice, un jour par semaine du développeur, et un
+prestataire d'infogérance que la direction accepte de payer pour **trois** tâches précises.
+L'échéance qui ne se négocie pas : le Black Friday du **vendredi 27 novembre 2026**. Notez pour
+vous-même le critère qui vous fait placer chaque chantier : c'est lui qui compte, plus que le
+résultat.
+
+<ExerciceChantiersPme client:visible />
+
+<details>
+  <summary>Le second critère retenu par le plan</summary>
+
+  **Ce qui peut arriver dans les jours qui viennent et se corrige vite passe en premier ; ce
+  qui serait irréparable vient tout de suite après, même si cela demande des semaines ; le
+  reste se planifie à rebours de son échéance.**
+
+  - Le certificat (n° 4) expire dans trois semaines : la panne est certaine si l'on ne fait
+    rien, et la correction prend une heure.
+  - Le port PostgreSQL ouvert (n° 5) peut être exploité demain ; le fermer prend quelques
+    heures avec les précautions nécessaires. Les correctifs en retard (n° 6) relèvent de la
+    même logique.
+  - La perte de la base (n° 1) serait irréparable : la sauvegarde hors site démarre dès la fin
+    des urgences. En attendant, une mesure provisoire ne coûte presque rien : copier chaque
+    matin l'export de la nuit hors de `bdd1`, et vérifier qu'il se relit.
+  - Le Black Friday (n° 7) a une date connue : on compte à rebours le temps qu'il faut pour
+    le préparer (tests de charge, gel des changements), et l'on commence en septembre, sur une
+    infrastructure stabilisée.
+
+  Le plan détaillé est présenté dans les pages suivantes, phase par phase.
+</details>

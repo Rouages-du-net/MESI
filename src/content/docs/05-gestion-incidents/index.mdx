@@ -1,0 +1,37 @@
+---
+title: "V. Gestion des incidents"
+description: Suivre un incident de bout en bout, de la première alerte au retour d'expérience.
+sidebar:
+  label: Présentation de la partie
+  order: 0
+---
+
+Tout système d'information finit par tomber en panne. La question n'est pas de savoir *si* un
+incident arrivera, mais *comment* l'organisation réagira :
+
+- combien de temps avant de s'en apercevoir ;
+- combien de temps avant qu'une personne compétente s'en occupe ;
+- combien de temps pour rétablir le service ;
+- ce qu'on en apprend ensuite.
+
+Cette partie suit un incident de bout en bout.
+
+| Chapitre | Contenu |
+|---|---|
+| [17. Cycle de vie d'un incident](/05-gestion-incidents/17-cycle-de-vie-incident/01-vocabulaire/) | Vocabulaire, déclaration, rôles, atténuation, escalade, astreinte, obligations de notification, MTTD, MTTA et MTTR |
+| [18. Classification et priorisation](/05-gestion-incidents/18-classification-priorisation/01-categoriser/) | Catégories, matrice impact × urgence, critères observables, reclassement, délais par priorité |
+| [19. Communication pendant et après l'incident](/05-gestion-incidents/19-communication/01-principes-et-publics/) | Publics et canaux, cadence des mises à jour, modèles de messages, page de statut, cellule de crise |
+| [20. Retours d'expérience](/05-gestion-incidents/20-retours-experience/01-culture-sans-reproche/) | Culture sans reproche, chronologie, analyse, animation, document de REX, actions utiles, exercice complet |
+
+Un fil rouge fictif traverse la partie : l'incident **INC-2026-02-16-001** de l'entreprise
+TechCorp, dont le portail client devient inaccessible un lundi matin. On le retrouve dans le
+ticket (chapitre 17), dans les messages (chapitre 19) et dans le retour d'expérience
+(chapitre 20).
+
+La partie s'appuie sur le reste du cours :
+
+- la supervision ([partie IV](/04-supervision-journalisation/)) détermine la vitesse de détection ;
+- les plans de continuité ([chapitre 12](/03-sauvegarde-continuite/12-plans-de-continuite-et-de-reprise/01-vocabulaire-et-demarche/))
+  prennent le relais quand l'incident devient un sinistre ;
+- le [chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/01-que-mesurer/) définit
+  les mesures de disponibilité que la gestion des incidents fait bouger.

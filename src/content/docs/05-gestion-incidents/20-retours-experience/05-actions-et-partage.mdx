@@ -1,0 +1,205 @@
+---
+title: Des actions qui changent quelque chose, et le partage
+description: Classer les actions par efficacité, les écrire précises, portées, datées et vérifiables, les suivre chaque mois, puis partager les REX en interne, avec les clients et publiquement, à partir de cas célèbres.
+sidebar:
+  order: 5
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import EvaluateurAction from '@/components/interactive/EvaluateurAction';
+import SuiviActionsRex from '@/components/interactive/SuiviActionsRex';
+
+## Toutes les actions ne se valent pas
+
+Par efficacité décroissante :
+
+| Type d'action | Exemple | Efficacité |
+|---|---|---|
+| **Supprimer le risque** | Rendre impossible la suppression d'une base de production depuis le poste d'un administrateur | Forte |
+| **Automatiser ou ajouter un garde-fou technique** | Confirmation obligatoire, limite sur le nombre de serveurs retirés d'un coup, retour arrière automatique | Forte |
+| **Détecter plus tôt** | Alerte sur une tendance, sonde sur le parcours client | Moyenne à forte |
+| **Limiter l'impact** | Déploiement progressif, isolement des composants | Moyenne à forte |
+| **Modifier une procédure** | Ajouter une étape de vérification | Moyenne |
+| **Former, sensibiliser, « faire attention »** | Rappel des bonnes pratiques | Faible, seule |
+
+« Rappeler à l'équipe d'être vigilante » ne change rien aux conditions qui ont produit
+l'erreur. Une telle action peut accompagner les autres, jamais les remplacer.
+
+## Une bonne action
+
+Une bonne action est :
+
+- **précise** : « alerte si la mémoire d'un serveur croît de plus de 5 % en 15 min », pas
+  « améliorer la supervision » ;
+- **portée par une personne** ou un rôle unique, pas par « l'équipe » : une action à deux
+  responsables est une action que chacun attend de l'autre ;
+- **datée**, avec une échéance réaliste ;
+- **vérifiable** : à l'échéance, on sait dire si elle est faite **et** si elle produit l'effet
+  voulu.
+
+<CommonError title="Un seuil précis… mais trop lent">
+  « Alerte si la mémoire croît de plus de 10 % par heure pendant 2 h » est précis. Pourtant,
+  dans le fil rouge, la mémoire a commencé à croître à 08:45 et les processus sont tombés à
+  10:30, **1 h 45** plus tard : cette alerte aurait sonné au plus tôt à 10:45, après la panne.
+  La fenêtre d'une alerte de tendance doit être nettement plus courte que le temps qui reste
+  avant la saturation ; c'est ce que vérifie le critère de l'action A2 (fuite simulée détectée
+  en moins de 15 minutes). Voir les règles d'alerte du
+  [chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/03-regles-d-alerte/).
+</CommonError>
+
+Chargez les exemples dans l'évaluateur, puis réécrivez l'action vague et le rappel à la
+vigilance jusqu'à obtenir cinq critères satisfaits.
+
+<EvaluateurAction client:visible />
+
+<KeyConcept title="Fait n'est pas efficace">
+  Une alerte créée mais jamais testée, une procédure écrite mais introuvable, un test ajouté
+  mais non bloquant : l'action est « faite », l'incident peut se reproduire. On vérifie donc
+  l'**efficacité**, par un test (fuite simulée, exercice d'astreinte, journée d'exercice du
+  [chapitre 23](/06-disponibilite-resilience/23-tests-de-resilience/03-journee-d-exercice/)) ou
+  par l'observation (l'incident ne s'est pas reproduit dans les trois mois).
+</KeyConcept>
+
+## Suivre les actions chaque mois
+
+Le suivi se fait dans un outil partagé, le plus souvent le gestionnaire de tickets, et se
+revoit chaque mois. Le simulateur reprend les actions du REX fil rouge et d'un autre REX à
+trois dates de revue.
+
+<SuiviActionsRex client:visible />
+
+Au lundi 16 mars 2026 : 3 actions faites sur 7 ; deux en retard (REX-12-A3 de 3 jours,
+REX-12-A5 de 17 jours) ; une faite mais jamais vérifiée (REX-12-A2, l'alerte mémoire). Sur
+les 5 actions échues, seules 2 sont faites **et** vérifiées : 40 %.
+
+Le même calcul, en Python, pour l'automatiser dans un rapport mensuel :
+
+```python
+# actions.py : suivi des actions issues des REX
+from datetime import date
+
+actions = [
+    # (référence, responsable, échéance, statut, efficacité vérifiée)
+    ("REX-12-A1", "resp. développement", date(2026, 2, 19), "faite",    True),
+    ("REX-12-A2", "resp. exploitation",  date(2026, 2, 25), "faite",    False),
+    ("REX-12-A3", "resp. QA",            date(2026, 3, 13), "en cours", False),
+    ("REX-12-A4", "resp. DevOps",        date(2026, 3, 31), "à faire",  False),
+    ("REX-12-A5", "resp. exploitation",  date(2026, 2, 27), "à faire",  False),
+    ("REX-14-A1", "resp. réseau",        date(2026, 3, 31), "à faire",  False),
+    ("REX-14-A2", "resp. développement", date(2026, 3, 6),  "faite",    True),
+]
+aujourd_hui = date(2026, 3, 16)
+
+faites = [a for a in actions if a[3] == "faite"]
+en_retard = [a for a in actions if a[3] != "faite" and a[2] < aujourd_hui]
+non_verifiees = [a for a in faites if not a[4]]
+echues = [a for a in actions if a[2] < aujourd_hui]
+verifiees = [a for a in echues if a[3] == "faite" and a[4]]
+
+print(f"Actions faites : {len(faites)}/{len(actions)}")
+print("En retard :", ", ".join(f"{a[0]} ({(aujourd_hui - a[2]).days} j, {a[1]})" for a in en_retard))
+print("Faites mais efficacité non vérifiée :", ", ".join(a[0] for a in non_verifiees))
+print(f"Faites et vérifiées parmi les échues : {len(verifiees)}/{len(echues)}")
+
+# Sortie :
+# Actions faites : 3/7
+# En retard : REX-12-A3 (3 j, resp. QA), REX-12-A5 (17 j, resp. exploitation)
+# Faites mais efficacité non vérifiée : REX-12-A2
+# Faites et vérifiées parmi les échues : 2/5
+```
+
+Un taux d'actions réalisées qui baisse est un signal d'alerte : les REX produisent des
+promesses que personne n'a le temps de tenir. **Mieux vaut trois actions faites que dix
+actions notées.** Les actions de long terme (refonte, investissement) passent dans le plan de
+charge ou le budget, avec un arbitrage explicite de la direction, plutôt que de rester
+indéfiniment « en cours ».
+
+## Partager
+
+Un REX qui reste dans un dossier ne sert qu'aux personnes présentes. Pour qu'il profite à
+toute l'organisation :
+
+- **en interne** : publier les REX dans un espace consultable par tous, les présenter
+  brièvement en réunion d'équipe, relire périodiquement les REX passés pour repérer les
+  facteurs qui reviennent ;
+- **vers les clients** : un compte rendu écrit pour les incidents majeurs (modèle au
+  [chapitre 19](/05-gestion-incidents/19-communication/01-principes-et-publics/)) ;
+- **publiquement** : certaines entreprises publient leurs REX. C'est un signe de confiance, et
+  une mine d'enseignements pour tous.
+
+Structure d'un REX public :
+
+```markdown
+# [Titre factuel : service, date, nature]
+
+## Résumé
+Trois phrases : quoi, quand, combien de temps, qui a été touché.
+
+## Ce qui s'est passé
+Récit accessible à un non-spécialiste, puis détails techniques.
+
+## Chronologie (avec le fuseau horaire)
+
+## Impact
+Utilisateurs, durée, services, données.
+
+## Causes et facteurs contributifs
+
+## Ce que nous avons fait pour rétablir le service
+
+## Ce que nous changeons
+- [x] Action déjà réalisée
+- [ ] Action prévue, avec échéance
+
+## Excuses
+```
+
+### Quelques REX publics célèbres
+
+Les rapports publiés par les entreprises elles-mêmes sont faciles à retrouver ; ils valent
+d'être lus en entier.
+
+| Date | Entreprise | Ce qui s'est passé | Enseignement principal |
+|---|---|---|---|
+| 31 janvier 2017 | GitLab | En voulant rétablir une réplication, un administrateur supprime le répertoire de données de la base **principale** au lieu de celui de la réplique. Aucun des mécanismes de sauvegarde ne permet de restaurer des données récentes : la restauration part d'un instantané d'environ six heures plus tôt. | Une sauvegarde non testée n'est pas une sauvegarde ([chapitre 11](/03-sauvegarde-continuite/11-tests-de-restauration/01-pourquoi-les-restaurations-echouent/)). REX détaillé, sans reproche, restauration diffusée en direct. |
+| 28 février 2017 | Amazon Web Services (S3, us-east-1) | Lors d'une procédure documentée de retrait de quelques serveurs, un paramètre mal saisi en retire beaucoup plus, dont des sous-systèmes essentiels ; leur redémarrage prend plusieurs heures. | Un outil doit limiter l'effet d'une erreur de saisie : AWS l'a modifié pour retirer la capacité plus lentement et jamais sous un minimum. La page de statut dépendait elle-même de S3. |
+| 2 juillet 2019 | Cloudflare | Une règle du pare-feu applicatif (WAF), déployée partout à la fois, contient une expression régulière au retour arrière (*backtracking*) excessif : processeurs saturés, environ 27 minutes d'erreurs 502 dans le monde entier. | Un déploiement simultané partout empêche de voir le défaut sur une petite partie du trafic. Une protection contre la surconsommation de processeur avait été retirée quelques semaines plus tôt : une tranche de fromage en moins. |
+| 4 octobre 2021 | Facebook (Meta) | Pendant une maintenance, une commande destinée à évaluer la capacité du réseau dorsal déconnecte tous les centres de données ; l'outil d'audit censé la bloquer avait un défaut. Les serveurs DNS retirent leurs annonces BGP : Facebook, Instagram et WhatsApp sont injoignables environ six heures. | Les outils d'accès et de diagnostic ne doivent pas dépendre de l'infrastructure qu'ils servent à réparer. |
+| 10 mars 2021 | OVHcloud | Un incendie détruit le bâtiment SBG2 du site de Strasbourg et endommage un bâtiment voisin ; les autres sont arrêtés. Des clients dont les sauvegardes étaient sur le même site perdent leurs données. | Une copie des sauvegardes doit être sur un autre site (règle 3-2-1) ; le plan de reprise prévoit la perte d'un site entier ([chapitre 12](/03-sauvegarde-continuite/12-plans-de-continuite-et-de-reprise/01-vocabulaire-et-demarche/)). |
+| 19 juillet 2024 | CrowdStrike | Une mise à jour de contenu du capteur Falcon pour Windows, diffusée vers 04:09 UTC et retirée vers 05:27 UTC, fait planter les machines qui l'ont reçue : environ 8,5 millions d'appareils selon Microsoft, dont beaucoup doivent être réparés à la main. | Une mise à jour de contenu ou de configuration est un changement comme un autre : tests et déploiement progressif. |
+
+Un dernier cas est souvent cité pour la qualité de son REX : le 21 octobre 2018, une coupure
+de connectivité de 43 secondes entre deux sites de GitHub déclenche une bascule automatique
+des bases de données, suivie de plus de 24 heures de service dégradé : l'entreprise a choisi
+de préserver l'intégrité des données plutôt que de rétablir le service au plus vite.
+
+<ExerciseBlock title="Lire les cas publics" difficulty={2}>
+  <SelectionMultiple
+    client:visible
+    question="Dans quels cas un déploiement progressif (une petite partie du parc ou du trafic d'abord) aurait-il probablement réduit l'ampleur de l'incident ?"
+    elements={[
+      { text: "Cloudflare, 2019", correct: true, pourquoi: "La règle saturait les processeurs partout à la fois ; sur une fraction du trafic, l'effet aurait été visible avant la généralisation." },
+      { text: "CrowdStrike, 2024", correct: true, pourquoi: "La mise à jour de contenu est partie vers tout le parc en même temps ; un premier anneau limité aurait révélé les plantages." },
+      { text: "OVHcloud, 2021", correct: false, pourquoi: "Un incendie n'est pas un déploiement : la réponse est la répartition géographique des copies." },
+      { text: "Le fil rouge INC-2026-02-16-001", correct: true, pourquoi: "Un seul serveur sur quatre aurait saturé : un quart des utilisateurs touchés, et un signal clair avant de continuer." },
+      { text: "GitLab, 2017", correct: false, pourquoi: "Une commande manuelle sur le mauvais serveur ; les leviers sont l'identification claire des serveurs et des sauvegardes testées." },
+    ]}
+    explanation="Le même facteur revient d'un REX à l'autre : relire les REX passés, les siens et ceux des autres, sert précisément à repérer ces récurrences."
+  />
+</ExerciseBlock>
+
+<Quiz
+  client:visible
+  question="Votre REX contient huit actions, dont trois de « sensibilisation ». Le dernier taux de réalisation de l'équipe est de 35 %. Que proposez-vous ?"
+  options={[
+    { text: "Garder les huit : mieux vaut trop que pas assez.", correct: false },
+    { text: "Retenir les deux ou trois actions les plus efficaces (garde-fou, détection), avec un responsable et une échéance, et inscrire les autres au plan de charge ou les abandonner explicitement.", correct: true },
+    { text: "Ne garder que les actions de sensibilisation, plus rapides.", correct: false },
+    { text: "Reporter toutes les actions au prochain trimestre.", correct: false },
+  ]}
+  explanation="Avec 35 % de réalisation, ajouter huit promesses fera baisser encore le taux et la crédibilité des REX. Les actions de sensibilisation, seules, ont une efficacité faible : on les garde en accompagnement, pas à la place des autres."
+/>

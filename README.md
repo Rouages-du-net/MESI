@@ -13,9 +13,11 @@ le plus léger.
 
 Chapitres adaptés : la **partie III** entière (chapitres **9 à 12**, sauvegarde et
 continuité), la **partie IV** entière (chapitres **13 à 16**, supervision et
-journalisation), et la **partie VI** entière : chapitres **21** (architectures haute
+journalisation), la **partie V** entière (chapitres **17 à 20**, gestion des incidents),
+la **partie VI** entière : chapitres **21** (architectures haute
 disponibilité), **22** (redondance et bascule), **23** (tests de résilience) et **24**
-(mesurer la disponibilité, chapitre pilote). Chaque adaptation corrige et enrichit aussi le
+(mesurer la disponibilité, chapitre pilote), et un premier jet de la **partie VIII** (cas
+pratiques, chapitres **29 à 32**). Chaque adaptation corrige et enrichit aussi le
 livre.
 
 | Partie IV | Contenu | Outils interactifs |
@@ -24,6 +26,20 @@ livre.
 | 14. Journalisation (6 pages) | Syslog, journald, rsyslog, journaux structurés, données à ne jamais journaliser, heure juste, rotation, cadre juridique, protection, exercice | Décodeur syslog, inspecteur de ligne de journal, simulateur de rotation |
 | 15. Centraliser (6 pages) | Architecture, dimensionnement et coûts, pile Elastic, Loki, traces et OpenTelemetry, SIEM, exercice | Dimensionnement d'une chaîne de journaux, cardinalité Loki, décodeur `traceparent`, échantillonnage des traces |
 | 16. Analyser, alerter, détecter (7 pages) | Ligne de commande, méthode d'investigation, règles d'alerte, Alertmanager et fatigue d'alerte, superviser la supervision, détection d'anomalies, exercice final | Simulateur de règle d'alerte, simulateur Alertmanager, détecteur d'écart à la médiane |
+
+| Partie V | Contenu | Outils interactifs |
+|---|---|---|
+| 17. Cycle de vie d'un incident (7 pages) | Vocabulaire, cycle et ticket, déclaration et incident majeur, rôles, atténuation, escalade, astreinte, notifications (RGPD, NIS 2, DORA), MTTD, MTTA, MTTR | Trieur de situations, décision « incident majeur ? », frise des notifications, calculateur des indicateurs |
+| 18. Classification et priorisation (6 pages) | Catégories, impact et urgence, matrice, critères observables, gravité, reclassement, pièges, outillage, délais par priorité, exercice | Matrice de priorisation, simulateur de reclassement, calculateur de délais, exercice sur une file de tickets |
+| 19. Communication (5 pages) | Principes, publics et canaux, cadence, messages, page de statut, cellule de crise, exercice | Planificateur de cadence, générateur de message, relecteur de message, simulateur de page de statut |
+| 20. Retours d'expérience (7 pages) | Culture sans reproche, chronologie, analyse, réunion et document, actions, partage, exercice complet, synthèse | Reconstructeur de chronologie, exercice « blâme ou facteur ? », évaluateur d'action, suivi des actions |
+
+| Partie VIII (premier jet) | Contenu | Outils interactifs |
+|---|---|---|
+| 29. PME de commerce en ligne (7 pages) | Diagnostic, urgences et données, supervision, conformité, pic de charge, résultats, questions | Priorisation des chantiers, dimensionnement du pic, simulateur `limit_req` de nginx, bilan avant/après |
+| 30. Éditeur SaaS dans la santé (7 pages) | Données hors EEE, mode dégradé, sauvegardes, astreinte, traçabilité, HDS, résultats, questions | Priorisation des constats, planificateur d'astreinte, périmètre HDS, vérificateur des résultats |
+| 31. Banque en ligne (7 pages) | Diagnostic, architecture cible, virement correct (SQL rejoué sur PostgreSQL 16), concurrence et pannes, DORA article par article, accessibilité, questions | Comparateur d'architectures, simulateur de virement, classificateur d'incident DORA |
+| 32. Exercices de synthèse (7 pages) | Questionnaire de 30 questions, mise en situation complète, synthèse finale, ressources | Bilan du questionnaire, calculateur de justification, dimensionnement vidéo |
 
 | Chapitre 22 | Contenu | Outils interactifs |
 |---|---|---|
@@ -99,7 +115,9 @@ src/
 ├── content/docs/                    pages (MDX), une partie par dossier
 │   ├── 03-sauvegarde-continuite/    chapitres 9 à 12
 │   ├── 04-supervision-journalisation/ chapitres 13 à 16
-│   └── 06-disponibilite-resilience/ chapitres 21 à 24
+│   ├── 05-gestion-incidents/        chapitres 17 à 20
+│   ├── 06-disponibilite-resilience/ chapitres 21 à 24
+│   └── 08-cas-pratiques/            chapitres 29 à 32 (premier jet)
 ├── components/
 │   ├── interactive/                 calculateurs, simulateurs, quiz (React)
 │   ├── pedagogy/                    encadrés : concept clé, erreur fréquente, note enseignant
@@ -107,6 +125,8 @@ src/
 ├── lib/dispo.ts                     formules de disponibilité (fonctions pures)
 ├── lib/sauvegarde.ts                sauvegarde, rétention, RPO et RTO (fonctions pures)
 ├── lib/supervision.ts, journalisation.ts, centralisation.ts, alertes.ts   partie IV
+├── lib/cycle-incident.ts, priorisation.ts, communication.ts, retex.ts   partie V
+├── lib/cas-pme.ts, cas-sante.ts, cas-banque.ts, synthese.ts   partie VIII
 ├── lib/redondance.ts                RAID, bascule, quorum (chapitre 22)
 ├── lib/diagrammes.mjs               rendu Mermaid au build
 └── assets/styles/custom.css

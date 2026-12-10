@@ -1,0 +1,191 @@
+---
+title: "Résultats mesurés et questions"
+description: Le bilan de juin à novembre 2026, à vérifier calcul par calcul avant de le présenter, ce que l'exercice de bascule et le seul incident P1 ont appris, et six questions corrigées sur le cas.
+sidebar:
+  order: 7
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import VerificateurResultatsSante from '@/components/interactive/VerificateurResultatsSante';
+
+## Le bilan
+
+Le bilan porte sur la période de juin à novembre 2026.
+
+| Indicateur | Avant (2025) | Après (juin-novembre 2026) |
+|---|---|---|
+| Certificat HDS | Référentiel v1.1, valable jusqu'au 16 mai 2026 | Référentiel v2, délivré en mai 2026 |
+| Flux de données de santé hors EEE | 1 identifié (suivi d'erreurs) | 0 ; inventaire des flux revu chaque trimestre |
+| Restauration complète chronométrée | Jamais | 3 h 40 en mars, 3 h 05 en septembre (objectif 4 h) |
+| Exercice de bascule régionale | Jamais | Octobre 2026 : service rétabli dans la seconde région en **2 h 10** ; perte de données mesurée de **40 secondes** (retard de la réplique asynchrone au moment de la coupure) |
+| Postes de secours à jour | Inexistants | 150 établissements équipés ; SLI de fraîcheur de 99,6 % (objectif 99 %) |
+| SLI du plan de soins (28 jours au 30 novembre) | Non mesuré | **99,97 %** : 2 940 échecs sur 9 800 000 consultations, soit 30 % du budget d'erreur consommé |
+| Incidents P1 | 3 en 2025, dont la panne nocturne de 2 h 10 | 1 : 47 minutes, un samedi à 6 h ; mode dégradé déclenché dans 11 établissements |
+| Appels nocturnes de l'astreinte | Non comptés | 0,8 par semaine d'astreinte en moyenne |
+
+Le budget d'erreur se calcule comme au chapitre 24 : 0,1 % × 9 800 000 = 9 800 échecs
+autorisés en 28 jours ; 2 940 consommés, soit 30 %.
+
+**L'exercice de bascule régionale**, comparé aux objectifs, est instructif : le RPO de 5 minutes
+est tenu pour la perte d'une zone (réplique synchrone, aucune perte) et pour la perte de la
+région (40 secondes) ; le RTO de 4 heures est tenu (2 h 10). Mais l'exercice a montré que la
+bascule DNS avait été oubliée dans la fiche réflexe : 20 minutes ont été perdues à la chercher.
+La fiche a été corrigée et l'étape automatisée
+([chapitre 23](/06-disponibilite-resilience/23-tests-de-resilience/03-journee-d-exercice/)).
+
+**L'incident P1 du samedi 6 h** a validé le dispositif : les établissements, prévenus par
+téléphone, ont imprimé les plans de soins à jour (copie de 5 h) ; aucun événement indésirable
+n'a été déclaré. Le retour d'expérience a porté sur la cause, une migration de schéma lancée par
+erreur hors de la fenêtre de maintenance (chapitre 7 du livre), et sur l'appel téléphonique,
+jugé trop long : une liste de diffusion par SMS a été mise en place.
+
+## Vérifier avant de publier
+
+Un bilan présenté à un auditeur, à la direction ou aux clients engage l'entreprise. Chacune de
+ses affirmations se recalcule. Le vérificateur reprend des chiffres du bilan et du plan : cinq
+des douze affirmations sont fausses, et quatre d'entre elles figuraient dans une première
+version du cas.
+
+<ExerciseBlock title="Le bilan tient-il ses chiffres ?" difficulty={2}>
+  <VerificateurResultatsSante client:visible />
+</ExerciseBlock>
+
+<CommonError title="Mesurer un seul scénario et conclure pour tous">
+  L'exercice de bascule mesure la perte de la région principale : réplique asynchrone, 40
+  secondes. Il ne dit rien d'une corruption logique, que la réplication aurait recopiée : ce
+  scénario se mesure par la restauration complète depuis la sauvegarde immuable (3 h 05 en
+  septembre). Un bilan honnête dit quel scénario chaque chiffre couvre.
+</CommonError>
+
+## Questions
+
+Travaillez chaque question avant d'ouvrir la correction.
+
+### 1. Pourquoi Soins Connect doit-il être certifié HDS alors que la plateforme qu'il utilise l'est déjà ?
+
+<details>
+  <summary>Correction</summary>
+
+  Parce que la certification est délivrée **par activité**, et que chaque acteur de la chaîne
+  doit l'être pour celles qu'il exerce. La plateforme est certifiée pour les sites,
+  l'infrastructure matérielle et virtuelle, la plateforme d'hébergement d'applications et la
+  sauvegarde externalisée. Soins Connect **administre et exploite** le système qui contient les
+  données de santé (droits des administrateurs, bases de données, déploiements, accès aux
+  données lors du support) : c'est l'activité 5, qu'aucune certification de la plateforme ne
+  couvre.
+</details>
+
+### 2. L'envoi de traces contenant des noms de patients vers un service hors EEE est découvert un lundi à 10 h. Qui notifie quoi, à qui, et dans quels délais ?
+
+<details>
+  <summary>Correction</summary>
+
+  Soins Connect, **sous-traitant**, informe ses **clients** (les responsables du traitement)
+  **dans les meilleurs délais** (art. 33.2) : en pratique le jour même, et au plus tard dans le
+  délai fixé par le contrat, avec les informations nécessaires (nature, période, données
+  concernées, mesures prises). Chaque **établissement** apprécie le risque et notifie la
+  **CNIL** dans les **72 heures** après en avoir pris connaissance, sauf si la violation n'est pas
+  susceptible d'engendrer un risque pour les personnes (art. 33.1) ; il informe les personnes si
+  le risque est élevé (art. 34). Chacun documente la violation dans son registre (art. 33.5),
+  qu'elle soit notifiée ou non. En parallèle, le flux est coupé immédiatement (changement
+  urgent) et l'on demande au fournisseur la suppression des données reçues. Les établissements
+  peuvent avoir, en plus, une obligation de signalement sectorielle des incidents de sécurité de
+  leurs systèmes d'information.
+</details>
+
+### 3. Un ingénieur propose de remplacer le mode dégradé par une troisième région en actif-actif. Que lui répondez-vous ?
+
+<details>
+  <summary>Correction</summary>
+
+  Une région de plus réduit le risque de panne **d'infrastructure**, pas celui des pannes les
+  plus fréquentes : un déploiement défectueux, une migration de schéma ratée, une erreur de
+  configuration, un rançongiciel, une panne du réseau de l'établissement lui-même. Toutes se
+  propagent à toutes les régions ou rendent le service inaccessible depuis l'EHPAD. L'actif-actif
+  sur des données de santé pose en outre la question de la cohérence des écritures (un plan de
+  soins ne peut pas diverger entre deux régions). Le mode dégradé protège contre **toutes** les
+  causes d'indisponibilité, y compris celles qui ne sont pas chez Soins Connect, pour un coût
+  bien plus faible. Les deux ne s'opposent pas, mais le mode dégradé vient en premier.
+</details>
+
+### 4. Pourquoi le délai d'intervention de l'astreinte peut-il être de 30 minutes dans un service dont l'arrêt touche la sécurité des patients ?
+
+<details>
+  <summary>Correction</summary>
+
+  Parce que la sécurité des patients pendant les premières minutes est assurée par le **mode
+  dégradé**, pas par l'ingénieur : dès que le service ne répond plus, l'équipe de soins imprime
+  des plans dont la copie a moins de deux heures (l'alerte de fraîcheur le garantit, à quelques
+  minutes près). L'astreinte doit rétablir le service rapidement, mais un délai de 5 minutes de
+  jour comme de nuit serait à la fois intenable humainement et risqué juridiquement
+  (requalification en temps de travail). Encore faut-il que les 30 minutes soient tenues même
+  quand le primaire ne répond pas : d'où l'escalade ramenée à 10 minutes.
+</details>
+
+### 5. Une aide-soignante signale que le plan de soins d'un résident affiche le traitement d'un autre résident. Quelle priorité ? Quelles actions ?
+
+<details>
+  <summary>Correction</summary>
+
+  **P1** : impact élevé (doute sur l'exactitude d'un plan de soins, donc risque direct pour le
+  patient, et possible atteinte à l'intégrité de données de santé) et urgence élevée. Actions :
+  déclarer un incident majeur ; demander à l'établissement de passer en **mode dégradé** pour
+  l'unité concernée et de vérifier le traitement sur le dossier papier ou auprès du médecin ;
+  chercher si d'autres dossiers sont touchés (requête de contrôle, journaux d'accès et de
+  modification) ; identifier un changement récent (déploiement, migration) et le **retirer** si
+  c'est la cause probable ; prévenir le DPO et l'établissement, responsable du traitement,
+  puisqu'il s'agit d'une possible violation de données de santé ; conserver les traces. Retour
+  d'expérience obligatoire.
+</details>
+
+### 6. Budget d'erreur et incident partiel
+
+<ExerciseBlock title="Calculer" difficulty={2}>
+  <ReponseNumerique
+    client:visible
+    question="Quel est le budget d'erreur, en minutes, d'un SLO de 99,9 % sur 28 jours (une décimale) ?"
+    attendu={40.3}
+    tolerance={0.05}
+    unite="min"
+    solution="0,1 % × 28 × 24 × 60 = 40,3 minutes."
+  />
+  <ReponseNumerique
+    client:visible
+    question="L'incident P1 de 47 minutes rend le plan de soins indisponible pour un tiers des utilisateurs. Quelle part du budget de 28 jours consomme-t-il, en % (arrondi à l'unité) ?"
+    attendu={39}
+    tolerance={0.5}
+    unite="%"
+    indice="Une indisponibilité partielle compte au prorata de la part des utilisateurs touchés (chapitre 24)."
+    solution="47 × 1/3 ≈ 15,7 minutes, soit 15,7 ÷ 40,3 ≈ 39 % du budget. Pour une indisponibilité totale, l'incident aurait consommé 117 % du budget : gel de tous les déploiements selon la politique du chapitre 24. Le prorata suppose que l'on mesure la part des utilisateurs (ou des requêtes) touchés : « un tiers des établissements » n'est pas « un tiers des utilisateurs » si les établissements touchés sont les plus grands."
+  />
+</ExerciseBlock>
+
+<KeyConcept title="Ce que montre le cas">
+  Les pratiques des chapitres précédents ne s'additionnent pas, elles se répondent : le mode
+  dégradé rend l'astreinte tenable, la traçabilité rend la certification possible, la mesure
+  donne un contenu au contrat, et chaque chiffre du bilan se vérifie avant d'être publié.
+</KeyConcept>
+
+<TeacherNote title="Critères d'évaluation du cas">
+  <ul>
+    <li>Priorités justifiées par le risque pour les patients, les exigences de l'audit et les
+      échéances légales, et non par l'ordre des constats.</li>
+    <li>Distinction claire des rôles : sous-traitant et responsable du traitement (RGPD),
+      plateforme et éditeur (HDS), fabricant (Cyber Resilience Act).</li>
+    <li>Mode dégradé présenté comme la première mesure de continuité, avec sa supervision et son
+      exercice.</li>
+    <li>Charge d'astreinte calculée avec le secondaire, délais cohérents avec l'escalade.</li>
+    <li>Calculs refaits : budget d'erreur, perte au pire, délais d'alerte.</li>
+  </ul>
+  <p>Prolongement : comparer avec le
+    <a href="/08-cas-pratiques/29-pme-commerce-en-ligne/01-contexte-et-diagnostic/">cas de la PME de commerce en ligne</a>
+    (peu de moyens, pic de charge) et celui de la
+    <a href="/08-cas-pratiques/31-banque-en-ligne/01-contexte-et-diagnostic/">banque en ligne</a>
+    (disponibilité permanente, DORA), puis passer aux
+    <a href="/08-cas-pratiques/32-exercices-de-synthese/01-questionnaire/">exercices de synthèse</a>.</p>
+</TeacherNote>

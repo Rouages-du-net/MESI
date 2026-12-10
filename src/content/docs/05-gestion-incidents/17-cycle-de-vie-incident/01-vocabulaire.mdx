@@ -1,0 +1,127 @@
+---
+title: Événement, alerte, incident, problème, demande
+description: Le vocabulaire d'ITIL 4 qui sépare ce qui se rétablit, ce qui se cherche et ce qui se traite par un circuit standard, essayé sur neuf situations concrètes.
+sidebar:
+  order: 1
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import TrieurIncidents from '@/components/interactive/TrieurIncidents';
+
+Ce chapitre suit un incident de sa détection à sa clôture : le vocabulaire, les statuts du
+ticket, la déclaration, les rôles, l'atténuation, l'escalade, l'astreinte, les obligations de
+notification et les mesures. Les chapitres suivants traitent de la
+[priorisation](/05-gestion-incidents/18-classification-priorisation/01-categoriser/), de la
+[communication](/05-gestion-incidents/19-communication/01-principes-et-publics/) et du
+[retour d'expérience](/05-gestion-incidents/20-retours-experience/01-culture-sans-reproche/).
+
+<TeacherNote title="Organisation du chapitre (environ 5 h)">
+  <ul>
+    <li>Vocabulaire et trieur de situations : 40 min.</li>
+    <li>Cycle de vie, ticket du fil rouge et diagnostic : 45 min.</li>
+    <li>Déclarer, incident majeur, rôles et canal dédié : 50 min, avec l'outil de décision.</li>
+    <li>Atténuer et escalader : 35 min.</li>
+    <li>Astreinte et cadre légal : 40 min ; prévoir des questions sur les accords d'entreprise.</li>
+    <li>Incidents de sécurité et notifications : 40 min, avec la frise des délais.</li>
+    <li>MTTD, MTTA, MTTR et exercices : 50 min, avec le calculateur.</li>
+  </ul>
+  Le fil rouge de la partie, l'incident INC-2026-02-16-001 de l'entreprise fictive TechCorp,
+  apparaît ici sous forme de ticket ; les chapitres 19 et 20 reprennent les mêmes horaires.
+  Toutes les valeurs chiffrées des pages (durées, échéances, indicateurs) sont recalculées par
+  les tests de <code>tests/cycle-incident.test.ts</code>.
+</TeacherNote>
+
+## Des mots qui ne se traitent pas de la même façon
+
+« Bug », « panne », « souci », « ticket » : les mots du quotidien mélangent des choses qui
+n'appellent ni la même équipe ni les mêmes délais. Le référentiel **ITIL 4**, le plus répandu
+en gestion des services informatiques, les distingue. Les définitions ci-dessous en sont une
+traduction libre.
+
+| Terme | Définition | Exemple | Ce qu'on en fait |
+|---|---|---|---|
+| **Événement** (*event*) | Changement d'état significatif pour la gestion d'un service ou d'un composant | Un disque passe à 81 % ; une sauvegarde se termine | On l'enregistre ; la plupart ne demandent aucune action |
+| **Alerte** (*alert*) | Notification qu'un seuil est franchi, qu'un changement a eu lieu ou qu'une défaillance s'est produite | « /var au-dessus de 90 % depuis 10 min » | Une personne l'examine et décide |
+| **Incident** | Interruption non planifiée d'un service, ou baisse de sa qualité | Le portail client renvoie des erreurs 502 | On **rétablit** le service, le plus vite possible |
+| **Problème** (*problem*) | Cause, ou cause potentielle, d'un ou plusieurs incidents | Une fuite mémoire qui fait tomber l'application chaque semaine | On **cherche la cause** et on l'élimine |
+| **Erreur connue** (*known error*) | Problème analysé mais pas encore résolu | « Fuite mémoire de la version 2.3.1, corrigée en 2.3.2 » | On documente le contournement en attendant |
+| **Contournement** (*workaround*) | Solution qui réduit ou supprime l'impact en attendant une résolution complète | Revenir à la version précédente ; redémarrer chaque nuit | On l'applique et on le documente |
+| **Demande de service** (*service request*) | Demande d'un utilisateur, prévue dans le fonctionnement normal du service | Créer un compte, réinitialiser un mot de passe | On la traite selon un circuit standard |
+
+<Diagramme
+  titre="Des événements aux problèmes : ce qui se filtre, se qualifie et se cherche"
+  code={`flowchart LR
+    EV[Événements<br/>des milliers par jour] -->|filtrage et seuils| AL[Alertes<br/>quelques-unes par jour]
+    AL -->|une personne qualifie| INC[Incident<br/>rétablir le service]
+    U[Signalement<br/>d'un utilisateur] --> INC
+    INC -->|incidents répétés<br/>ou cause inconnue| PB[Problème<br/>trouver la cause]
+    PB -->|cause identifiée| EC[Erreur connue<br/>contournement documenté]
+    EC -->|correction déployée| FIN[Problème clos]
+    U2[Demande<br/>d'un utilisateur] --> DS[Demande de service<br/>circuit standard]`}
+/>
+
+## Trois distinctions qui comptent
+
+**Incident ou demande.** « Je n'arrive pas à me connecter » peut signaler un incident (le
+serveur d'authentification est en panne) ou une demande (mot de passe oublié). On les sépare :
+ni les délais ni les équipes ne sont les mêmes, et les mélanger fausse les statistiques.
+
+**Incident ou problème.** L'incident se termine quand le service est rétabli, même si l'on ne
+sait pas pourquoi il est tombé ; le problème, quand la cause est éliminée. Redémarrer un
+serveur qui sature sa mémoire clôt l'incident ; corriger la fuite clôt le problème.
+
+<CommonError title="Confondre incident et problème">
+  Dans un sens, on cherche la cause pendant que les utilisateurs attendent : une heure de
+  diagnostic là où un retour arrière aurait rétabli le service en cinq minutes. Dans l'autre,
+  on redémarre le même serveur chaque lundi sans jamais rien corriger. Les deux démarches
+  existent pour que chacune ait son rythme : vite pour l'incident, à fond pour le problème.
+</CommonError>
+
+**Alerte ou incident.** Une alerte n'est pas forcément un incident (fausse alerte, seuil mal
+réglé), et un incident n'est pas forcément précédé d'une alerte : dans beaucoup
+d'organisations, une bonne part des incidents est encore signalée par un utilisateur. La part
+des incidents détectés par la supervision **avant** les utilisateurs est un bon indicateur de
+maturité ([page 7](/05-gestion-incidents/17-cycle-de-vie-incident/07-mesurer/)).
+
+<KeyConcept title="La panne sans effet visible est un incident">
+  Un disque tombe en panne dans une grappe RAID 1 : le service fonctionne, personne ne voit
+  rien. C'est pourtant un incident, car la redondance est perdue et la prochaine panne sera
+  visible. Sa priorité est basse ou moyenne
+  ([chapitre 18](/05-gestion-incidents/18-classification-priorisation/01-categoriser/)), mais il
+  ne doit pas attendre un mois : la
+  [reconstruction](/06-disponibilite-resilience/22-redondance-et-bascule/02-raid-et-reconstruction/)
+  est justement la période la plus fragile.
+</KeyConcept>
+
+<ExerciseBlock title="Trier des situations" difficulty={1}>
+  Les cinq premières situations reprennent l'exercice 17.1 du livre ; les quatre suivantes
+  ajoutent les cas d'événement, d'alerte et de problème.
+
+  <TrieurIncidents client:visible />
+</ExerciseBlock>
+
+## ITIL ne fixe pas de « phases »
+
+On lit souvent que « ITIL définit six phases » de gestion des incidents. ITIL 4 décrit une
+**pratique** (*incident management*) avec des objectifs, des rôles et des activités, et laisse
+chaque organisation construire son circuit. La version précédente (ITIL v3) listait une suite
+d'activités : identification, enregistrement, catégorisation, priorisation, diagnostic,
+escalade, résolution et rétablissement, clôture. C'est une bonne base, pas une norme à
+appliquer à la lettre ; la [page suivante](/05-gestion-incidents/17-cycle-de-vie-incident/02-cycle-et-ticket/)
+en tire un cycle simple.
+
+<Quiz
+  client:visible
+  question="Le portail tombe pour la quatrième fois ce mois-ci ; l'équipe le redémarre et le service revient. Que reste-t-il à faire ?"
+  options={[
+    { text: "Rien : le service est rétabli, l'incident est clos.", correct: false },
+    { text: "Clore l'incident, et ouvrir un problème (ou le rattacher à celui qui existe) pour chercher la cause commune.", correct: true },
+    { text: "Laisser l'incident ouvert tant que la cause n'est pas trouvée.", correct: false },
+  ]}
+  explanation="L'incident se clôt au rétablissement ; le laisser ouvert fausserait sa durée et ses statistiques. La répétition est le signe d'un problème, qui a son propre suivi et sa propre clôture : la correction de la cause."
+/>

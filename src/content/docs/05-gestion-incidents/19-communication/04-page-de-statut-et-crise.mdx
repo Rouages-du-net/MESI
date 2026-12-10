@@ -1,0 +1,162 @@
+---
+title: La page de statut et la cellule de crise
+description: Ce que montre une page de statut, où l'héberger, qui la met à jour, comment calculer honnêtement son historique ; puis le passage de l'incident à la crise.
+sidebar:
+  order: 4
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import SimulateurPageStatut from '@/components/interactive/SimulateurPageStatut';
+
+## La page de statut
+
+Une **page de statut** (*status page*) est une page publique, ou interne, qui affiche l'état
+de chaque service et l'historique des incidents. Pendant un incident, elle donne aux
+utilisateurs un endroit où regarder, plutôt que d'appeler : c'est elle que citent les
+messages (« ici et sur https://statut.techcorp.example »).
+
+```text
+STATUT DES SERVICES - TechCorp (exemple fictif)
+
+État général : Perturbation majeure
+
+  Portail client ............ Indisponible
+  API partenaires ........... Opérationnel
+  Paiement .................. Opérationnel
+  Support téléphonique ...... Opérationnel
+
+Incident en cours : Portail client inaccessible
+  11:15  Mise à jour - Une piste est à l'étude. Prochain point à 11:45.
+  10:45  Investigation - Le portail renvoie une erreur. Nos équipes sont mobilisées.
+
+Historique (90 derniers jours)
+  15/01  API partenaires - lenteurs (35 min) - Résolu
+  02/12  Maintenance planifiée - Paiement (1 h) - Terminée
+
+[ S'abonner aux notifications par courriel ]
+```
+
+Règles de conception :
+
+- **Hébergée ailleurs que le service qu'elle décrit.** Sinon, elle tombe avec lui. Le
+  28 février 2017, lors de la panne du stockage S3 d'Amazon Web Services dans la région
+  us-east-1, AWS n'a pas pu mettre à jour son tableau de bord de santé des services, dont la
+  console d'administration dépendait de S3 ; l'entreprise a communiqué par son compte sur un
+  réseau social en attendant.
+- **Mise à jour par une personne**, pas seulement par la supervision. Une page qui passe au
+  rouge à chaque fausse alerte inquiète pour rien ; une page qui reste verte pendant une panne
+  réelle se discrédite.
+- **États simples**, et les mêmes partout : opérationnel, dégradé, partiellement
+  indisponible, indisponible, maintenance.
+- **Abonnement** par courriel ou autre canal, pour que les clients n'aient pas à rafraîchir
+  la page.
+- **Historique honnête**, avec des règles de calcul annoncées. Un historique vide, alors que
+  les clients ont subi des pannes, ne trompe personne.
+
+<SimulateurPageStatut client:visible />
+
+Ce que montre le simulateur :
+
+- **Hébergée sur les serveurs du portail**, la page est inaccessible pendant les 70 minutes où
+  le portail l'est : exactement quand on en a besoin.
+- **Mise à jour par la sonde seule**, la page reste verte 12 minutes pendant la panne (la
+  sonde attend plusieurs échecs avant d'alerter, puis revient au vert pendant le bref
+  rétablissement de 10 h 50), signale une fausse panne de 4 minutes et change d'état 6 fois en
+  deux heures.
+- **Mise à jour par une personne** au moment du premier message, elle reste verte 15 minutes
+  pendant la panne, mais ne change d'état que 2 fois. La passer au rouge dès la déclaration,
+  à 10 h 40, ramène ces 15 minutes à 10 : la page de statut fait partie du premier message.
+- **La disponibilité affichée** dépend des règles : le soir du 16 février, 99,942 % pour le
+  portail sur 90 jours ;
+  100 % ou 99,973 % pour l'API partenaires, selon qu'on compte ou non ses 35 minutes de
+  lenteurs. Peu importe la règle, pourvu qu'elle soit écrite sur la page et la même que celle
+  des engagements de service ([chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/03-sli-slo-sla/)).
+
+Outils, à titre d'exemples : des services en ligne (Atlassian Statuspage, Instatus, Better
+Stack) ou des logiciels libres à héberger soi-même (Uptime Kuma, Cachet, Upptime). Vérifiez
+l'état de maintenance d'un projet libre avant de l'adopter, et rappelez-vous la règle
+d'hébergement indépendant : une page auto-hébergée doit l'être hors de l'infrastructure
+qu'elle décrit.
+
+<CommonError title="La page de statut branchée directement sur la supervision">
+  C'est tentant : plus personne n'a à y penser. Mais une sonde ne sait pas faire la différence
+  entre une vraie panne et un incident réseau de son côté, et elle ne sait pas écrire
+  « le paiement fonctionne, seule la confirmation par courriel est retardée ». La supervision
+  propose ; une personne publie.
+</CommonError>
+
+<ExerciseBlock title="Historique" difficulty={1}>
+  <ReponseNumerique
+    client:visible
+    question="Sur 90 jours, le paiement n'a connu qu'une maintenance planifiée d'une heure. Quelle disponibilité la page affiche-t-elle si l'on compte la maintenance, en % (trois décimales) ?"
+    attendu={99.954}
+    tolerance={0.001}
+    unite="%"
+    indice="90 jours font 90 × 1 440 = 129 600 minutes."
+    solution="(129 600 − 60) ÷ 129 600 ≈ 99,954 %. Sans compter la maintenance annoncée, la page affiche 100 %. Beaucoup de contrats excluent la maintenance planifiée, à condition qu'elle soit annoncée à l'avance : la page doit dire quelle règle elle applique."
+  />
+</ExerciseBlock>
+
+## Quand l'incident devient une crise
+
+Certains incidents dépassent l'informatique : rançongiciel qui paralyse l'entreprise, fuite
+de données massive, incendie de centre de données. On passe alors de la gestion d'incident à
+la **gestion de crise**, avec une **cellule de crise** qui réunit, autour de la direction, les
+fonctions concernées : informatique, sécurité, juridique, communication, ressources humaines,
+métiers. Le plan de continuité
+([chapitre 12](/03-sauvegarde-continuite/12-plans-de-continuite-et-de-reprise/01-vocabulaire-et-demarche/))
+prévoit qui la déclenche, où elle se réunit (y compris si les locaux ou le réseau sont
+inaccessibles), comment ses membres sont joints et quels outils elle utilise.
+
+<Diagramme
+  titre="En crise, la cellule arbitre et communique ; l'équipe technique apporte des faits et des options"
+  code={`flowchart TB
+    CC[Cellule de crise<br/>direction, métiers, juridique,<br/>communication, RH, sécurité]
+    RI[Responsable de l'incident<br/>interlocuteur technique]
+    EQ[Équipe technique]
+    MC[(Main courante<br/>faits, décisions,<br/>communications horodatés)]
+    EXT[Clients, autorités,<br/>presse, assureur]
+    EQ -->|faits| RI
+    RI -->|faits et options chiffrées| CC
+    CC -->|décisions| RI
+    CC -->|messages validés| EXT
+    CC --> MC`}
+/>
+
+Le rôle de l'équipe informatique change : elle n'est plus seule à décider. Le responsable de
+l'incident devient l'interlocuteur technique de la cellule, à qui il apporte des faits et des
+**options** : « restaurer depuis la sauvegarde de cette nuit : 12 heures, perte d'une journée
+de saisie ; attendre l'analyse : durée inconnue ». La cellule arbitre, et décide de ce qui est
+dit à l'extérieur. Elle tient sa propre **main courante** : un journal horodaté des faits,
+décisions et communications, qui servira au retour d'expérience et, si besoin, devant un
+assureur ou un juge.
+
+Lors de l'incendie du site de Strasbourg d'OVHcloud, dans la nuit du 9 au 10 mars 2021, le
+fondateur de l'entreprise a publié des points de situation fréquents sur les réseaux sociaux,
+avec l'état des différents bâtiments et le calendrier prévu de redémarrage. Les clients
+savaient où regarder, et à quel rythme.
+
+<KeyConcept title="Mêmes principes, autre échelle">
+  En crise, les principes de ce chapitre restent valables : un premier message rapide, des
+  points à heure fixe, ce qu'on sait et ce qu'on ignore, l'effet pour les personnes, aucune
+  spéculation. Ce qui change, c'est qui décide et qui valide.
+</KeyConcept>
+
+<ExerciseBlock title="Crise" difficulty={2}>
+  <Quiz
+    client:visible
+    question="Un rançongiciel a chiffré les serveurs ; la cellule de crise est réunie. Que doit lui apporter le responsable de l'incident ?"
+    options={[
+      { text: "Sa décision : restaurer immédiatement depuis la sauvegarde de la nuit.", correct: false },
+      { text: "Les options, avec pour chacune la durée estimée, la perte de données et les risques.", correct: true },
+      { text: "Le détail technique de l'attaque, pour que la cellule comprenne.", correct: false },
+      { text: "Un projet de communiqué de presse.", correct: false },
+    ]}
+    explanation="La cellule arbitre entre des options dont les conséquences dépassent l'informatique (perte de saisie, obligations de notification, plainte, assurance). Le responsable de l'incident les rend comparables ; la communication externe appartient à la cellule et à la direction de la communication."
+  />
+</ExerciseBlock>
