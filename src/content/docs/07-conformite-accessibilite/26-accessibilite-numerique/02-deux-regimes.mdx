@@ -1,0 +1,146 @@
+---
+title: Deux régimes juridiques
+description: L'article 47 de la loi de 2005 et la directive européenne sur l'accessibilité ; qui est concerné, qui contrôle, quelles sanctions.
+sidebar:
+  order: 2
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import RegimesAccessibilite from '@/components/interactive/RegimesAccessibilite';
+
+En France, l'accessibilité numérique relève de **deux régimes distincts**. Ils ne visent ni les
+mêmes organismes ni les mêmes services, et n'ont pas le même contrôleur. Un organisme peut relever
+des deux.
+
+| | Article 47 de la loi de 2005 | Directive (UE) 2019/882, transposée |
+|---|---|---|
+| **Qui** | Organismes publics, délégataires de service public, entreprises de plus de 250 M€ de chiffre d'affaires en France | Opérateurs des services et produits listés, sauf microentreprises de services |
+| **Quoi** | Sites, intranets, extranets, applications | Commerce électronique, banque, télécoms, transport de voyageurs… |
+| **Référentiel** | RGAA | Exigences de l'arrêté du 9 octobre 2023 |
+| **Déclarations** | Déclaration, schéma pluriannuel, plan annuel, mention en page d'accueil | Information sur l'accessibilité du service |
+| **Contrôle** | Arcom | DGCCRF et régulateurs sectoriels |
+| **Sanctions** | Jusqu'à 50 000 € (accessibilité) et 25 000 € (déclarations) | Contravention de 5e classe par infraction, injonctions |
+
+<RegimesAccessibilite client:visible />
+
+## Premier régime : l'article 47
+
+L'article 47 de la loi n° 2005-102 du 11 février 2005 impose l'accessibilité des **services de
+communication au public en ligne**. Il vise :
+
+1. les **personnes morales de droit public** ;
+2. les organismes privés **délégataires d'une mission de service public** ou proches du secteur
+   public ;
+3. ceux que ces organismes ont créés pour des besoins d'intérêt général ;
+4. les **entreprises** au-delà d'un seuil : **250 M€** de chiffre d'affaires réalisé en France, en
+   moyenne sur les trois derniers exercices clos.
+
+Le décret n° 2019-768 du 24 juillet 2019 en fixe les modalités. Un décret du 24 août 2026
+(n° 2026-816) l'a mis à jour. Pour un organisme public, les **intranets** sont expressément
+visés : les outils internes consultés dans un navigateur entrent dans le champ, y compris ceux de
+l'équipe informatique.
+
+**L'Arcom contrôle** depuis une ordonnance du 6 septembre 2023 (n° 2023-859). Elle met d'abord en
+demeure, éventuellement en public, puis elle sanctionne. Une nouvelle sanction est possible si le
+manquement dure plus de six mois après la précédente.
+
+Pour les entreprises de plus de 250 M€, l'Arcom indique ne contrôler que les **déclarations**.
+L'accessibilité reste due.
+
+### Un cas réel : impots.gouv.fr
+
+Le 24 juin 2026, l'Arcom a mis en demeure le ministère chargé des comptes publics pour
+`impots.gouv.fr`. Elle a relevé :
+
+- **quatre défauts d'accessibilité** : un avis d'impôt en PDF inaccessible, une rubrique de
+  messagerie muette pour les lecteurs d'écran, un menu inutilisable au clavier, un tableau sans
+  lien entre cellules et en-têtes ;
+- **cinq défauts dans les déclarations**, dont une déclaration de 2023 jamais mise à jour et une
+  mention « conformité totale » contredite par le taux mesuré ;
+- **un plan d'actions périmé** : celui en ligne portait sur 2024.
+
+Délais accordés : neuf mois pour l'accessibilité, deux mois pour les déclarations. (Source :
+arcom.fr, décision publiée le 6 juillet 2026.)
+
+<Quiz
+  client:visible
+  question="Lesquels de ces défauts l'équipe d'exploitation pouvait-elle éviter sans toucher au code du site ?"
+  options={[
+    { text: "Le menu inutilisable au clavier.", correct: false },
+    { text: "La déclaration et le plan d'actions périmés.", correct: true },
+    { text: "Aucun : tout relève des développeurs.", correct: false },
+  ]}
+  explanation="Une date d'expiration se surveille, comme celle d'un certificat. Inscrire la déclaration et le plan annuel au calendrier d'exploitation suffisait. Le menu, lui, se corrige dans le code."
+/>
+
+## Second régime : la directive européenne
+
+La **directive (UE) 2019/882** du 17 avril 2019, souvent appelée *European Accessibility Act*, vise
+des services et produits **destinés aux consommateurs**. En France, elle est transposée par la loi
+n° 2023-171 du 9 mars 2023 (article L. 412-13 du code de la consommation), le décret n° 2023-931 et
+un arrêté du 9 octobre 2023.
+
+Ces obligations s'appliquent depuis le **28 juin 2025**. Les services concernés :
+
+- le **commerce électronique** ;
+- les **services bancaires** ;
+- les **communications électroniques** ;
+- l'accès aux **médias audiovisuels** ;
+- le **transport de voyageurs** : sites, applications, billetterie, information en temps réel ;
+- les **livres numériques**.
+
+S'y ajoutent des **produits** : ordinateurs, téléphones, terminaux de paiement, bornes, liseuses.
+
+Les **microentreprises** prestataires de services sont exonérées : moins de 10 personnes **et** un
+chiffre d'affaires annuel **ou** un total de bilan de 2 M€ au plus.
+
+Une période de transition court jusqu'au 28 juin 2030 pour les produits déjà utilisés et les
+contrats conclus avant le 28 juin 2025. Elle ne vaut pas pour un site ou une application, qui ne
+sont pas des « produits ».
+
+**La DGCCRF contrôle**, avec les régulateurs de chaque secteur : Arcep, Arcom, ACPR, AMF, Banque de
+France. La contravention de 5e classe s'élève au plus à 1 500 € pour une personne physique et à
+7 500 € pour une société, **par infraction**.
+
+<SelectionMultiple
+  client:visible
+  question="Lesquelles de ces affirmations sont justes ?"
+  elements={[
+    { text: "Une entreprise peut relever des deux régimes à la fois", correct: true, pourquoi: "Par exemple une grande banque : par sa taille et par son activité." },
+    { text: "Un site marchand de 12 salariés est exonéré parce qu'il est petit", correct: false, pourquoi: "À partir de 10 personnes, ce n'est plus une microentreprise." },
+    { text: "L'intranet d'une mairie est concerné", correct: true, pourquoi: "Article 47 : les intranets des organismes publics sont visés." },
+    { text: "Un nouveau site marchand a jusqu'en 2030 pour se mettre en conformité", correct: false, pourquoi: "La transition concerne des produits et des contrats antérieurs, pas les sites." },
+  ]}
+  explanation="Trois questions suffisent à s'orienter : organisme public ou non, chiffre d'affaires en France, service de la liste ou non."
+/>
+
+## Et l'outil interne d'une entreprise privée ?
+
+Aucun des deux régimes n'impose directement l'accessibilité d'un outil de supervision interne d'une
+entreprise privée. Mais l'employeur doit prendre les mesures appropriées pour qu'un travailleur
+handicapé puisse exercer son emploi (code du travail, art. L. 5213-6). Quand un technicien
+malvoyant rejoint l'astreinte, l'outil doit devenir utilisable. Il coûte bien moins cher de
+l'avoir choisi accessible dès le départ.
+
+<CommonError title="Confondre les deux contrôleurs">
+  Un site marchand de 40 salariés n'a pas à publier de déclaration selon le RGAA, et l'Arcom ne le
+  contrôlera pas à ce titre. Il relève de la DGCCRF, et doit informer ses clients de la façon dont
+  son service répond aux exigences.
+</CommonError>
+
+<KeyConcept title="Le juge aussi">
+  Les associations peuvent saisir un tribunal. Des distributeurs ont été assignés en 2026 à propos
+  de leur site marchand. Le risque ne se limite donc pas aux amendes administratives.
+</KeyConcept>
+
+<TeacherNote title="Deux décisions à suivre">
+  Selon la presse spécialisée (faire-face.fr, 11 juin 2026), le tribunal judiciaire de Caen a
+  ordonné le 4 juin 2026 à un distributeur de rendre son site accessible sous six mois, sous astreinte
+  de 500 € par jour. Celui de Lille avait rejeté le 5 mai une demande similaire, la société étant sous
+  le seuil de 250 M€ ; un appel était annoncé. Les décisions elles-mêmes n'ont pas pu être
+  consultées : à présenter avec cette réserve.
+</TeacherNote>

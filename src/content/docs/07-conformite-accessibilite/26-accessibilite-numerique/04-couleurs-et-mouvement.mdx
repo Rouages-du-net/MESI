@@ -1,0 +1,145 @@
+---
+title: Couleurs, contrastes et mouvement
+description: Vérifier la palette d'un tableau de bord dans chaque thème, ne pas coder une information par la seule couleur, et laisser l'utilisateur arrêter les mises à jour.
+sidebar:
+  order: 4
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import VerificateurContraste from '@/components/interactive/VerificateurContraste';
+
+Un tableau de bord repose sur la couleur. Trois critères des WCAG s'y appliquent en permanence :
+
+| Critère | Exigence |
+|---|---|
+| **1.4.1** Utilisation de la couleur (A) | La couleur n'est jamais le **seul** moyen de donner une information |
+| **1.4.3** Contraste minimum (AA) | Texte : **4,5:1**. Grand texte (18 points, ou 14 en gras) : **3:1** |
+| **1.4.11** Contraste du contenu non textuel (AA) | Pastille, courbe, contour d'un champ : **3:1** |
+
+Le contraste compare la luminosité de deux couleurs. Il va de 1:1 (identiques) à 21:1 (noir sur
+blanc).
+
+## Vérifier une palette
+
+Avant d'essayer, prédisez : le jaune d'avertissement est-il lisible sur fond blanc ? Et le rouge
+critique sur fond sombre ?
+
+<VerificateurContraste client:visible />
+
+Le jaune échoue sur fond blanc (1,97:1) et passe sur fond sombre (8,46:1). Pour le rouge, c'est
+l'inverse : 5,62:1 sur blanc, 2,97:1 sur le fond sombre.
+
+<KeyConcept title="Une palette se valide pour chaque thème">
+  Un même code couleur ne convient presque jamais aux deux. En thème sombre, prenez des teintes plus
+  claires : `#66bb6a` pour le vert (7,05:1), `#ef5350` pour le rouge (4,78:1).
+</KeyConcept>
+
+Pour vérifier beaucoup de couleurs d'un coup, voici un petit outil :
+
+```python
+#!/usr/bin/env python3
+"""Calcule le rapport de contraste WCAG entre deux couleurs hexadécimales."""
+import sys
+
+
+def luminance(hexa: str) -> float:
+    """Luminance relative (WCAG 2.2, définition « relative luminance »)."""
+    hexa = hexa.lstrip("#")
+    canaux = [int(hexa[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in canaux]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def contraste(c1: str, c2: str) -> float:
+    l1, l2 = sorted((luminance(c1), luminance(c2)), reverse=True)
+    return (l1 + 0.05) / (l2 + 0.05)
+
+
+if __name__ == "__main__":
+    fond = sys.argv[1]
+    for couleur in sys.argv[2:]:
+        r = contraste(couleur, fond)
+        texte = "OK" if r >= 4.5 else ("grand texte seulement" if r >= 3 else "insuffisant")
+        composant = "OK" if r >= 3 else "insuffisant"
+        print(f"{couleur} sur {fond} : {r:5.2f}:1  texte normal : {texte:22} composant/graphique : {composant}")
+```
+
+```text
+$ ./contraste.py '#ffffff' '#aaaaaa' '#595959' '#f9a825'
+#aaaaaa sur #ffffff :  2.32:1  texte normal : insuffisant            composant/graphique : insuffisant
+#595959 sur #ffffff :  7.00:1  texte normal : OK                     composant/graphique : OK
+#f9a825 sur #ffffff :  1.97:1  texte normal : insuffisant            composant/graphique : insuffisant
+```
+
+<ExerciseBlock title="Le gris de la date" difficulty={1}>
+  <ReponseNumerique
+    client:visible
+    question="Avec l'outil ci-dessus, mesurez le contraste du gris #767676 sur fond blanc. Quel est-il ?"
+    attendu={4.54}
+    tolerance={0.011}
+    unite=":1"
+    indice="Écrivez #767676 dans le champ « Couleur » et choisissez le thème clair."
+    solution="4,54:1. C'est à peu près le gris le plus clair qui convienne à un texte courant sur fond blanc. Le #aaaaaa, si fréquent pour une date de mise à jour, n'atteint que 2,32:1."
+  />
+</ExerciseBlock>
+
+## Le contraste ne suffit pas
+
+Un rouge et un vert parfaitement contrastés restent identiques pour qui ne distingue pas ces
+teintes. Le lecteur d'écran, lui, n'annonce pas la couleur. Chaque état porte donc :
+
+- **un mot** : « Critique », « Avertissement », « Normal » ;
+- si possible, **une forme** différente : ✕, !, ✓.
+
+Sur un graphique, on étiquette la ligne de seuil. On distingue les courbes par un motif ou un
+marqueur, pas seulement par leur teinte. Les valeurs sont aussi proposées en tableau.
+
+<Quiz
+  client:visible
+  question="Sur la carte du réseau, les liens en panne sont rouges et les liens actifs verts. Les deux couleurs ont un contraste de 5:1 avec le fond. Est-ce accessible ?"
+  options={[
+    { text: "Oui, le contraste demandé est dépassé.", correct: false },
+    { text: "Non : la panne n'est signalée que par la couleur. Il faut aussi un trait différent ou un libellé.", correct: true },
+    { text: "Oui, si l'on ajoute une légende expliquant les couleurs.", correct: false },
+  ]}
+  explanation="Une légende « rouge = panne » suppose encore de distinguer le rouge. Un trait pointillé, une croix ou le mot « en panne » règle le problème (critère 1.4.1)."
+/>
+
+## Les mises à jour automatiques
+
+Une page rechargée toutes les trente secondes ramène le lecteur d'écran en haut et fait perdre sa
+position à qui navigue au clavier. Les critères **2.2.1** (réglage du délai) et **2.2.2** (mettre en
+pause, arrêter, masquer) demandent que l'utilisateur garde la main.
+
+| À éviter | À la place |
+|---|---|
+| Recharger la page entière | Mettre à jour les seules valeurs |
+| Imposer le rythme | Un bouton « Suspendre l'actualisation » |
+| Changer en silence | Annoncer les changements importants dans une zone de statut (`role="status"`, critère 4.1.3) |
+| Faire clignoter l'alerte | Une animation sobre, supprimée si le système demande moins de mouvement (`prefers-reduced-motion`) |
+
+Rien ne doit jamais clignoter plus de **trois fois par seconde** (critère 2.3.1) : cela peut
+provoquer une crise d'épilepsie.
+
+<CommonError title="Tout annoncer">
+  Une zone de statut qui lit chaque nouvelle mesure rend l'écran inutilisable : la voix ne s'arrête
+  plus. Annoncez ce qui demande une action, comme un nouvel incident, pas chaque variation.
+</CommonError>
+
+<SelectionMultiple
+  client:visible
+  question="Vous choisissez l'écran mural et le tableau de bord de l'astreinte. Que retenez-vous ?"
+  elements={[
+    { text: "Le nom de l'état écrit à côté de chaque pastille", correct: true },
+    { text: "Un clignotement rapide pour les alertes critiques", correct: false, pourquoi: "Dangereux au-delà de trois éclairs par seconde, et fatigant pour tous." },
+    { text: "Une palette vérifiée en thème clair et en thème sombre", correct: true },
+    { text: "Un bouton pour suspendre l'actualisation", correct: true },
+    { text: "Des seuils visibles uniquement en survolant la courbe", correct: false, pourquoi: "Le survol n'existe ni au clavier, ni sur un écran tactile." },
+  ]}
+  explanation="Ces choix servent aussi à qui lit l'écran de loin, ou à trois heures du matin."
+/>

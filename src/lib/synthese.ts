@@ -73,7 +73,7 @@ export const QUESTIONS: QuestionBilan[] = [
 
 /**
  * Première page de chaque chapitre adapté dans le cours. Les chapitres 1 à 8 (parties I et II)
- * et 26 à 28 (partie VII) ne sont pas encore adaptés : ils n'ont pas de lien.
+ * et 27 et 28 (partie VII) ne sont pas encore adaptés : ils n'ont pas de lien.
  */
 export const PAGES_CHAPITRES: Record<number, { titre: string; lien: string }> = {
   9: { titre: 'Stratégies de sauvegarde', lien: '/03-sauvegarde-continuite/09-strategies-de-sauvegarde/01-contre-quoi-se-proteger/' },
@@ -93,6 +93,7 @@ export const PAGES_CHAPITRES: Record<number, { titre: string; lien: string }> = 
   23: { titre: 'Tests de résilience', lien: '/06-disponibilite-resilience/23-tests-de-resilience/01-principes/' },
   24: { titre: 'Mesurer la disponibilité', lien: '/06-disponibilite-resilience/24-mesurer-la-disponibilite/01-que-mesurer/' },
   25: { titre: 'RGPD et exploitation', lien: '/07-conformite-accessibilite/25-rgpd-et-exploitation/01-donnees-et-principes/' },
+  26: { titre: 'Accessibilité numérique', lien: '/07-conformite-accessibilite/26-accessibilite-numerique/01-l-exploitant-est-concerne/' },
   29: { titre: 'PME de commerce en ligne', lien: '/08-cas-pratiques/29-pme-commerce-en-ligne/01-contexte-et-diagnostic/' },
   30: { titre: 'Éditeur SaaS de santé', lien: '/08-cas-pratiques/30-editeur-saas-sante/01-contexte-et-diagnostic/' },
   31: { titre: 'Banque en ligne', lien: '/08-cas-pratiques/31-banque-en-ligne/01-contexte-et-diagnostic/' },

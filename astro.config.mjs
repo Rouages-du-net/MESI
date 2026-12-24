@@ -75,6 +75,7 @@ const sidebar = [
     items: [
       { slug: '07-conformite-accessibilite' },
       chapitre('07-conformite-accessibilite/25-rgpd-et-exploitation', '25. RGPD et exploitation du SI'),
+      chapitre('07-conformite-accessibilite/26-accessibilite-numerique', '26. Accessibilité numérique'),
     ],
   },
   {
