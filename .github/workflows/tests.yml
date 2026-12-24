@@ -29,5 +29,7 @@ jobs:
         run: npm run check
       - name: Compilation (dont le rendu des diagrammes)
         run: npm run build
+      - name: Liens internes
+        run: npm run check:links
       - name: Accessibilité (axe, WCAG 2.2 A/AA, thèmes clair et sombre)
         run: npm run check:a11y

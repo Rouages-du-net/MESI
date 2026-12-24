@@ -1,0 +1,64 @@
+name: Déployer sur cPanel
+
+# Publie le site sur https://mesi.rouages.net (o2switch) à chaque push sur main, ou à la main depuis
+# l'onglet Actions. Même système que Le Web de A à Z.
+# Secrets du dépôt : FTP_SERVER, FTP_USERNAME, FTP_PASSWORD, et FTP_SERVER_DIR (facultatif).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Jamais deux envois FTP en même temps
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    # Un lancement manuel depuis une autre branche ne publie rien
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      # Historique complet : « Dernière mise à jour » vient de git. Avec le clone superficiel par
+      # défaut, toutes les pages prendraient la date du dernier commit et seraient toutes renvoyées.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - name: Navigateur pour le rendu des diagrammes (Chromium)
+        run: npx playwright install --with-deps chromium
+
+      # Un échec des vérifications bloque l'envoi : le site en ligne reste dans son état précédent.
+      # L'audit d'accessibilité, plus long, tourne dans le workflow « Tests ».
+      - name: Formules et valeurs chiffrées des pages
+        run: npm test
+      - name: Types et diagnostics Astro
+        run: npm run check
+      - name: Compilation (dont le rendu des diagrammes)
+        run: npm run build
+      - name: Liens internes
+        run: npm run check:links
+
+      # Ne pas supprimer .ftp-deploy-sync-state.json du serveur : il liste les fichiers déjà envoyés.
+      # Sans lui, tout est renvoyé. L'action ne supprime que des fichiers qu'elle a elle-même envoyés.
+      # Si le premier envoi échoue (« ECONNRESET (data socket) », déjà vu sur o2switch avec Le Web de
+      # A à Z), ajouter temporairement « log-level: verbose » et relancer.
+      - name: Envoi FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./dist/
+          server-dir: ${{ secrets.FTP_SERVER_DIR || './' }}

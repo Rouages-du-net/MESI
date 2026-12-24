@@ -14,13 +14,13 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 
 const require = createRequire(import.meta.url);
 const MERMAID = require.resolve('mermaid/dist/mermaid.min.js');
 const VERSION_MERMAID = require('mermaid/package.json').version;
 const VERSION_RENDU = 2; // à incrémenter si les options ci-dessous changent
-const CACHE = fileURLToPath(new URL('../../node_modules/.cache/mesi-diagrammes/', import.meta.url));
+const CACHE = path.resolve('node_modules/.cache/mesi-diagrammes'); // pas import.meta.url : pendant le build, il pointe dans dist/
 
 const POLICE = '"DejaVu Sans", Verdana, Arial, sans-serif';
 const THEMES = { clair: 'default', sombre: 'dark' };
@@ -82,7 +82,7 @@ export function rendreDiagramme(code) {
     .digest('hex')
     .slice(0, 12);
   const resultat = file.then(async () => {
-    const chemin = `${CACHE}${empreinte}.json`;
+    const chemin = path.join(CACHE, `${empreinte}.json`);
     try {
       return JSON.parse(await readFile(chemin, 'utf8'));
     } catch {
