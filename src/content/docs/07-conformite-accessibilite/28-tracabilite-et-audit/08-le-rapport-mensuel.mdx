@@ -1,0 +1,97 @@
+---
+title: "Le rapport mensuel"
+description: "Un rapport court, daté, avec des chiffres qui se recoupent et des écarts assumés, que la direction lit et signe."
+sidebar:
+  order: 8
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Le rapport transforme les preuves en information, pour la direction et pour l'auditeur. Il est
+**court**, **daté**, **cohérent**, et il montre les **écarts**. Un rapport tout vert chaque mois n'est
+pas crédible, et il n'aide personne à décider.
+
+## Un exemple
+
+Novembre 2026, plateforme de facturation, 12 serveurs :
+
+| Indicateur | Valeur | Objectif | Statut |
+|---|---|---|---|
+| Disponibilité | 99,94 % (28 min d'arrêt) | 99,9 % | Atteint |
+| Incidents majeurs | 1 | Sans objet | Retour d'expérience fait le 21/11 |
+| Sauvegardes | 29 sur 30 (96,7 %) | 100 % | **Écart** : échec du 02/11 |
+| Test de restauration | 1, réussi en 47 min | 1 par mois | Atteint |
+| Failles élevées ouvertes | 2, dont 1 depuis 34 jours | 30 jours au plus | **Écart** |
+| Contrôles de durcissement | 71 conformes sur 72 | Aucun écart | **Écart** : un pare-feu désactivé |
+
+Dans le rapport réel, chaque ligne cite aussi sa **preuve** : ticket, procès-verbal, archive. Et chaque
+écart a une **suite** :
+
+| Écart | Cause | Action | Responsable | Échéance |
+|---|---|---|---|---|
+| Sauvegarde du 02/11 | Maintenance du prestataire, non annoncée | L'ajouter au calendrier des changements | Resp. d'exploitation | 15/12 |
+| Faille de 34 jours | Pas de correctif de l'éditeur | Filtrage ; exception validée jusqu'au 31/12 | Admin. système | 31/12 |
+| Pare-feu désactivé | Oubli après un diagnostic | Réactivé ; alerte de supervision | Admin. système | 10/12 |
+
+## Des chiffres qui se recoupent
+
+Un auditeur refait les calculs. Faites-les avant lui, pour **décembre** : 31 jours, 62 minutes d'arrêt,
+objectif 99,9 %.
+
+<ExerciseBlock title="Disponibilité et budget" difficulty={1}>
+  <ReponseNumerique
+    client:visible
+    question="Quelle est la disponibilité de décembre ?"
+    attendu={99.86}
+    tolerance={0.005}
+    unite="%"
+    indice="Un mois de 31 jours compte 31 × 1 440 = 44 640 minutes."
+    solution="1 − 62 / 44 640 = 0,99861, soit 99,86 %. L'objectif de 99,9 % n'est pas atteint : c'est un écart à expliquer."
+  />
+  <ReponseNumerique
+    client:visible
+    question="Combien de minutes d'arrêt l'objectif permettait-il ?"
+    attendu={44.6}
+    tolerance={0.1}
+    unite="min"
+    indice="0,1 % de 44 640 minutes."
+    solution="44 640 × 0,001 = 44,6 minutes. On en a consommé 62 : le budget est dépassé de 17 minutes."
+  />
+</ExerciseBlock>
+
+Le [chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/01-que-mesurer/) explique
+quoi mesurer, et comment.
+
+<SelectionMultiple
+  client:visible
+  question="Qu'est-ce qui cloche dans ces extraits de rapport ?"
+  elements={[
+    { text: "« Taux de conformité global : 98,6 % »", correct: true, pourquoi: "Que mesure-t-il ? Un pare-feu éteint ne se compense pas par 71 contrôles réussis." },
+    { text: "« 12 serveurs, 6 contrôles, 70 conformes, 1 non conforme »", correct: true, pourquoi: "12 × 6 = 72. Il manque un contrôle : lequel ?" },
+    { text: "« Sauvegarde du 02/11 en échec, relancée avec succès le jour même »", correct: false, pourquoi: "Un écart daté, avec sa suite. C'est ce qu'on attend." },
+    { text: "« Correctif en retard : action en cours »", correct: true, pourquoi: "Ni responsable, ni échéance." },
+    { text: "« Exception validée par le RSSI jusqu'au 31/12 »", correct: false, pourquoi: "Quelqu'un a décidé, pour un temps limité." },
+  ]}
+  explanation="La conformité ne se résume pas à un pourcentage. Elle se décrit par des preuves et des écarts traités."
+/>
+
+<KeyConcept title="La signature est elle-même une preuve">
+  Un rapport lu et signé chaque mois montre que la direction est informée et qu'elle décide. C'est ce que
+  demandent ISO/IEC 27001, DORA et NIS 2.
+</KeyConcept>
+
+<CommonError title="Un rapport de quarante pages">
+  Personne ne le lit, donc personne ne le signe en connaissance de cause. Une page d'indicateurs, une page
+  d'écarts ; les preuves restent dans la bibliothèque.
+</CommonError>
+
+<TeacherNote title="Activité : refaire les comptes">
+  Donnez l'exemple de novembre et demandez de retrouver chaque pourcentage : 28 minutes sur 43 200 font
+  99,94 % de disponibilité et 65 % du budget de 43,2 minutes ; 29 sur 30 font 96,7 % ; 12 serveurs à 6
+  contrôles font 72 contrôles.
+</TeacherNote>

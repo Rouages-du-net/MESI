@@ -1,0 +1,145 @@
+---
+title: "Détecter une altération"
+description: "Chaîner les empreintes d'un journal pour voir la moindre modification, et comprendre pourquoi une ancre externe est indispensable."
+sidebar:
+  order: 4
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ChaineEmpreintes from '@/components/interactive/ChaineEmpreintes';
+
+## L'idée du chaînage
+
+Une **empreinte** est un résumé de taille fixe. Changez une lettre du texte, et l'empreinte change
+entièrement.
+
+Pour protéger un journal, on calcule une empreinte par ligne, à partir de la ligne **et de l'empreinte
+précédente**. Modifier, insérer ou supprimer une ligne change alors toutes les empreintes suivantes.
+
+Dans le journal ci-dessous, Anne Martin a redémarré un service, puis purgé les journaux. Mettez-vous à
+la place de quelqu'un qui veut cacher cette purge :
+
+<ChaineEmpreintes client:visible />
+
+<Quiz
+  client:visible
+  question="Après les étapes 1 et 2, le contrôle fait sur la machine répond « intègre ». Pourquoi ?"
+  options={[
+    { text: "Parce que l'algorithme SHA-256 est cassé.", correct: false },
+    { text: "Parce que le fraudeur a recalculé toute la chaîne : elle est cohérente avec le journal falsifié.", correct: true },
+    { text: "Parce qu'une seule ligne a été supprimée.", correct: false },
+  ]}
+  explanation="Celui qui contrôle la machine peut tout refaire, sauf changer l'empreinte déjà déposée ailleurs. Il devrait trouver un autre journal donnant la même empreinte, ce qui est hors de portée en pratique."
+/>
+
+<KeyConcept title="Le chaînage ne vaut que par son ancre">
+  À intervalles réguliers, on dépose la dernière empreinte **ailleurs** : collecteur, stockage immuable, ou
+  service d'horodatage. Ce qui a été écrit **avant** l'ancre ne peut plus être changé sans que cela se voie.
+</KeyConcept>
+
+## Le programme
+
+Le même calcul, en Python :
+
+```python
+#!/usr/bin/env python3
+"""chaine.py : scelle un journal par chaînage de hachés et vérifie son intégrité.
+
+  chaine.py sceller  JOURNAL CHAINE           calcule une empreinte par ligne
+  chaine.py verifier JOURNAL CHAINE [ANCRE]   signale la première ligne altérée ;
+                                              ANCRE (« n empreinte ») est une copie
+                                              conservée hors de la machine
+
+h[0] = SHA-256(graine) ; h[i] = SHA-256(h[i-1] || ligne[i]) : chaque empreinte
+dépend de toutes les lignes précédentes.
+"""
+import hashlib
+import sys
+
+GRAINE = b"journal-srv-web-01"  # identifie le journal ; deux chaînes ne se confondent pas
+
+
+def empreintes(chemin):
+    h = hashlib.sha256(GRAINE).digest()
+    with open(chemin, "rb") as f:
+        for ligne in f:
+            h = hashlib.sha256(h + ligne).digest()
+            yield h.hex()
+
+
+def sceller(journal, chaine):
+    n, h = 0, None
+    with open(chaine, "w") as sortie:
+        for n, h in enumerate(empreintes(journal), start=1):
+            sortie.write(f"{n} {h}\n")
+    print(f"{n} lignes scellées ; ancre à déposer hors de la machine : {n} {h}")
+    return 0
+
+
+def verifier(journal, chaine, ancre=None):
+    with open(chaine) as f:
+        attendues = [l.split()[1] for l in f if l.strip()]
+    calculees = list(empreintes(journal))
+    for i, (a, c) in enumerate(zip(attendues, calculees), start=1):
+        if a != c:
+            print(f"ALTÉRATION : ligne {i} (ou chaîne) modifiée")
+            return 1
+    if len(calculees) != len(attendues):
+        print(f"ALTÉRATION : {len(attendues)} lignes scellées, {len(calculees)} présentes")
+        return 1
+    if ancre:
+        with open(ancre) as f:
+            n, h = f.read().split()
+        n = int(n)
+        if n > len(calculees) or calculees[n - 1] != h:
+            print(f"ALTÉRATION : le journal ne correspond plus à l'ancre déposée (ligne {n})")
+            return 1
+    print(f"intègre : {len(calculees)} lignes" + (" ; ancre externe concordante" if ancre else ""))
+    return 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) not in (4, 5) or sys.argv[1] not in ("sceller", "verifier"):
+        sys.exit(__doc__)
+    if sys.argv[1] == "sceller" and len(sys.argv) == 4:
+        sys.exit(sceller(sys.argv[2], sys.argv[3]))
+    if sys.argv[1] == "verifier":
+        sys.exit(verifier(*sys.argv[2:]))
+    sys.exit(__doc__)
+```
+
+À essayer sur un journal de quatre lignes :
+
+```bash
+python3 chaine.py sceller  admin.log admin.chaine
+tail -1 admin.chaine > ancre-depot.txt      # à copier hors de la machine
+sed -i '3d' admin.log                       # quelqu'un supprime la ligne 3
+python3 chaine.py verifier admin.log admin.chaine
+# ALTÉRATION : ligne 3 (ou chaîne) modifiée
+python3 chaine.py sceller  admin.log admin.chaine     # il recalcule tout
+python3 chaine.py verifier admin.log admin.chaine
+# intègre : 3 lignes
+python3 chaine.py verifier admin.log admin.chaine ancre-depot.txt
+# ALTÉRATION : le journal ne correspond plus à l'ancre déposée (ligne 4)
+```
+
+## En production
+
+Ce programme sert à comprendre. En production, on s'appuie sur les outils : collecteur central, stockage
+immuable, et scellement intégré du journal système (`journalctl --setup-keys`, puis
+`journalctl --verify`).
+
+<CommonError title="Croire que l'empreinte empêche la modification">
+  Une empreinte **révèle** une modification, elle ne l'empêche pas et ne rend pas les lignes perdues.
+  Pour retrouver le contenu, il faut une **copie**. Pour empêcher l'effacement, il faut un stockage
+  immuable. Les trois se complètent.
+</CommonError>
+
+<TeacherNote title="Travaux pratiques en binôme">
+  L'un scelle un journal et garde l'ancre sur sa machine. L'autre reçoit le journal et la chaîne, modifie ce
+  qu'il veut, puis rend les fichiers. Le premier doit trouver s'il y a eu fraude. Demandez ensuite : que
+  peut-on encore falsifier sans être vu ? Réponse : les lignes écrites après la dernière ancre.
+</TeacherNote>

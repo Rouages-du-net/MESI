@@ -59,7 +59,7 @@ test('les liens de chapitre pointent vers des pages existantes (parties III à V
     assert.ok(existsSync(fichier), `page manquante pour le chapitre ${n} : ${lien}`);
   }
   assert.equal(lienChapitre(7), null);
-  assert.equal(lienChapitre(28), null);
+  assert.equal(lienChapitre(8), null);
 });
 
 test('barème : 26 et plus, 20 à 25, moins de 20', () => {

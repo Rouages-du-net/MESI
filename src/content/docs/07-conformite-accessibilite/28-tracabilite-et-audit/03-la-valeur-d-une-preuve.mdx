@@ -1,0 +1,87 @@
+---
+title: "Ce qui fait la valeur d'une preuve"
+description: "Que vaut un journal devant un juge ou un auditeur, les cinq propriétés d'une bonne trace, l'heure juste et la séparation des rôles."
+sidebar:
+  order: 3
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ExerciceClassement from '@/components/interactive/ExerciceClassement';
+import CorrecteurHorloges from '@/components/interactive/CorrecteurHorloges';
+import { DEFAUTS_TRACE, PROPRIETES } from '@/lib/tracabilite';
+
+## Un journal est-il une preuve ?
+
+Oui. En droit français, un fait se prouve **par tout moyen** (Code civil, article 1358). Un journal
+informatique peut être présenté à un juge, qui apprécie librement ce qu'il vaut.
+
+Pour les actes juridiques, l'article 1366 donne à l'écrit électronique la même force qu'au papier, à deux
+conditions : on peut **identifier** son auteur, et il est conservé de façon à en garantir
+l'**intégrité**. Ces deux conditions sont un bon guide, même pour de simples journaux.
+
+## Cinq propriétés
+
+| Propriété | Question | Comment l'obtenir |
+|---|---|---|
+| **Exhaustivité** | Rien ne manque ? | Politique de journalisation, alerte quand une source se tait |
+| **Heure exacte** | Peut-on ordonner les événements ? | Horloges synchronisées, fuseau écrit |
+| **Intégrité** | A-t-on pu modifier la trace ? | Envoi immédiat ailleurs, stockage immuable, empreintes |
+| **Imputabilité** | Sait-on qui a agi ? | Comptes nominatifs, authentification forte |
+| **Conservation maîtrisée** | Disponible assez longtemps, sans excès ? | Durée justifiée, purge automatique |
+
+<ExerciceClassement
+  client:visible
+  titre="Quelle propriété fait défaut ?"
+  consigne="Cinq situations réelles. Quelle propriété manque ?"
+  choix={PROPRIETES}
+  elements={DEFAUTS_TRACE}
+/>
+
+## Sans heure commune, pas d'histoire
+
+Un site tombe en panne. Quatre machines ont chacune leur version :
+
+<CorrecteurHorloges client:visible />
+
+Deux horloges fausses suffisent à accuser la mauvaise personne. Le
+[chapitre 14](/04-supervision-journalisation/14-journalisation/04-heure-et-rotation/) explique comment
+synchroniser les machines. Ajoutez une **supervision du décalage** : le jour de l'incident, on saura au
+moins corriger les heures après coup.
+
+Pour dater un dossier face à un tiers, il existe des **services d'horodatage**. S'il est « qualifié » au
+sens du règlement européen eIDAS, l'horodatage fait présumer que la date est exacte et que le document
+n'a pas changé. Utile pour sceller un dossier de preuves, rarement pour des journaux.
+
+## Hors de portée de celui qu'on trace
+
+<KeyConcept title="La séparation des rôles">
+  La personne dont on trace les actions ne doit pouvoir **ni effacer ni modifier** ses propres traces.
+</KeyConcept>
+
+Sur un serveur, `root` peut tout : effacer un fichier, arrêter la journalisation, réécrire
+l'historique. Les protections locales gênent une erreur, pas un attaquant. Il faut donc faire **sortir
+les traces de la machine** :
+
+1. **envoi en temps réel** vers un collecteur central ;
+2. collecteur **administré par d'autres**, avec d'autres comptes ;
+3. **stockage immuable** pour l'archive : personne ne peut supprimer avant la fin de la durée fixée ;
+4. **détection d'altération**, sujet de la page suivante ;
+5. **alerte** quand un flux s'interrompt.
+
+<Quiz
+  client:visible
+  question="Dans une équipe de deux personnes, impossible de confier le collecteur à une autre équipe. Que faire ?"
+  options={[
+    { text: "Rien : la séparation des rôles est réservée aux grandes entreprises.", correct: false },
+    { text: "Envoyer une copie vers un stockage immuable, chez un prestataire ou sous un compte que la direction détient.", correct: true },
+    { text: "Demander aux deux administrateurs de promettre de ne rien effacer.", correct: false },
+  ]}
+  explanation="L'essentiel est que l'administrateur ne puisse pas supprimer la copie. Un stockage objet verrouillé pour la durée voulue rend ce service à faible coût."
+/>
+
+<CommonError title="Garder les preuves d'un système sur ce système">
+  Un journal d'audit rangé dans la base de l'application qu'il surveille disparaît avec elle. C'est le
+  défaut le plus fréquent des dispositifs « maison », et il ruine tout le reste.
+</CommonError>

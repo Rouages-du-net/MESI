@@ -1,0 +1,148 @@
+---
+title: "Des contrôles automatiques qui ne mentent pas"
+description: "Vérifier le durcissement d'un serveur par un script : comparer des lignes entières, lire la configuration effective, distinguer non conforme et indéterminé."
+sidebar:
+  order: 6
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ControlePareFeu from '@/components/interactive/ControlePareFeu';
+
+L'état d'une configuration se vérifie mieux par un script que par une capture d'écran. Encore faut-il
+que le script dise vrai.
+
+## Le piège
+
+Voici un contrôle très courant :
+
+```bash
+if ufw status | grep -q "active"; then echo "✓ UFW active"; fi
+```
+
+Essayez-le sur trois serveurs :
+
+<ControlePareFeu client:visible />
+
+Le mot « in**active** » contient « active ». Le rapport affiche « conforme » sur un serveur sans
+pare-feu, chaque mois, sans que personne ne s'en aperçoive.
+
+## Trois règles
+
+1. **Comparer la ligne entière**, pas un mot (`grep -x`).
+2. **Lire la configuration effective**. `sshd -T` donne ce que le serveur applique vraiment, y compris les
+   fichiers de `sshd_config.d/`.
+3. **Ne jamais conclure « conforme » quand le contrôle a échoué.** Il y a trois réponses : conforme, non
+   conforme, **indéterminé**.
+
+<Quiz
+  client:visible
+  question="Le contrôle « grep PermitRootLogin /etc/ssh/sshd_config » trouve « PermitRootLogin no ». root peut-il quand même se connecter ?"
+  options={[
+    { text: "Non : le fichier le dit.", correct: false },
+    { text: "Oui, si un fichier de sshd_config.d/, lu avant, contient « PermitRootLogin yes ».", correct: true },
+    { text: "Oui, parce que ce réglage n'a aucun effet sous Linux.", correct: false },
+  ]}
+  explanation="Pour la plupart des réglages, sshd retient la première valeur lue. Sous Debian et Ubuntu, sshd_config.d/ est inclus en tête du fichier : il l'emporte. sshd -T montre le résultat final."
+/>
+
+## Un script complet
+
+```bash
+#!/usr/bin/env bash
+# verif_durcissement.sh : contrôles de durcissement d'un serveur Debian ou Ubuntu.
+# Usage : sudo verif_durcissement.sh > rapport.txt ; code de sortie 0 si tout est conforme.
+set -uo pipefail       # pas de -e : un contrôle qui échoue ne doit pas arrêter les suivants
+export LC_ALL=C        # sorties en anglais : une sortie traduite ne correspondrait à aucun motif
+SHADOW=${SHADOW:-/etc/shadow}
+
+conformes=0; non_conformes=0; indetermines=0
+
+resultat() {  # resultat <CONFORME|NON CONFORME|INDÉTERMINÉ> <libellé> [détail]
+    printf '%s\t%s%s\n' "$1" "$2" "${3:+ ($3)}"
+    case $1 in
+        CONFORME) conformes=$((conformes + 1)) ;;
+        "NON CONFORME") non_conformes=$((non_conformes + 1)) ;;
+        *) indetermines=$((indetermines + 1)) ;;
+    esac
+}
+
+# Vérifie qu'une ligne ENTIÈRE de la sortie d'une commande correspond au motif
+# (expression régulière étendue, ancrée par grep -x).
+# Une commande absente ou en erreur donne INDÉTERMINÉ, jamais CONFORME.
+ligne_conforme() {  # ligne_conforme <libellé> <motif> <commande> [arguments...]
+    local libelle=$1 attendu=$2 sortie; shift 2
+    if ! command -v "$1" > /dev/null; then
+        resultat "INDÉTERMINÉ" "$libelle" "commande $1 absente"; return
+    fi
+    if ! sortie=$("$@" 2>&1); then
+        resultat "INDÉTERMINÉ" "$libelle" "échec de : $*"; return
+    fi
+    if grep -qxE -- "$attendu" <<< "$sortie"; then
+        resultat "CONFORME" "$libelle"
+    else
+        resultat "NON CONFORME" "$libelle" "motif attendu : $attendu"
+    fi
+}
+
+echo "Contrôle de durcissement de $(hostname) le $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+# SSH : configuration EFFECTIVE (sshd -T), qui tient compte de sshd_config.d/
+ligne_conforme "SSH : connexion root interdite" "permitrootlogin no" sshd -T
+ligne_conforme "SSH : authentification par mot de passe désactivée" "passwordauthentication no" sshd -T
+
+# Pare-feu : ligne entière, car « Status: inactive » CONTIENT le mot « active »
+ligne_conforme "Pare-feu actif" "Status: active" ufw status
+ligne_conforme "Pare-feu : entrées refusées par défaut" \
+    'Default: deny \(incoming\),.*' ufw status verbose
+
+# Mises à jour de sécurité automatiques : valeur exacte de la directive
+ligne_conforme "Mises à jour automatiques activées" \
+    'APT::Periodic::Unattended-Upgrade "1";' apt-config dump APT::Periodic::Unattended-Upgrade
+
+# Comptes sans mot de passe (champ vide dans shadow)
+if [[ -r "$SHADOW" ]]; then
+    sans_mdp=$(awk -F: '$2 == "" {print $1}' "$SHADOW" | paste -sd, -)
+    if [[ -z "$sans_mdp" ]]; then
+        resultat "CONFORME" "Aucun compte sans mot de passe"
+    else
+        resultat "NON CONFORME" "Aucun compte sans mot de passe" "comptes : $sans_mdp"
+    fi
+else
+    resultat "INDÉTERMINÉ" "Aucun compte sans mot de passe" "$SHADOW illisible (lancer en root)"
+fi
+
+echo "Bilan : $conformes conforme(s), $non_conformes non conforme(s), $indetermines indéterminé(s)"
+if (( non_conformes > 0 )); then exit 1; fi
+if (( indetermines > 0 )); then exit 2; fi
+exit 0
+```
+
+Sur un serveur mal réglé, le rapport nomme chaque écart :
+
+```text
+NON CONFORME	SSH : connexion root interdite (motif attendu : permitrootlogin no)
+NON CONFORME	Pare-feu actif (motif attendu : Status: active)
+INDÉTERMINÉ	Aucun compte sans mot de passe (/etc/shadow illisible (lancer en root))
+```
+
+Le **code de sortie** vaut 0 si tout est conforme, 1 s'il y a un écart, 2 si un contrôle n'a pas pu se
+faire. La supervision peut donc réagir différemment.
+
+<KeyConcept title="Testez vos contrôles sur un serveur volontairement mal réglé">
+  Un contrôle qui n'a jamais répondu « non conforme » n'a rien prouvé. Désactivez le pare-feu d'une
+  machine d'essai et vérifiez que le script le voit.
+</KeyConcept>
+
+<CommonError title="Vérifier sans corriger">
+  Ce script constate. Sur un parc, utilisez un outil de gestion de configuration qui **applique** l'état
+  voulu, et un référentiel reconnu : guides de l'ANSSI, recommandations CIS.
+</CommonError>
+
+<TeacherNote title="Travaux pratiques (1 h)">
+  Lancer le script sur une machine virtuelle Debian ou Ubuntu, corriger les écarts un par un, relancer.
+  Puis ajouter un contrôle au choix, avec ses trois réponses possibles, et le prouver sur un cas conforme et
+  un cas non conforme.
+</TeacherNote>

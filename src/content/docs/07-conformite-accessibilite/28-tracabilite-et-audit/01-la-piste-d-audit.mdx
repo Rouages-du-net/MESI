@@ -1,0 +1,111 @@
+---
+title: "La piste d'audit : qui a fait quoi ?"
+description: "Passer du journal technique à la piste d'audit, les six questions, ce qu'il faut tracer et ce qu'il ne faut jamais écrire."
+sidebar:
+  order: 1
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ExerciceClassement from '@/components/interactive/ExerciceClassement';
+import { ELEMENTS_TRACE, SORTS_TRACE } from '@/lib/tracabilite';
+
+Le [chapitre 27](/07-conformite-accessibilite/27-normes-certifications-reglementations/01-loi-contrat-ou-choix/)
+l'a montré : tous les référentiels finissent par la même demande, « **prouvez-le** ». Prouver qu'une
+sauvegarde a été testée en novembre. Retrouver, après un incident, qui a fait quoi et quand.
+
+La [partie IV](/04-supervision-journalisation/14-journalisation/01-evenements-et-syslog/) explique
+comment produire et centraliser les journaux. Ici, une seule question : que faut-il pour qu'une trace
+**prouve** quelque chose ?
+
+<TeacherNote title="Organisation du chapitre">
+  <ul>
+    <li>Pages 1 et 2, piste d'audit et administrateurs : 1 h.</li>
+    <li>Pages 3 et 4, valeur d'une preuve et chaînage : 1 h, plus un TP de 30 min avec chaine.py.</li>
+    <li>Page 5, les audits : 45 min.</li>
+    <li>Pages 6 et 7, contrôles et collecte automatiques : TP de 2 h sur une machine virtuelle.</li>
+    <li>Page 8, rapport mensuel : 45 min.</li>
+    <li>Page 9, exercice : 1 h en groupes.</li>
+  </ul>
+</TeacherNote>
+
+## Deux documents différents
+
+**Un journal technique sert à diagnostiquer** : « le service a redémarré à 3 h 12, mémoire saturée ».
+
+**Une piste d'audit sert à rendre compte** : « le 14 novembre à 9 h 03, Anne Martin, connectée depuis
+le bastion, a redémarré le service web dans le cadre du changement 2026-1142 ».
+
+La seconde se construit souvent à partir du premier. Mais chaque action importante doit y être
+**attribuée** à une personne et pouvoir être **reconstituée**.
+
+## Six questions
+
+| Question | Exemple | Attention |
+|---|---|---|
+| **Qui ?** | `amartin` | Inutilisable si le compte est partagé |
+| **Quoi ?** | Lecture du dossier client 789 | Désigner l'objet sans recopier la donnée |
+| **Quand ?** | `2026-11-14T09:03:40+01:00` | Horloge synchronisée, fuseau indiqué |
+| **D'où ?** | `198.51.100.24`, session 8812 | Derrière un bastion, garder l'adresse d'origine |
+| **Sur quoi ?** | `srv-web-01`, facturation | Un nom stable, celui de l'inventaire |
+| **Résultat ?** | Refus : droits insuffisants | Les échecs sont souvent les plus instructifs |
+
+Une application peut écrire l'événement ainsi :
+
+```json
+{
+  "horodatage": "2026-11-14T09:03:40.512+01:00",
+  "evenement": "LECTURE_DOSSIER",
+  "acteur": {"identifiant": "amartin", "role": "support-niveau-2", "session": "8812"},
+  "origine": {"adresse": "198.51.100.24", "via": "bastion.exemple.fr"},
+  "objet": {"type": "dossier_client", "id": "789"},
+  "motif": "ticket INC-2026-4471",
+  "resultat": "succes",
+  "service": "facturation.exemple.fr"
+}
+```
+
+<KeyConcept title="Une septième question : pourquoi ?">
+  Le champ `motif` relie l'action à un ticket. Il coûte peu et change tout. L'auditeur ne voit plus
+  seulement **qui** a ouvert le dossier, mais **pourquoi**. Et une consultation sans motif se repère.
+</KeyConcept>
+
+## Que tracer ?
+
+Cinq familles d'événements, celles qu'on cherche toujours après un incident :
+
+1. les **connexions** : réussies, échouées, verrouillages ;
+2. les **actions d'administration** : configuration, comptes, droits ;
+3. les **accès aux données sensibles** : lecture, export, modification, suppression ;
+4. les **opérations sur les traces** elles-mêmes : arrêt, purge, changement de durée ;
+5. les **opérations de sécurité** : antivirus ou pare-feu désactivé, sauvegarde restaurée.
+
+<ExerciceClassement
+  client:visible
+  titre="Dans la piste d'audit, ou surtout pas ?"
+  consigne="Sept informations. Lesquelles tracer, lesquelles ne jamais écrire ?"
+  choix={SORTS_TRACE}
+  elements={ELEMENTS_TRACE}
+/>
+
+<Quiz
+  client:visible
+  question="Une piste d'audit note les consultations faites par chaque salarié. Est-elle soumise au RGPD ?"
+  options={[
+    { text: "Non : c'est un outil de sécurité.", correct: false },
+    { text: "Oui : elle contient des données personnelles, il lui faut une durée et un accès restreint.", correct: true },
+    { text: "Seulement si elle contient des données de clients.", correct: false },
+  ]}
+  explanation="Elle décrit l'activité de personnes identifiées. On n'y met que le nécessaire, on fixe une durée, on limite qui peut la lire, et on informe les salariés."
+/>
+
+Pour les durées, voir le [chapitre 14](/04-supervision-journalisation/14-journalisation/05-cadre-et-protection/)
+et le [chapitre 25](/07-conformite-accessibilite/25-rgpd-et-exploitation/05-durees-de-conservation/).
+
+<CommonError title="Reconstituer les accès à partir du serveur web">
+  Le journal du serveur web dit qu'une page a été demandée. Il ne dit pas quel dossier a été affiché, ni
+  si l'application a refusé. C'est l'**application** qui connaît l'utilisateur, l'objet et le résultat :
+  c'est à elle d'écrire l'événement.
+</CommonError>

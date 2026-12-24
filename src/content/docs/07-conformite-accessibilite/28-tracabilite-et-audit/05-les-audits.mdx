@@ -1,0 +1,103 @@
+---
+title: "Les audits"
+description: "Six sortes d'audit, le déroulement, la convention indispensable à un test d'intrusion, et l'art de répondre à un auditeur."
+sidebar:
+  order: 5
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import ExerciceClassement from '@/components/interactive/ExerciceClassement';
+import { SITUATIONS_AUDIT, TYPES_AUDIT } from '@/lib/tracabilite';
+
+## Qui vous audite, et pourquoi ?
+
+| Type | Qui | But |
+|---|---|---|
+| **Interne** | Un collègue ou un consultant, indépendant de l'activité | Trouver les écarts avant les autres |
+| **D'un client** | Le client ou son cabinet | Vérifier les engagements du contrat |
+| **De certification** | Un organisme accrédité | Délivrer ou maintenir un certificat |
+| **D'attestation** | Un cabinet d'expertise comptable | Rapport [SOC 2](/07-conformite-accessibilite/27-normes-certifications-reglementations/04-soc-2-et-pci-dss/) |
+| **Technique** | Un spécialiste | Mesurer la sécurité réelle : configuration, code, intrusion |
+| **D'une autorité** | CNIL, ANSSI, ACPR… | Vérifier le respect de la loi |
+
+<ExerciceClassement
+  client:visible
+  titre="Quel audit est-ce ?"
+  consigne="Cinq situations. Retrouvez le type d'audit."
+  choix={TYPES_AUDIT}
+  elements={SITUATIONS_AUDIT}
+/>
+
+## Le déroulement
+
+Toujours le même : réunion d'**ouverture**, entretiens et **preuves**, réunion de **clôture** avec les
+constats, **rapport**, puis **plan d'actions**. Chaque écart reçoit un responsable et une échéance. Le
+prochain audit commencera par vérifier ce plan.
+
+## Répondre à l'auditeur
+
+<SelectionMultiple
+  client:visible
+  question="L'auditeur demande la revue des comptes du deuxième trimestre. Quelles réactions sont bonnes ?"
+  elements={[
+    { text: "Montrer le compte rendu demandé, et s'arrêter là", correct: true },
+    { text: "« Je ne sais pas, je vérifie et je vous réponds avant ce soir »", correct: true, pourquoi: "Une réponse exacte et tardive vaut mieux qu'une réponse inventée." },
+    { text: "Rédiger le compte rendu manquant, daté de juin", correct: false, pourquoi: "C'est un faux. L'écart devient une faute." },
+    { text: "Ouvrir tous les dossiers pour montrer sa bonne volonté", correct: false, pourquoi: "On montre ce qui est demandé. Le reste peut contenir des données qui ne le concernent pas." },
+    { text: "Reconnaître que la revue n'a pas eu lieu, et dire ce qui est prévu", correct: true },
+  ]}
+  explanation="Un écart mineur reconnu et suivi vaut toujours mieux qu'une preuve fabriquée."
+/>
+
+## Le test d'intrusion
+
+Un test d'intrusion consiste à **attaquer vraiment** le système. Sans autorisation, c'est une infraction :
+l'accès frauduleux à un système est puni par l'article 323-1 du Code pénal. Il faut donc une
+**convention d'audit**, signée **avant** par une personne qui peut engager l'organisation :
+
+- le périmètre exact : adresses, applications ;
+- les dates et les heures ;
+- les techniques autorisées et exclues, comme le déni de service ;
+- les contacts d'urgence et la procédure d'arrêt ;
+- ce que deviennent les données recueillies.
+
+<Quiz
+  client:visible
+  question="Votre application tourne chez un fournisseur en nuage. Votre direction a signé la convention. Le test peut-il commencer ?"
+  options={[
+    { text: "Oui, l'application est à vous.", correct: false },
+    { text: "Pas avant d'avoir vérifié les règles du fournisseur, et obtenu son accord s'il le demande.", correct: true },
+    { text: "Oui, si le test a lieu la nuit.", correct: false },
+  ]}
+  explanation="Vous n'autorisez que ce qui vous appartient. Les grands fournisseurs publient leurs règles : certains tests sont permis d'office, d'autres soumis à accord, d'autres interdits."
+/>
+
+Côté exploitation, il se prépare **comme un changement** : prévenir l'astreinte, vérifier qu'une
+sauvegarde récente existe, créer des comptes de test, les supprimer à la fin.
+
+<CommonError title="Oublier de prévenir la supervision">
+  À 22 h, les alertes tombent, l'astreinte coupe l'accès et réveille la direction. Si l'on veut justement
+  tester la réaction de l'équipe, une ou deux personnes doivent être dans le secret et pouvoir tout
+  arrêter.
+</CommonError>
+
+## Choisir un prestataire : PASSI
+
+L'ANSSI qualifie des **prestataires d'audit de la sécurité** : la qualification **PASSI**. Elle porte sur
+leur compétence et sur la protection des données d'audit. La faire figurer dans un appel d'offres évite de
+devoir juger soi-même.
+
+<KeyConcept title="Un rapport d'audit est un document sensible">
+  Il décrit vos faiblesses, avec leur mode d'emploi. Chiffrez-le, limitez et tracez les accès, et ne
+  l'envoyez jamais par une messagerie ordinaire.
+</KeyConcept>
+
+<TeacherNote title="Activité : rédiger une convention">
+  En binômes, 30 minutes : une page de convention pour un test d'intrusion du site de l'école. Échangez les
+  copies et cherchez ce qui manque. Presque toujours : l'accord de l'hébergeur, le numéro à appeler pour
+  tout arrêter et la destruction des données. Rappelez qu'aucun test réel ne sera mené.
+</TeacherNote>
