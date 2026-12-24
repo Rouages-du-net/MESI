@@ -92,6 +92,7 @@ npm run dev      # http://localhost:4321
 npm test         # formules et valeurs chiffrées citées dans les pages
 npm run check    # types et diagnostics Astro
 npm run build    # site statique dans dist/ (rend les diagrammes Mermaid)
+npm run check:links                # liens internes du site compilé, après le build
 npm run check:a11y                 # audit axe de toutes les pages, après le build
 npm run check:mermaid -- fichier.md  # vérifie les diagrammes d'un fichier du livre
 ```
@@ -99,6 +100,20 @@ npm run check:mermaid -- fichier.md  # vérifie les diagrammes d'un fichier du l
 Node 22.18 ou plus récent (`npm test` exécute le TypeScript directement). Le build utilise
 Chromium via Playwright pour rendre les diagrammes : `npx playwright install chromium` la
 première fois (ou variable `PW_CHROMIUM` vers un Chromium existant).
+
+## Déploiement (cPanel o2switch)
+
+Le site est statique : `dist/` (`.htaccess` inclus) est servi à la racine de
+<https://mesi.rouages.net>. Le workflow `.github/workflows/deploy.yml` (« Déployer sur cPanel »)
+le publie **par FTPS à chaque push sur `main`**, ou à la main depuis l'onglet Actions : tests →
+types → compilation → liens internes → envoi. Si une étape échoue, rien n'est envoyé et le site en
+ligne reste dans son état précédent. Seuls les fichiers modifiés sont renvoyés (état conservé sur le
+serveur dans `.ftp-deploy-sync-state.json`, à ne pas supprimer).
+
+| Secret GitHub (Settings → Secrets and variables → Actions) | Rôle |
+|---|---|
+| `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` | compte FTP cPanel, limité au dossier du sous-domaine |
+| `FTP_SERVER_DIR` (facultatif) | dossier distant, terminé par `/` (défaut : racine du compte FTP) |
 
 ## Diagrammes
 
