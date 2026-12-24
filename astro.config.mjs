@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import react from '@astrojs/react';
+import { readdirSync } from 'node:fs';
 import { diagrammesIntegration } from './src/lib/diagrammes.mjs';
 
 const siteUrl = process.env.SITE_URL || 'https://mesi.rouages.net';
@@ -11,6 +12,20 @@ const chapitre = (dir, label) => ({
   label,
   items: [{ autogenerate: { directory: dir } }],
 });
+
+// L'adresse d'un dossier de chapitre (/partie/chapitre/) mène à sa première page : sans cela, le
+// serveur répond « accès interdit » à qui raccourcit une adresse.
+const DOCS = './src/content/docs';
+const dossiers = (chemin) =>
+  readdirSync(chemin, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
+const redirects = Object.fromEntries(
+  dossiers(DOCS).flatMap((partie) =>
+    dossiers(`${DOCS}/${partie}`).map((chap) => {
+      const premiere = readdirSync(`${DOCS}/${partie}/${chap}`).filter((f) => f.endsWith('.mdx')).sort()[0];
+      return [`/${partie}/${chap}`, `/${partie}/${chap}/${premiere.replace('.mdx', '')}/`];
+    }),
+  ),
+);
 
 const sidebar = [
   { label: 'Accueil', link: '/' },
@@ -56,6 +71,13 @@ const sidebar = [
     ],
   },
   {
+    label: 'VII. Conformité et accessibilité',
+    items: [
+      { slug: '07-conformite-accessibilite' },
+      chapitre('07-conformite-accessibilite/25-rgpd-et-exploitation', '25. RGPD et exploitation du SI'),
+    ],
+  },
+  {
     label: 'VIII. Cas pratiques',
     items: [
       { slug: '08-cas-pratiques' },
@@ -69,6 +91,7 @@ const sidebar = [
 
 export default defineConfig({
   site: siteUrl,
+  redirects,
   integrations: [
     starlight({
       title: 'Maintenance et exploitation des SI',

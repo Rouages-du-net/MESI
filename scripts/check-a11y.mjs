@@ -4,6 +4,7 @@
 // les composants interactifs (client:visible) avant l'audit.
 import { createServer } from 'node:http';
 import { readFile, readdir } from 'node:fs/promises';
+import { availableParallelism } from 'node:os';
 import { extname, join } from 'node:path';
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
@@ -15,7 +16,11 @@ async function pages(dir = DIST, prefixe = '/') {
   const sortie = [];
   for (const e of await readdir(dir, { withFileTypes: true })) {
     if (e.isDirectory() && !e.name.startsWith('_') && e.name !== 'pagefind') sortie.push(...(await pages(join(dir, e.name), `${prefixe}${e.name}/`)));
-    else if (e.name === 'index.html') sortie.push(prefixe);
+    else if (e.name === 'index.html') {
+      // Les redirections (dossiers de chapitre) ne sont pas des pages à auditer
+      const html = await readFile(join(dir, e.name), 'utf8');
+      if (!html.includes('http-equiv="refresh"')) sortie.push(prefixe);
+    }
   }
   return sortie;
 }
@@ -36,13 +41,21 @@ const base = `http://localhost:${serveur.address().port}`;
 const liste = (await pages()).sort();
 const navigateur = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
 let violations = 0;
-for (const theme of ['light', 'dark']) {
-  const contexte = await navigateur.newContext();
-  await contexte.addInitScript((t) => localStorage.setItem('starlight-theme', t), theme);
-  const page = await contexte.newPage();
-  const erreurs = [];
-  page.on('pageerror', (e) => erreurs.push(String(e)));
-  for (const p of liste) {
+// Plusieurs onglets à la fois (variable PW_CONCURRENCE), un contexte par onglet
+const ONGLETS = Number(process.env.PW_CONCURRENCE) || Math.min(4, availableParallelism());
+const file = ['light', 'dark'].flatMap((theme) => liste.map((p) => ({ theme, p })));
+
+async function auditer() {
+  const contextes = {};
+  for (let tache = file.shift(); tache; tache = file.shift()) {
+    const { theme, p } = tache;
+    if (!contextes[theme]) {
+      contextes[theme] = await navigateur.newContext();
+      await contextes[theme].addInitScript((t) => localStorage.setItem('starlight-theme', t), theme);
+    }
+    const page = await contextes[theme].newPage();
+    const erreurs = [];
+    page.on('pageerror', (e) => erreurs.push(String(e)));
     await page.goto(base + p, { waitUntil: 'networkidle' });
     await page.evaluate(async () => {
       for (let y = 0; y < document.body.scrollHeight; y += 500) {
@@ -53,14 +66,14 @@ for (const theme of ['light', 'dark']) {
     await page.waitForTimeout(300);
     const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     for (const v of r.violations) {
-      violations++;
       console.error(`✗ [${theme}] ${p} ${v.id} (${v.nodes.length}) : ${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(' | ')}`);
     }
+    for (const e of erreurs) console.error(`✗ [${theme}] ${p} erreur JavaScript : ${e}`);
+    violations += r.violations.length + erreurs.length;
+    await page.close();
   }
-  for (const e of erreurs) console.error(`✗ [${theme}] erreur JavaScript : ${e}`);
-  violations += erreurs.length;
-  await contexte.close();
 }
+await Promise.all(Array.from({ length: ONGLETS }, auditer));
 await navigateur.close();
 serveur.close();
 console.log(`${liste.length} pages × 2 thèmes : ${violations ? `${violations} problème(s)` : 'aucune violation'}`);

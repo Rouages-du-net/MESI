@@ -351,6 +351,10 @@
   font-size: 1.05rem;
   font-weight: 600;
 }
+.outil-resultats dd.outil-motif {
+  font-size: 0.85rem;
+  font-weight: 400;
+}
 .politique {
   grid-column: 1 / -1;
   border-left: 5px solid;
@@ -696,6 +700,7 @@
 }
 
 /* Chapitre 18 (classification et priorisation) : champs date-heure des outils */
+.outil input[type='date'],
 .outil input[type='datetime-local'] {
   padding: 0.3rem 0.45rem;
   border: 1px solid var(--sl-color-gray-4);
