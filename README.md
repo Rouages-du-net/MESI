@@ -16,7 +16,8 @@ continuité), la **partie IV** entière (chapitres **13 à 16**, supervision et
 journalisation), la **partie V** entière (chapitres **17 à 20**, gestion des incidents),
 la **partie VI** entière : chapitres **21** (architectures haute
 disponibilité), **22** (redondance et bascule), **23** (tests de résilience) et **24**
-(mesurer la disponibilité, chapitre pilote), et un premier jet de la **partie VIII** (cas
+(mesurer la disponibilité, chapitre pilote), le chapitre **25** (RGPD et exploitation, partie VII)
+et un premier jet de la **partie VIII** (cas
 pratiques, chapitres **29 à 32**). Chaque adaptation corrige et enrichit aussi le
 livre.
 
@@ -33,6 +34,10 @@ livre.
 | 18. Classification et priorisation (6 pages) | Catégories, impact et urgence, matrice, critères observables, gravité, reclassement, pièges, outillage, délais par priorité, exercice | Matrice de priorisation, simulateur de reclassement, calculateur de délais, exercice sur une file de tickets |
 | 19. Communication (5 pages) | Principes, publics et canaux, cadence, messages, page de statut, cellule de crise, exercice | Planificateur de cadence, générateur de message, relecteur de message, simulateur de page de statut |
 | 20. Retours d'expérience (7 pages) | Culture sans reproche, chronologie, analyse, réunion et document, actions, partage, exercice complet, synthèse | Reconstructeur de chronologie, exercice « blâme ou facteur ? », évaluateur d'action, suivi des actions |
+
+| Partie VII | Contenu | Outils interactifs |
+|---|---|---|
+| 25. RGPD et exploitation (8 pages) | Données et principes, rôles et registre, sécurité, analyse d'impact, transferts, minimisation et pseudonymisation, durées de conservation, droits des personnes, violations, exercice | Classement des données, registre et délégué, critères d'analyse d'impact, attaque d'une empreinte, conservation fiscale, échéance d'une demande, classement des violations |
 
 | Partie VIII (premier jet) | Contenu | Outils interactifs |
 |---|---|---|
@@ -132,6 +137,7 @@ src/
 │   ├── 04-supervision-journalisation/ chapitres 13 à 16
 │   ├── 05-gestion-incidents/        chapitres 17 à 20
 │   ├── 06-disponibilite-resilience/ chapitres 21 à 24
+│   ├── 07-conformite-accessibilite/ chapitre 25
 │   └── 08-cas-pratiques/            chapitres 29 à 32 (premier jet)
 ├── components/
 │   ├── interactive/                 calculateurs, simulateurs, quiz (React)
@@ -141,6 +147,7 @@ src/
 ├── lib/sauvegarde.ts                sauvegarde, rétention, RPO et RTO (fonctions pures)
 ├── lib/supervision.ts, journalisation.ts, centralisation.ts, alertes.ts   partie IV
 ├── lib/cycle-incident.ts, priorisation.ts, communication.ts, retex.ts   partie V
+├── lib/rgpd.ts                      chapitre 25
 ├── lib/cas-pme.ts, cas-sante.ts, cas-banque.ts, synthese.ts   partie VIII
 ├── lib/redondance.ts                RAID, bascule, quorum (chapitre 22)
 ├── lib/diagrammes.mjs               rendu Mermaid au build

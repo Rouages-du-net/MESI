@@ -52,14 +52,14 @@ test('trente questions, numérotées de 1 à 30, réparties dans les huit partie
   assert.deepEqual(parPartie, [4, 3, 4, 4, 4, 4, 4, 3]);
 });
 
-test('les liens de chapitre pointent vers des pages existantes (parties III à VI)', () => {
+test('les liens de chapitre pointent vers des pages existantes (parties III à VII)', () => {
   for (const [n, { lien }] of Object.entries(PAGES_CHAPITRES)) {
     if (Number(n) >= 29) continue; // chapitres 29 à 31 : rédigés en parallèle
     const fichier = new URL(`../src/content/docs${lien.replace(/\/$/, '')}.mdx`, import.meta.url);
     assert.ok(existsSync(fichier), `page manquante pour le chapitre ${n} : ${lien}`);
   }
   assert.equal(lienChapitre(7), null);
-  assert.equal(lienChapitre(25), null);
+  assert.equal(lienChapitre(26), null);
 });
 
 test('barème : 26 et plus, 20 à 25, moins de 20', () => {
