@@ -1,0 +1,128 @@
+---
+title: "Exercice : l'infogérant et ses quatre clients"
+description: Une clinique, un établissement de paiement, un site marchand, un éditeur américain ; qu'est-ce qui est obligatoire, et par quoi commencer ?
+sidebar:
+  order: 9
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Une société d'infogérance de **80 salariés**, 12 M€ de chiffre d'affaires, administre les serveurs de
+ses clients. Ils se trouvent dans deux centres de données français, dont le propriétaire est certifié
+**HDS pour les activités 1 et 2**. Elle vend aussi une petite sauvegarde externalisée.
+
+| Client | Prestation ou demande |
+|---|---|
+| **Clinique privée** | Administration du logiciel de dossier patient |
+| **Établissement de paiement** | Site d'information, outil de relation client |
+| **Site marchand** | Hébergement ; paiement redirigé vers un prestataire |
+| **Éditeur américain** | Demande « un rapport SOC 2 Type II » |
+
+La société n'a **aucune certification**.
+
+La direction demande : « Qu'est-ce qui est obligatoire, qu'est-ce qui ne l'est pas, et par quoi
+commencer ? »
+
+<TeacherNote title="Conduite et barème (sur 20)">
+  Groupes de trois, 45 minutes, note d'une page à la direction. Clients et nature des exigences : 7 points ;
+  NIS 2 : 3 ; priorités justifiées : 5 ; preuves communes : 3 ; phrase du commercial : 2. Valorisez une
+  note lisible par un non-spécialiste.
+</TeacherNote>
+
+## 1. Client par client
+
+<Quiz
+  client:visible
+  question="Pour la clinique, quelle est la situation de la société ?"
+  options={[
+    { text: "Couverte par le certificat HDS du centre de données.", correct: false },
+    { text: "Dans l'illégalité : elle exerce l'activité 5, et sans doute la 6, sans certification.", correct: true },
+    { text: "Non concernée : les données appartiennent à la clinique.", correct: false },
+  ]}
+  explanation="Le certificat du centre de données couvre les salles et le matériel. Administrer le dossier patient pour un tiers exige une certification propre. La société est aussi sous-traitante au sens du RGPD."
+/>
+
+<SelectionMultiple
+  client:visible
+  question="Et pour les trois autres clients ?"
+  elements={[
+    { text: "Établissement de paiement : clauses contractuelles issues de DORA", correct: true, pourquoi: "C'est le client qui est soumis à DORA. Il répercute l'article 30 dans le contrat." },
+    { text: "Établissement de paiement : la société doit déclarer elle-même les incidents à l'ACPR", correct: false, pourquoi: "Elle informe son client, qui déclare." },
+    { text: "Site marchand : PCI DSS par contrat, avec un périmètre réduit", correct: true, pourquoi: "Il faut quand même protéger la page qui mène au paiement." },
+    { text: "Éditeur américain : SOC 2, exigence commerciale", correct: true },
+    { text: "ISO/IEC 27001 : exigée par la loi pour les trois", correct: false, pourquoi: "Aucun des trois ne la demande. Mais elle est la base de la certification HDS." },
+  ]}
+  explanation="Le RGPD s'applique partout où des données personnelles sont traitées : probablement chez les quatre clients."
+/>
+
+## 2. Et NIS 2 ?
+
+<Quiz
+  client:visible
+  question="La société entre-t-elle dans le champ de NIS 2 ?"
+  options={[
+    { text: "Non : elle a moins de 250 salariés.", correct: false },
+    { text: "Oui, comme entité importante : services informatiques aux entreprises, 80 salariés.", correct: true },
+    { text: "Seulement si un client le demande.", correct: false },
+  ]}
+  explanation="Son secteur figure à l'annexe I et sa taille est moyenne. La loi est publiée depuis le 24 décembre 2026, mais les mesures et la notification attendent des décrets. Elle documente sa qualification, organise la notification sous 24 heures, et fait approuver sa politique de sécurité par la direction."
+/>
+
+## 3. Par quoi commencer ?
+
+<ExerciseBlock title="Un ordre de priorité, avec ses raisons" difficulty={3}>
+  <p>Classez les chantiers et justifiez l'ordre en une phrase chacun. Que dites-vous à la clinique ?</p>
+  <details>
+    <summary>Voir une correction possible</summary>
+
+| Ordre | Chantier | Pourquoi |
+|---|---|---|
+| 1 | **HDS**, activités 5 et 6 | Seule situation illégale aujourd'hui |
+| 2 | **ISO/IEC 27001**, en même temps | Exigée par le référentiel HDS ; périmètre : l'activité d'infogérance |
+| 3 | **Clauses DORA** | Au renouvellement du contrat, avec les preuves du SMSI |
+| 4 | **NIS 2** | Gouvernance et notification dès maintenant, le reste à la parution des décrets |
+| 5 | **SOC 2**, type I puis type II | Mêmes contrôles, autre rapport ; le type II demande plusieurs mois de recul |
+
+**À la clinique**, on dit la vérité, avec un calendrier. L'absence de certification est aussi un risque
+pour elle. On étudie une solution d'attente avec un juriste : par exemple, confier l'administration à
+un prestataire certifié jusqu'à l'obtention du certificat.
+
+  </details>
+</ExerciseBlock>
+
+## 4. Des preuves pour tous
+
+<SelectionMultiple
+  client:visible
+  question="Quelles preuves serviront à tous ces référentiels ?"
+  elements={[
+    { text: "Les procès-verbaux de tests de restauration", correct: true },
+    { text: "Les tickets de changement approuvés, avec retour arrière", correct: true },
+    { text: "La liste des comptes à privilèges et ses revues", correct: true },
+    { text: "Le registre des incidents et les retours d'expérience", correct: true },
+    { text: "La plaquette commerciale « Sécurité »", correct: false, pourquoi: "Elle affirme, elle ne prouve pas." },
+  ]}
+  explanation="On ajoute la configuration et la protection des journaux, les délais de correction des failles et les comptes rendus d'exercices."
+/>
+
+## 5. La phrase du commercial
+
+<Quiz
+  client:visible
+  question="Il veut écrire dans un appel d'offres : « conforme ISO 27001, HDS et NIS 2 ». Quelle formule retenez-vous ?"
+  options={[
+    { text: "La sienne : elle rassure.", correct: false },
+    { text: "« Certification HDS (activités 5 et 6) et ISO/IEC 27001 en cours, audit initial prévu en juin ; mesures alignées sur l'article 21 de la directive NIS 2. »", correct: true },
+    { text: "« Certifié par notre centre de données. »", correct: false },
+  ]}
+  explanation="La première phrase est fausse pour HDS, sans valeur pour ISO/IEC 27001, et aucun certificat NIS 2 n'existe. Une déclaration inexacte dans un appel d'offres engage la société. La date annoncée doit bien sûr être réelle."
+/>
+
+<KeyConcept title="La note à la direction, en trois lignes">
+  Nous sommes hors la loi sur un point : HDS. Le certificat ISO/IEC 27001 qu'il suppose servira à tous nos
+  autres clients. D'ici là, nous n'affirmons que ce que nous pouvons prouver.
+</KeyConcept>

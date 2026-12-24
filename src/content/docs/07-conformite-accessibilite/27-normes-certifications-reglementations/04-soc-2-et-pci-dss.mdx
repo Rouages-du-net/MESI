@@ -1,0 +1,108 @@
+---
+title: "SOC 2 et PCI DSS : par contrat"
+description: Le rapport SOC 2 demandé par les clients nord-américains, types I et II, puis le référentiel des cartes de paiement et l'art de réduire son périmètre.
+sidebar:
+  order: 4
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import PeriodeSoc2 from '@/components/interactive/PeriodeSoc2';
+
+Aucune loi n'impose ces deux référentiels. Pourtant, sans eux, pas de contrat avec certains clients,
+ou pas de paiement par carte.
+
+## SOC 2 : une opinion, pas un certificat
+
+SOC 2 vient de l'AICPA, l'organisation des experts-comptables américains. Une entreprise décrit
+son système et ses contrôles. Un cabinet indépendant les examine, puis rend un **rapport** avec son
+opinion et la liste des **exceptions**. Ce rapport est remis aux clients sous accord de
+confidentialité. Un résumé public existe : le rapport SOC 3.
+
+Les critères couvrent cinq catégories. Seule la première est toujours incluse :
+
+| Catégorie | Contenu | Incluse ? |
+|---|---|---|
+| **Sécurité** (CC1 à CC9) | Gouvernance, risques, accès (CC6), opérations (CC7), changements (CC8), fournisseurs (CC9) | Toujours |
+| **Disponibilité** (A1) | Capacité, sauvegarde, reprise et ses tests | Au choix |
+| **Intégrité du traitement** (PI1) | Traitements complets, exacts, à temps | Au choix |
+| **Confidentialité** (C1) | Informations désignées comme confidentielles | Au choix |
+| **Vie privée** (P1 à P8) | Données personnelles | Au choix |
+
+Pour l'exploitation, tout se joue dans CC6, CC7, CC8 et A1.
+
+### Type I, type II
+
+| | Type I | Type II |
+|---|---|---|
+| **Question** | Les contrôles sont-ils bien conçus et en place ? | Ont-ils **fonctionné** ? |
+| **Portée** | Une date | Une période, souvent de six à douze mois |
+| **Pour le client** | Un premier signal | La vraie preuve |
+
+<PeriodeSoc2 client:visible />
+
+<Quiz
+  client:visible
+  question="Un client veut un rapport de type II dans deux mois. Vos contrôles existent depuis trois semaines. Que proposez-vous ?"
+  options={[
+    { text: "Un type II antidaté.", correct: false },
+    { text: "Un type I maintenant, puis un type II après une période de fonctionnement, avec une date ferme.", correct: true },
+    { text: "Votre certificat RGPD.", correct: false },
+  ]}
+  explanation="Le type II porte sur une période écoulée : on ne peut pas l'accélérer. Le type I est l'étape habituelle, et un calendrier crédible rassure souvent le client."
+/>
+
+## PCI DSS : les données de cartes
+
+PCI DSS est un référentiel **privé**, publié par un organisme que les grands réseaux de cartes ont
+fondé. Il s'impose par le contrat avec la banque qui encaisse les paiements. La version en vigueur est la
+**v4.0.1**. Les dernières exigences de la v4 sont obligatoires depuis le **31 mars 2025**.
+
+Il vise tous ceux qui **stockent, traitent ou transmettent** des données de cartes, et les
+prestataires qui peuvent affecter leur sécurité. Dans ce périmètre, l'exploitation retrouve des
+thèmes connus :
+
+| Thème | Ce qui est attendu |
+|---|---|
+| Journaux | Conservés au moins **douze mois**, dont trois consultables tout de suite |
+| Vulnérabilités | Analyses **trimestrielles**, internes et externes |
+| Intrusion | Tests au moins **annuels**, et après un changement important |
+| Accès | Authentification à plusieurs facteurs |
+| Réseau | Cloisonnement, vérifié |
+
+### Réduire le périmètre
+
+<SelectionMultiple
+  client:visible
+  question="Lesquels de ces choix réduisent le périmètre PCI DSS d'une boutique en ligne ?"
+  elements={[
+    { text: "Rediriger le client vers la page de paiement d'un prestataire", correct: true, pourquoi: "Les numéros de cartes ne passent jamais par vos serveurs." },
+    { text: "Chiffrer les numéros de cartes dans votre base", correct: false, pourquoi: "Vous les stockez toujours : le périmètre complet s'applique." },
+    { text: "Vérifier qu'aucun numéro n'apparaît dans les journaux applicatifs", correct: true, pourquoi: "Une trace de débogage oubliée suffit à étendre le périmètre au serveur de journaux." },
+    { text: "Garder les numéros « au cas où » pour les remboursements", correct: false, pourquoi: "Le prestataire sait rembourser à partir d'une référence de transaction." },
+  ]}
+  explanation="La meilleure mesure PCI DSS est de ne pas avoir de numéros de cartes."
+/>
+
+<CommonError title="« Le paiement est redirigé, donc nous n'avons rien à faire »">
+  Il reste un questionnaire à remplir, et surtout une page à protéger. Un attaquant qui modifie votre
+  bouton « Payer » envoie vos clients vers une fausse page. Surveillez l'intégrité de cette page et des
+  scripts qu'elle charge.
+</CommonError>
+
+Le [cas de la PME de commerce en ligne](/08-cas-pratiques/29-pme-commerce-en-ligne/04-conformite/)
+montre ce choix en pratique.
+
+<KeyConcept title="Une preuve, plusieurs référentiels">
+  La revue trimestrielle des comptes sert à ISO/IEC 27001, à SOC 2 et à PCI DSS. Rangez vos preuves par
+  **pratique**, avec une table de correspondance, plutôt qu'un dossier par référentiel.
+</KeyConcept>
+
+<TeacherNote title="Limite de cette page">
+  Les textes de l'AICPA et du PCI SSC n'ont pas été relus directement. Les catégories, les versions et
+  les grandes exigences sont recoupées par des sources secondaires. Avant de citer un numéro
+  d'exigence dans un dossier, vérifiez-le dans le texte, téléchargeable sur le site de chaque organisme.
+</TeacherNote>

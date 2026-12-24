@@ -1,0 +1,105 @@
+---
+title: "HDS et SecNumCloud : données sensibles"
+description: Héberger des données de santé pour un tiers, les six activités, la version 2 du référentiel, et ce que SecNumCloud exige en plus.
+sidebar:
+  order: 5
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ExerciceClassement from '@/components/interactive/ExerciceClassement';
+import { ACTIVITES_HDS, SITUATIONS_HDS } from '@/lib/referentiels';
+
+## Une certification exigée par la loi
+
+Qui héberge des **données de santé pour le compte d'un tiers** doit être certifié HDS. L'obligation
+vient du code de la santé publique (articles L. 1111-8 et R. 1111-8-8 et suivants). Sans
+certification pour l'activité qu'il exerce, l'hébergeur est dans l'illégalité.
+
+Deux précisions évitent bien des erreurs :
+
+- un hôpital qui héberge **lui-même** ses données n'est pas concerné. S'il les confie à un
+  prestataire, c'est le prestataire qui doit être certifié ;
+- l'hébergeur reste **sous-traitant** au sens du RGPD. Les deux obligations s'ajoutent.
+
+La certification est délivrée **activité par activité** :
+
+| N° | Activité |
+|---|---|
+| 1 | Sites physiques : salles, énergie, accès |
+| 2 | Infrastructure matérielle : serveurs, stockage |
+| 3 | Infrastructure virtuelle : machines virtuelles |
+| 4 | Plateforme d'hébergement d'applications |
+| 5 | **Administration et exploitation** du système d'information |
+| 6 | **Sauvegarde**, dont l'archivage électronique |
+
+<ExerciceClassement
+  client:visible
+  titre="Quelle activité, et faut-il un certificat ?"
+  consigne="Six prestataires ou établissements. Choisissez l'activité HDS principale, s'il y en a une."
+  choix={ACTIVITES_HDS}
+  elements={SITUATIONS_HDS}
+/>
+
+<CommonError title="« Le centre de données est certifié, donc nous aussi »">
+  Son certificat couvre **ses** activités, souvent la 1 et la 2. Celui qui administre les serveurs exerce
+  l'activité 5 : il lui faut son propre certificat, même sans posséder une seule machine.
+</CommonError>
+
+## La version 2 du référentiel
+
+Depuis le **16 mai 2026**, seuls les certificats selon la **version 2** (arrêté du 26 avril 2024)
+sont valables. Elle exige :
+
+- un SMSI **certifié ISO/IEC 27001**, sur tout le périmètre d'hébergement ;
+- des données hébergées dans l'**Espace économique européen** ;
+- la **transparence** : informer le client des accès possibles depuis un pays tiers et des lois
+  étrangères qui s'appliquent à l'hébergeur, publier la carte des transferts.
+
+Un décret du 24 mars 2026 (n° 2026-209) a renforcé le contrat d'hébergement sur ces points, depuis le
+26 septembre 2026. Une version 2.1 du référentiel est en préparation : aucun arrêté ne l'avait
+approuvée au 22 décembre 2026.
+
+<Quiz
+  client:visible
+  question="Un commercial affirme : « HDS impose de garder les journaux dix ans et d'avoir un site de secours à 500 km. » Que répondez-vous ?"
+  options={[
+    { text: "C'est exact, il faut budgéter les deux.", correct: false },
+    { text: "Demander où c'est écrit : ces valeurs circulent, mais elles ne figurent pas dans les textes.", correct: true },
+    { text: "Seule la durée de dix ans est exacte.", correct: false },
+  ]}
+  explanation="Le référentiel exige des mesures et des preuves. L'hébergeur fixe ses valeurs selon ses risques et ses contrats. La durée de conservation d'un dossier médical n'est pas celle d'un journal technique."
+/>
+
+## SecNumCloud : se protéger des lois étrangères
+
+**SecNumCloud** est une qualification de l'**ANSSI** pour les services en nuage. Elle va plus loin que
+HDS sur un point : le fournisseur doit être **protégé contre l'application de lois
+extra-européennes**, ce qui touche à son capital et à son contrôle.
+
+| | HDS v2 | SecNumCloud 3.2 |
+|---|---|---|
+| **Nature** | Certification **obligatoire** pour héberger des données de santé pour un tiers | Qualification **volontaire**, exigée dans certains cas |
+| **Délivrée par** | Un organisme accrédité | L'ANSSI |
+| **Données** | Espace économique européen | Union européenne |
+| **Lois extra-européennes** | Informer le client et le public | Être protégé contre elles |
+
+L'État doit s'assurer de cette protection pour ses données les plus sensibles confiées à un nuage
+commercial. La règle vient de l'article 31 de la loi du 21 mai 2024, dite « SREN ». Un décret et un arrêté de 2026
+en ont fixé l'application.
+
+<KeyConcept title="« Hébergé en France » n'est pas une réponse complète">
+  Trois questions se posent toujours : où sont les données, **qui** peut y accéder et d'où, à quelles
+  **lois** obéit le fournisseur ? HDS demande de le dire. SecNumCloud demande que la dernière réponse
+  soit : aux lois européennes seulement.
+</KeyConcept>
+
+Le [cas de l'éditeur de santé](/08-cas-pratiques/30-editeur-saas-sante/06-hds-et-autres-textes/) suit
+un audit HDS complet et partage le périmètre entre l'éditeur et sa plateforme.
+
+<TeacherNote title="À vérifier avant le cours">
+  La version 2.1 du référentiel HDS a-t-elle été approuvée par arrêté ? Voir esante.gouv.fr et le Journal
+  officiel.
+</TeacherNote>

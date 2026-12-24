@@ -1,0 +1,88 @@
+---
+title: Qui est concerné, et quelles preuves ?
+description: Trouver les référentiels qui s'appliquent à une entreprise, puis tenir une seule bibliothèque de preuves pour tous.
+sidebar:
+  order: 8
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Quiz from '@/components/interactive/Quiz';
+import OrienteurReferentiels from '@/components/interactive/OrienteurReferentiels';
+
+## Partir de ce que fait l'entreprise
+
+On ne choisit pas ses obligations dans une liste de sigles. On part de l'activité : quelles données,
+quels clients, quel secteur, quelle taille ?
+
+<OrienteurReferentiels client:visible />
+
+L'outil donne les pistes à examiner, pas une conclusion juridique. Chaque ligne « obligation légale »
+mérite une vérification écrite : pourquoi nous, sur quel périmètre, depuis quand.
+
+## L'état des textes
+
+| Référentiel | Statut au 24 décembre 2026 |
+|---|---|
+| **RGPD** | Applicable depuis 2018 |
+| **ISO/IEC 27001** | Édition 2022, seule valable depuis le 31 octobre 2025 |
+| **HDS** | Version 2, seule valable depuis le 16 mai 2026 ; version 2.1 en préparation |
+| **PCI DSS** | v4.0.1 |
+| **NIS 2** | Loi française du 23 décembre 2026 ; décrets attendus |
+| **DORA** | Applicable depuis le 17 janvier 2025 |
+| **Cyber Resilience Act** | Signalement depuis le 11 septembre 2026 ; le reste le 11 décembre 2027 |
+
+## Une seule bibliothèque de preuves
+
+Les référentiels se ressemblent : ils demandent de **faire**, et de **pouvoir montrer**. Une même
+preuve sert plusieurs fois.
+
+| Pratique | Preuve | ISO/IEC 27001 | SOC 2 | NIS 2 (art. 21.2) | DORA |
+|---|---|---|---|---|---|
+| Sauvegarde, restauration | Procès-verbaux de test | 8.13 | A1 | c | 12 |
+| Continuité | Comptes rendus d'exercice | 5.29, 5.30 | A1 | c | 11 |
+| Journalisation | Politique, droits, revues | 8.15, 8.16 | CC7 | b, f | 10 |
+| Incidents | Registre, retours d'expérience | 5.24 à 5.28 | CC7 | b | 17 à 19 |
+| Changements | Tickets approuvés | 8.32 | CC8 | e | 9 |
+| Comptes à privilèges | Liste, comptes rendus de revue | 5.18, 8.2 | CC6 | i, j | 9 |
+| Correctifs | Délais, exceptions | 8.8 | CC7 | e | 9, 25 |
+| Prestataires | Contrats, évaluations | 5.19 à 5.22 | CC9 | d | 28 à 30 |
+
+HDS et PCI DSS couvrent aussi ces huit thèmes. Les numéros sont des repères : confrontez-les au texte
+avant de les citer dans un dossier.
+
+<Quiz
+  client:visible
+  question="Trois auditeurs demandent la revue des comptes administrateurs : ISO/IEC 27001 en mars, SOC 2 en juin, un client bancaire en septembre. Comment vous organisez-vous ?"
+  options={[
+    { text: "Une revue spéciale avant chaque audit.", correct: false },
+    { text: "Une revue chaque trimestre, un compte rendu daté, et le même document pour les trois.", correct: true },
+    { text: "Une revue par an, dont on change la date.", correct: false },
+  ]}
+  explanation="La cadence répond au référentiel le plus exigeant. Les autres se servent dans la même bibliothèque."
+/>
+
+## Trois habitudes
+
+1. **Produire la preuve en travaillant.** Le ticket de changement est la preuve. Le procès-verbal de
+   restauration est la preuve. Rien à recopier.
+2. **La garder hors de portée de ceux qu'elle contrôle.** Un document que l'administrateur peut
+   modifier prouve peu.
+3. **Ranger par pratique**, avec une table de correspondance comme celle ci-dessus.
+
+<KeyConcept title="La loi d'abord, le contrat ensuite, le reste après">
+  Quand tout semble urgent, classez : ce qui vous met dans l'illégalité aujourd'hui, puis ce que vous avez
+  signé, puis ce que vous avez choisi.
+</KeyConcept>
+
+<CommonError title="Un outil de conformité à la place des pratiques">
+  Un logiciel peut ranger les preuves. Il ne teste pas vos restaurations. Sans pratique, il ne contient
+  que des cases vides, ou pire, des cases cochées.
+</CommonError>
+
+<TeacherNote title="Activité : notre établissement">
+  Appliquez l'outil à votre école ou à l'entreprise d'accueil d'un étudiant. Faites justifier chaque case
+  cochée. L'accessibilité et le RGPD ressortent toujours ; NIS 2 et ses règles pour l'enseignement et la
+  recherche donnent une bonne discussion.
+</TeacherNote>

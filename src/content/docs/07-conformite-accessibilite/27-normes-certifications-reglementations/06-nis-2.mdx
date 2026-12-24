@@ -1,0 +1,126 @@
+---
+title: "NIS 2 : la cybersécurité devient une obligation"
+description: Qui est essentiel ou important, les mesures, la notification en 24 et 72 heures, et la loi française du 23 décembre 2026.
+sidebar:
+  order: 6
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import QualificationNis2 from '@/components/interactive/QualificationNis2';
+
+La directive (UE) 2022/2555, dite **NIS 2**, impose des mesures de cybersécurité dans **18
+secteurs**. En France, elle est transposée par la **loi n° 2026-1234 du 23 décembre 2026** relative à
+la résilience des infrastructures critiques et au renforcement de la cybersécurité, publiée au Journal
+officiel le 24 décembre.
+
+:::caution[Une loi toute neuve]
+Des **décrets en Conseil d'État** doivent encore fixer les objectifs de sécurité, le référentiel
+d'exigences, la procédure de notification et les critères d'un incident important. Au 24 décembre 2026,
+ils n'étaient pas parus. Avant d'agir sur un point précis, vérifiez-les.
+
+Une loi entre en vigueur le lendemain de sa publication, sauf date contraire. Mais ce qui a besoin
+d'un décret pour s'appliquer attend ce décret (Code civil, article 1er).
+:::
+
+## Qui est concerné ?
+
+Deux questions : **quel secteur** et **quelle taille** ?
+
+- **Entité essentielle** : une grande entreprise d'un secteur « hautement critique » (annexe I de la
+  directive), comme l'énergie, la santé ou les services informatiques aux entreprises.
+- **Entité importante** : une entreprise moyenne de ces mêmes secteurs, ou une entreprise moyenne ou
+  grande d'un secteur « critique » (annexe II), comme l'alimentation ou la fabrication.
+
+| Taille | Effectif | **ou** les deux seuils financiers |
+|---|---|---|
+| Grande | 250 personnes ou plus | Plus de 50 M€ de chiffre d'affaires **et** plus de 43 M€ de bilan |
+| Moyenne | 50 personnes ou plus | Plus de 10 M€ de chiffre d'affaires **et** plus de 10 M€ de bilan |
+
+<QualificationNis2 client:visible />
+
+<ExerciseBlock title="Le plafond d'amende" difficulty={1}>
+  <ReponseNumerique
+    client:visible
+    question="Une laiterie, entité importante, réalise 800 M€ de chiffre d'affaires mondial. Quelle est l'amende maximale, en millions d'euros ?"
+    attendu={11.2}
+    tolerance={0.05}
+    unite="M€"
+    indice="Comparez 7 M€ et 1,4 % du chiffre d'affaires mondial."
+    solution="1,4 % de 800 M€ = 11,2 M€, plus que 7 M€ : c'est donc le plafond. Une entité essentielle de même taille encourrait 2 %, soit 16 M€. L'amende réelle est proportionnée à la gravité du manquement."
+  />
+</ExerciseBlock>
+
+## Que faut-il faire ?
+
+La loi demande des mesures « appropriées et proportionnées », en quatre groupes. Vous les connaissez
+déjà :
+
+| Objectif | Concrètement | Dans ce cours |
+|---|---|---|
+| **Pilotage** | La direction approuve, supervise et se forme | [Page 8](/07-conformite-accessibilite/27-normes-certifications-reglementations/08-qui-est-concerne/) |
+| **Protection** | Accès, correctifs, sous-traitants | [Page 3](/07-conformite-accessibilite/27-normes-certifications-reglementations/03-cycle-et-audit/) |
+| **Défense et incidents** | Journaliser, détecter, réagir | [Partie IV](/04-supervision-journalisation/), [partie V](/05-gestion-incidents/) |
+| **Résilience** | Sauvegarder, reprendre, gérer la crise | [Partie III](/03-sauvegarde-continuite/), [partie VI](/06-disponibilite-resilience/) |
+
+## Notifier un incident important
+
+Un incident est **important** s'il cause, ou peut causer, une perturbation grave des services, des
+pertes financières significatives, ou des dommages considérables à d'autres personnes. Il se déclare à
+l'**ANSSI** :
+
+1. sous **24 heures** : une notification initiale, courte ;
+2. sous **72 heures** : une notification intermédiaire, avec une première évaluation ;
+3. au plus tard **un mois** après la précédente : un rapport final, ou un rapport d'avancement si
+   l'incident dure encore.
+
+Les deux premiers délais partent de la **connaissance** de l'incident. La
+[frise du chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/06-securite-et-notifications/)
+les calcule avec ceux du RGPD et de DORA.
+
+<Quiz
+  client:visible
+  question="Samedi à 3 h, l'astreinte constate qu'un rançongiciel arrête la production d'une entité importante. Que faut-il pour tenir les 24 heures ?"
+  options={[
+    { text: "Un expert capable de finir l'enquête dans la nuit.", correct: false },
+    { text: "Des critères écrits pour qualifier l'incident, un modèle de notification prêt, et une personne autorisée à l'envoyer un dimanche.", correct: true },
+    { text: "Attendre lundi : le week-end ne compte pas.", correct: false },
+  ]}
+  explanation="La première notification dit ce que l'on sait, rien de plus. Ce qui manque le plus souvent n'est pas l'information, c'est la personne qui a le droit de l'envoyer."
+/>
+
+<CommonError title="« Nous sommes trop petits »">
+  Une société de 30 salariés échappe en principe à la loi. Mais si elle administre les serveurs d'une
+  entité soumise à NIS 2, elle recevra des clauses, des questionnaires et des audits : ses clients doivent
+  maîtriser leur chaîne de sous-traitance.
+</CommonError>
+
+<SelectionMultiple
+  client:visible
+  question="Votre entreprise est probablement une entité importante. Que faites-vous sans attendre les décrets ?"
+  elements={[
+    { text: "Écrire noir sur blanc pourquoi elle est, ou n'est pas, dans le champ", correct: true, pourquoi: "Secteur, effectif, chiffre d'affaires, bilan : quatre lignes suffisent." },
+    { text: "Tester les restaurations et l'astreinte", correct: true, pourquoi: "Utile quel que soit le contenu des décrets." },
+    { text: "Faire approuver une politique de sécurité par la direction", correct: true, pourquoi: "La loi met la direction en première ligne." },
+    { text: "Acheter un « certificat NIS 2 »", correct: false, pourquoi: "Aucun certificat de ce nom ne vaut conformité à la loi." },
+    { text: "Lister les prestataires qui accèdent au système d'information", correct: true },
+  ]}
+  explanation="Une organisation qui applique déjà ISO/IEC 27001, ou simplement les pratiques de ce cours, aura surtout à ajuster sa gouvernance et ses notifications."
+/>
+
+<KeyConcept title="Et le secteur financier ?">
+  Banques et assureurs suivent d'abord **DORA**, plus précis, pour la gestion du risque informatique et
+  la déclaration des incidents. C'est le sujet de la page suivante.
+</KeyConcept>
+
+<TeacherNote title="À vérifier avant le cours">
+  <ul>
+    <li>Le numéro, la date et la publication de la loi viennent du dossier législatif de l'Assemblée nationale, consulté le 24 décembre 2026. Le contenu décrit est celui du texte définitivement adopté (n° 406). La numérotation des articles a pu changer à la promulgation : relisez-les sur Légifrance.</li>
+    <li>Les décrets d'application : objectifs de sécurité, référentiel, notification, enregistrement des entités.</li>
+  </ul>
+</TeacherNote>

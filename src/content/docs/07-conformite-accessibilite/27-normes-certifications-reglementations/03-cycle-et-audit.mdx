@@ -1,0 +1,95 @@
+---
+title: Se faire certifier, réussir l'audit
+description: Les étapes et les dates d'un certificat ISO/IEC 27001, les questions de l'auditeur à l'exploitation, et ce qui distingue une bonne preuve d'une mauvaise.
+sidebar:
+  order: 3
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import CycleCertification from '@/components/interactive/CycleCertification';
+
+## Les étapes
+
+<Diagramme
+  titre="Le parcours de certification"
+  description="La préparation est suivie d'un audit d'étape 1, sur les documents, puis d'un audit d'étape 2, sur le fonctionnement. Après correction des écarts, le certificat est délivré pour trois ans, avec deux audits de surveillance, puis un audit de renouvellement qui ouvre un nouveau cycle."
+  code={`flowchart TD
+    P[Préparation<br/>périmètre, risques, mesures,<br/>audit interne, revue de direction] --> E1[Étape 1<br/>les documents]
+    E1 --> E2[Étape 2<br/>le fonctionnement réel]
+    E2 --> C[Correction des écarts]
+    C --> D[Certificat<br/>trois ans]
+    D --> S1[Surveillance<br/>année 1]
+    S1 --> S2[Surveillance<br/>année 2]
+    S2 --> R[Renouvellement]
+    R --> D`}
+/>
+
+1. **Étape 1.** L'auditeur vérifie que le système existe sur le papier. Un audit interne et une revue
+   de direction ont déjà eu lieu au moins une fois.
+2. **Étape 2.** Il vérifie que tout cela **fonctionne** : il interroge les équipes et prélève des
+   preuves au hasard.
+3. **Écarts.** Une non-conformité **majeure** doit être corrigée avant la décision. Une
+   non-conformité **mineure** demande un plan d'action.
+4. **Certificat**, valable **trois ans**, avec au moins un audit de surveillance par an.
+
+Laissez du temps entre les deux étapes. Quinze jours ne suffisent qu'à un système déjà rodé.
+
+<CycleCertification client:visible />
+
+## Ce que l'auditeur vous demandera
+
+Il ne se contente pas de la procédure. Il veut la **trace de son application**.
+
+| Question | Preuve attendue |
+|---|---|
+| « Montrez-moi le dernier test de restauration de la facturation. » | [Procès-verbal](/03-sauvegarde-continuite/11-tests-de-restauration/03-restauration-complete-et-suivi/) daté : durée, résultat, écarts |
+| « Combien de comptes administrateurs ? Revus quand ? » | Liste nominative, compte rendu de la dernière revue |
+| « Prenons ce changement du 12 mars : qui l'a validé ? » | Ticket : analyse de risque, approbation, retour arrière |
+| « Combien de failles critiques ouvertes, depuis quand ? » | Rapport d'analyse, délais, exceptions validées |
+| « Votre dernier incident majeur ? » | Ticket, [retour d'expérience](/05-gestion-incidents/20-retours-experience/05-actions-et-partage/), actions closes |
+| « Qui peut effacer les journaux ? » | [Politique](/04-supervision-journalisation/14-journalisation/05-cadre-et-protection/) et droits réels sur le collecteur |
+
+<SelectionMultiple
+  client:visible
+  question="Quelles preuves convaincront l'auditeur ?"
+  elements={[
+    { text: "Douze procès-verbaux de restauration, un par mois, dont un en échec suivi d'une correction", correct: true, pourquoi: "Un échec traité prouve que le contrôle sert à quelque chose." },
+    { text: "Douze procès-verbaux créés le même jour, la veille de l'audit", correct: false, pourquoi: "Les dates de création des fichiers se voient." },
+    { text: "Le ticket de changement, avec le nom de l'approbateur et l'heure", correct: true },
+    { text: "« On le fait toujours, demandez à Karim »", correct: false, pourquoi: "Un témoignage complète une trace, il ne la remplace pas." },
+    { text: "Une procédure de 40 pages que personne dans l'équipe n'a lue", correct: false, pourquoi: "L'auditeur interrogera l'équipe. L'écart entre le texte et la pratique est une non-conformité." },
+  ]}
+  explanation="Une bonne preuve est datée, produite au moment de l'action et reliée à une personne. Elle n'a pas besoin d'être parfaite."
+/>
+
+<Quiz
+  client:visible
+  question="Pendant l'audit, vous découvrez avec l'auditeur que la revue des comptes de juin n'a pas été faite. Que répondez-vous ?"
+  options={[
+    { text: "Qu'elle a été faite, mais que le compte rendu est perdu.", correct: false },
+    { text: "Qu'elle n'a pas été faite, puis vous expliquez comment vous allez éviter que cela se reproduise.", correct: true },
+    { text: "Rien : vous rédigez le compte rendu pendant la pause.", correct: false },
+  ]}
+  explanation="Un oubli reconnu donne le plus souvent une non-conformité mineure et un plan d'action. Une preuve fabriquée détruit la confiance dans tout le reste du dossier."
+/>
+
+<KeyConcept title="La meilleure préparation est la routine">
+  Une équipe qui documente ses changements, teste ses restaurations et revoit ses droits toute l'année
+  n'a presque rien à préparer.
+</KeyConcept>
+
+<CommonError title="Certifier toute l'entreprise d'un coup">
+  Un périmètre trop large retarde tout. Commencez par ce que vos clients demandent, par exemple
+  l'activité d'infogérance, puis élargissez au cycle suivant.
+</CommonError>
+
+<TeacherNote title="Jeu de rôle : l'audit de quinze minutes">
+  Un groupe joue l'exploitation, un autre l'auditeur. L'auditeur tire trois lignes du tableau ci-dessus.
+  L'exploitation montre ses traces de travaux pratiques précédents : tickets, journaux, procès-verbaux.
+  Le constat est presque toujours le même : le travail a été fait, mais la date ou le nom manquent.
+</TeacherNote>

@@ -1,0 +1,99 @@
+---
+title: "ISO/IEC 27001 : gérer la sécurité"
+description: Le système de management de la sécurité, les articles 4 à 10, les 93 mesures de l'annexe A et la déclaration d'applicabilité, vus par l'exploitation.
+sidebar:
+  order: 2
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ExerciceClassement from '@/components/interactive/ExerciceClassement';
+import { MESURES_ISO, PREUVES_ISO } from '@/lib/referentiels';
+
+ISO/IEC 27001 fixe les exigences d'un **système de management de la sécurité de l'information**
+(SMSI). Derrière ce nom, une boucle simple : identifier ses risques, choisir des mesures, vérifier
+qu'elles fonctionnent, s'améliorer.
+
+L'édition en vigueur est celle de **2022**, publiée en France sous la référence NF EN ISO/IEC 27001
+(juillet 2023). Un amendement de 2024 demande de considérer aussi le changement climatique.
+
+## Le corps de la norme : les articles 4 à 10
+
+Ils décrivent l'organisation à mettre en place. Celui qui veut le certificat ne peut écarter aucune
+de leurs exigences.
+
+| Article | Sujet | Ce que l'exploitation apporte |
+|---|---|---|
+| 4 | Contexte et **périmètre** | Inventaire des systèmes concernés |
+| 5 | Direction et rôles | Organisation de l'équipe, astreinte |
+| 6 | Risques et objectifs | Sa connaissance des pannes et des points faibles |
+| 7 | Compétences et documents | Procédures, preuves de formation |
+| 8 | Fonctionnement | La production elle-même : changements, sauvegardes, supervision |
+| 9 | Évaluation | Indicateurs, réponses à l'**audit interne**, chiffres pour la **revue de direction** |
+| 10 | Amélioration | [Retours d'expérience](/05-gestion-incidents/20-retours-experience/01-culture-sans-reproche/), suivi des actions |
+
+## L'annexe A : 93 mesures en quatre thèmes
+
+| Thème | Numéros | Nombre | Exemples |
+|---|---|---|---|
+| Organisation | 5.1 à 5.37 | 37 | 5.18 droits d'accès, 5.24 à 5.28 incidents, 5.30 continuité |
+| Personnes | 6.1 à 6.8 | 8 | 6.3 formation, 6.8 signalement des événements |
+| Locaux et matériel | 7.1 à 7.14 | 14 | 7.14 mise au rebut du matériel |
+| Technologie | 8.1 à 8.34 | 34 | 8.13 sauvegarde, 8.15 journalisation, 8.32 changements |
+
+Pour savoir **comment** appliquer une mesure, on lit une autre norme : **ISO/IEC 27002:2022**. C'est
+un guide. Personne n'est « certifié 27002 ».
+
+<ExerciceClassement
+  client:visible
+  titre="Quelle preuve pour quelle mesure ?"
+  consigne="Sept documents du travail quotidien. Reliez chacun à la mesure qu'il démontre. Chaque mesure sert une fois."
+  choix={MESURES_ISO}
+  elements={PREUVES_ISO}
+/>
+
+## La déclaration d'applicabilité
+
+Personne n'est obligé d'appliquer les 93 mesures. L'entreprise les compare à celles qu'elle a
+choisies pour traiter ses risques, puis justifie chaque choix dans un document : la **déclaration
+d'applicabilité**, souvent appelée *SoA*.
+
+| Mesure | Retenue ? | Pourquoi | État |
+|---|---|---|---|
+| 8.13 Sauvegarde | Oui | Perte de données de facturation, risque élevé | En place, testée chaque mois |
+| 8.17 Horloges | Oui | Chronologie des incidents | En place |
+| 7.8 Emplacement du matériel | Oui | Salle du siège | En partie, travaux en juin |
+| 8.30 Développement externalisé | Non | Aucun développement confié à l'extérieur | Sans objet |
+
+C'est le premier document que demandent un auditeur et un client averti.
+
+<Quiz
+  client:visible
+  question="Dans la déclaration d'applicabilité, la mesure sur la sauvegarde est exclue avec cette justification : « trop coûteux ». Qu'en pense l'auditeur ?"
+  options={[
+    { text: "C'est recevable : l'entreprise choisit librement ses mesures.", correct: false },
+    { text: "Ce n'est pas recevable : le risque de perte de données existe, et rien ne le traite.", correct: true },
+    { text: "Il faut appliquer les 93 mesures, sans exception.", correct: false },
+  ]}
+  explanation="On exclut une mesure parce qu'elle est sans objet, ou parce que le risque est traité autrement. Le coût peut faire choisir une autre solution, pas ignorer un risque important."
+/>
+
+<CommonError title="Citer « A.12.4 »">
+  C'est la numérotation de l'édition 2013 : 114 mesures, d'A.5 à A.18. Les certificats selon cette
+  édition ne sont plus valables depuis le **31 octobre 2025**. Une politique ou un questionnaire qui
+  la cite est à mettre à jour.
+</CommonError>
+
+## Les normes voisines
+
+| Norme | Sujet | Où dans ce cours |
+|---|---|---|
+| **ISO 22301:2019** | Continuité d'activité | [Chapitre 12](/03-sauvegarde-continuite/12-plans-de-continuite-et-de-reprise/01-vocabulaire-et-demarche/) |
+| **ISO/IEC 20000-1** | Gestion des services informatiques | [Partie V](/05-gestion-incidents/) |
+| **ISO/IEC 27701** | Protection de la vie privée ; norme autonome depuis l'édition 2025 | [Chapitre 25](/07-conformite-accessibilite/25-rgpd-et-exploitation/01-donnees-et-principes/) |
+
+<KeyConcept title="Une norme de management ne dit pas quoi acheter">
+  ISO/IEC 27001 n'impose ni produit, ni algorithme, ni durée. Elle demande de décider en
+  connaissance de cause, de faire ce qu'on a décidé, et de pouvoir le montrer.
+</KeyConcept>

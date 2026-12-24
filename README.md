@@ -16,7 +16,7 @@ continuité), la **partie IV** entière (chapitres **13 à 16**, supervision et
 journalisation), la **partie V** entière (chapitres **17 à 20**, gestion des incidents),
 la **partie VI** entière : chapitres **21** (architectures haute
 disponibilité), **22** (redondance et bascule), **23** (tests de résilience) et **24**
-(mesurer la disponibilité, chapitre pilote), les chapitres **25** et **26** (RGPD et exploitation, accessibilité ; partie VII)
+(mesurer la disponibilité, chapitre pilote), les chapitres **25** à **27** (RGPD et exploitation, accessibilité, normes et réglementations ; partie VII)
 et un premier jet de la **partie VIII** (cas
 pratiques, chapitres **29 à 32**). Chaque adaptation corrige et enrichit aussi le
 livre.
@@ -39,6 +39,7 @@ livre.
 |---|---|---|
 | 25. RGPD et exploitation (8 pages) | Données et principes, rôles et registre, sécurité, analyse d'impact, transferts, minimisation et pseudonymisation, durées de conservation, droits des personnes, violations, exercice | Classement des données, registre et délégué, critères d'analyse d'impact, attaque d'une empreinte, conservation fiscale, échéance d'une demande, classement des violations |
 | 26. Accessibilité numérique (7 pages) | Ce que produit l'exploitant, deux régimes juridiques, référentiels et déclaration, contrastes et mouvement, pages d'état, messages et runbooks, tests, exercice | Page d'état vue, entendue et parcourue au clavier, régimes applicables, état de conformité, vérificateur de contraste, défauts trouvés ou manqués par l'outil |
+| 27. Normes, certifications et réglementations (9 pages) | Loi, contrat ou choix, ISO/IEC 27001, audit, SOC 2 et PCI DSS, HDS et SecNumCloud, NIS 2, DORA et Cyber Resilience Act, preuves, exercice | Origine d'une exigence, preuves et mesures, cycle d'un certificat, SOC 2 type I ou II, activités HDS, qualification NIS 2, référentiels applicables |
 
 | Partie VIII (premier jet) | Contenu | Outils interactifs |
 |---|---|---|
@@ -138,7 +139,7 @@ src/
 │   ├── 04-supervision-journalisation/ chapitres 13 à 16
 │   ├── 05-gestion-incidents/        chapitres 17 à 20
 │   ├── 06-disponibilite-resilience/ chapitres 21 à 24
-│   ├── 07-conformite-accessibilite/ chapitres 25 et 26
+│   ├── 07-conformite-accessibilite/ chapitres 25 à 27
 │   └── 08-cas-pratiques/            chapitres 29 à 32 (premier jet)
 ├── components/
 │   ├── interactive/                 calculateurs, simulateurs, quiz (React)
@@ -148,7 +149,7 @@ src/
 ├── lib/sauvegarde.ts                sauvegarde, rétention, RPO et RTO (fonctions pures)
 ├── lib/supervision.ts, journalisation.ts, centralisation.ts, alertes.ts   partie IV
 ├── lib/cycle-incident.ts, priorisation.ts, communication.ts, retex.ts   partie V
-├── lib/rgpd.ts, accessibilite.ts    chapitres 25 et 26
+├── lib/rgpd.ts, accessibilite.ts, referentiels.ts   chapitres 25 à 27
 ├── lib/cas-pme.ts, cas-sante.ts, cas-banque.ts, synthese.ts   partie VIII
 ├── lib/redondance.ts                RAID, bascule, quorum (chapitre 22)
 ├── lib/diagrammes.mjs               rendu Mermaid au build
