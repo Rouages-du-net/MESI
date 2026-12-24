@@ -1,0 +1,175 @@
+---
+title: Tester l'accessibilité
+description: Ce qu'un outil automatique trouve et ce qu'il ne voit pas, le test au clavier, le lecteur d'écran, et comment répartir ces contrôles dans l'année.
+sidebar:
+  order: 6
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ExerciceClassement from '@/components/interactive/ExerciceClassement';
+import { DEFAUTS_PAGE, METHODES } from '@/lib/accessibilite';
+
+Aucune méthode ne suffit seule. On combine un outil automatique, rapide et répétable, des tests
+manuels, et un audit complet pour la conformité.
+
+## L'outil automatique
+
+**pa11y** ouvre une page dans un navigateur et y lance deux moteurs libres, **axe** et
+**HTML_CodeSniffer** :
+
+```bash
+npm install pa11y
+npx pa11y --standard WCAG2AA --runner axe --runner htmlcs "file://$PWD/etat-avant.html"
+```
+
+Sur la première version de notre page d'état (pa11y 10.0.0), il répond, en condensé :
+
+```text
+ • Error: Elements must meet minimum color contrast ratio thresholds   (color-contrast)   <p class="maj">
+ • Error: <html> element must have a lang attribute                    (html-has-lang)    <html>
+ • Error: Images must have alternative text                            (image-alt)        <img src="logo.png">
+ • Error: Delayed refresh under 20 hours must not be used              (meta-refresh)     <meta http-equiv="refresh">
+ • Error: The html element should have a lang or xml:lang attribute ... (H57.2)            <html>
+ • Error: Meta refresh tag used to refresh the current page ...         (F41.2)            <meta http-equiv="refresh">
+ • Error: Img element missing an alt attribute ...                      (H37)              <img src="logo.png">
+ • Error: This emailinput element does not have a name available ...    (H91.InputEmail)   <input type="email">
+
+8 Errors
+```
+
+Sur la version corrigée : `No issues found!`. Le code de retour est 0 sans erreur et 2 avec : il peut
+donc bloquer une étape de la chaîne de déploiement.
+
+Que voit-il vraiment ? Prédisez, défaut par défaut :
+
+<ExerciceClassement
+  client:visible
+  titre="Trouvé ou manqué ?"
+  consigne="Huit défauts de la première version. Lesquels l'outil a-t-il signalés ?"
+  choix={METHODES}
+  elements={DEFAUTS_PAGE}
+/>
+
+L'outil a manqué l'information principale de la page. Ses huit erreurs correspondent d'ailleurs à
+**cinq** défauts seulement, car les deux moteurs signalent souvent la même chose. Le cinquième, le
+champ sans étiquette, n'est vu que par l'un d'eux.
+
+<KeyConcept title="Un filet, pas une preuve">
+  Un outil vérifie ce qui se **mesure** : un attribut, un contraste. Il ne sait pas ce qu'une page
+  **veut dire**. Une page qui échoue a des défauts certains. Une page qui passe n'est pas forcément
+  accessible.
+</KeyConcept>
+
+## Le clavier
+
+C'est le test le plus simple, et l'un des plus révélateurs. Posez la souris, puis parcourez la page :
+
+| Touche | Action |
+|---|---|
+| **Tab**, **Maj + Tab** | Élément suivant, précédent |
+| **Entrée**, **Espace** | Activer |
+| **Flèches** | Se déplacer dans un menu ou une liste |
+| **Échap** | Fermer une fenêtre |
+
+Vérifiez quatre points : tout est atteignable, l'ordre est logique, le focus est **toujours
+visible**, et l'on n'est **jamais piégé** dans un composant.
+
+Ce parcours s'automatise en partie, avec Playwright :
+
+```javascript
+// clavier.mjs — parcourt une page à la touche Tab et liste les éléments qui reçoivent le focus.
+import { chromium } from 'playwright';
+const navigateur = await chromium.launch();
+for (const fichier of process.argv.slice(2)) {
+  const page = await navigateur.newPage();
+  await page.goto(`file://${process.cwd()}/${fichier}`);
+  const vus = [];
+  for (let i = 0; i < 10; i++) {
+    await page.keyboard.press('Tab');
+    const el = await page.evaluate(() => {
+      const a = document.activeElement;
+      return a === document.body ? null : `${a.tagName.toLowerCase()} « ${(a.innerText || a.getAttribute('aria-label') || a.id || '').trim()} »`;
+    });
+    if (!el || vus.includes(el)) break;
+    vus.push(el);
+  }
+  console.log(`${fichier} : ${vus.length} élément(s) atteint(s) au clavier`);
+  for (const v of vus) console.log(`  - ${v}`);
+  await page.close();
+}
+await navigateur.close();
+```
+
+```text
+$ node clavier.mjs etat-avant.html etat-apres.html
+etat-avant.html : 1 élément(s) atteint(s) au clavier
+  - input «  »
+etat-apres.html : 3 élément(s) atteint(s) au clavier
+  - button « Actualiser la page »
+  - input « courriel »
+  - button « M'abonner »
+```
+
+Dans la première version, « Actualiser » n'apparaît pas. pa11y ne l'avait pas vu.
+
+## Le lecteur d'écran
+
+Il lit le contenu et annonce le rôle de chaque élément : « titre de niveau 1 », « bouton ». Les
+principaux sont gratuits : **NVDA** (Windows), **VoiceOver** (macOS, iOS), **TalkBack** (Android),
+**Orca** (Linux).
+
+Un test minimal, en quatre étapes :
+
+1. parcourir la page **de titre en titre** : la structure a-t-elle un sens ?
+2. parcourir les **liens et boutons** : se comprennent-ils hors contexte ?
+3. remplir un **formulaire** : chaque champ annonce-t-il son étiquette et ses erreurs ?
+4. provoquer un **changement**, comme un nouvel incident : est-il annoncé ?
+
+<TeacherNote title="Activité : écran éteint">
+  Par deux. L'un a un lecteur d'écran et l'écran masqué, l'autre observe sans aider. Mission : trouver
+  quel service est en panne, sur chaque version de la page d'état. Donnez d'abord dix minutes pour
+  apprendre trois commandes : lire la suite, titre suivant, arrêter la voix. Rappelez qu'un débutant
+  est bien plus lent qu'un utilisateur habituel : on teste la page, pas la personne.
+</TeacherNote>
+
+## Les autres vérifications
+
+- **Agrandir** à 200 % (1.4.4), et afficher sur **320 pixels** de large sans défilement horizontal
+  (1.4.10).
+- Vérifier les **contrastes** de chaque thème.
+- Essayer les **préférences du système** : moins d'animations, contraste élevé.
+- Contrôler les **documents produits automatiquement** : factures, avis, rapports en PDF.
+
+## Qui fait quoi, et quand ?
+
+| Méthode | Trouve | Ne trouve pas | Fréquence |
+|---|---|---|---|
+| **Outil automatique** | Attributs manquants, contrastes, langue | Le sens, les faux composants | À chaque déploiement |
+| **Clavier** | Éléments inatteignables, pièges, focus invisible | Ce qu'on entend | À chaque évolution d'interface |
+| **Lecteur d'écran** | Structure, intitulés, annonces | Contrastes | Parcours principaux, à chaque version majeure |
+| **Audit RGAA** | La conformité, critère par critère | Les difficultés d'usage | Refonte, et tous les trois ans au plus |
+| **Essais avec des utilisateurs** | Les difficultés réelles | — | Projets importants |
+
+<Quiz
+  client:visible
+  question="Vous ajoutez pa11y à la chaîne de déploiement d'un vieux site : 140 erreurs. Que faites-vous ?"
+  options={[
+    { text: "Bloquer tout déploiement jusqu'à zéro erreur.", correct: false },
+    { text: "Désactiver l'outil : il gêne l'équipe.", correct: false },
+    { text: "Enregistrer ces 140 erreurs, bloquer toute erreur nouvelle, et faire baisser le nombre selon un plan.", correct: true },
+  ]}
+  explanation="On empêche d'abord la situation d'empirer. Bloquer d'un coup empêcherait aussi de livrer les corrections, et l'équipe finirait par contourner le contrôle."
+/>
+
+<CommonError title="Ajouter un module qui « rend le site accessible »">
+  Une barre d'outils ajoutée par-dessus la page ne répare ni un faux bouton, ni une pastille muette.
+  Les utilisateurs d'aides techniques ont déjà leurs propres réglages. Corrigez la page.
+</CommonError>
+
+:::note[Ce cours aussi]
+Toutes ses pages sont contrôlées avec axe à chaque chapitre ajouté, dans les deux thèmes. Vous
+savez maintenant ce que cela prouve, et ce que cela ne prouve pas.
+:::

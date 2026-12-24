@@ -1,0 +1,130 @@
+---
+title: "Exercice : la régie de transport"
+description: Une déclaration périmée, un tableau de bord muet, une alerte en deux émojis et un prestataire qui « certifie » avec un outil automatique.
+sidebar:
+  order: 7
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Une **régie publique** de transport urbain, établissement public, exploite :
+
+- un site d'information avec **achat de titres**, refondu il y a **quatre mois** ;
+- une application mobile ;
+- une page d'état des lignes, publiée en cas de perturbation ;
+- un **tableau de bord interne** du réseau, au poste de commandement. Un des agents est malvoyant et
+  utilise un lecteur d'écran.
+
+```text
+Déclaration          : publiée en 2022, « totalement conforme »
+Tableau de bord      : rechargé toutes les 15 secondes ; pastilles rouges, orange, vertes
+Objet d'une alerte   : 🔴 L4 KO
+Offre d'un prestataire : « certification » du site par un outil automatique (0 erreur trouvée)
+```
+
+<TeacherNote title="Conduite et barème (sur 20)">
+  Groupes de trois, 40 minutes, réponses rédigées avant d'ouvrir les questions. Régimes et contrôle :
+  5 points ; déclarations : 4 ; tableau de bord : 6, dont un par critère cité ; alerte : 2 ; plan de
+  test : 3.
+</TeacherNote>
+
+## 1. Quels régimes ?
+
+<Quiz
+  client:visible
+  question="Quel droit s'applique à la régie ?"
+  options={[
+    { text: "L'article 47 seulement : c'est un organisme public.", correct: false },
+    { text: "La directive seulement : elle transporte des voyageurs.", correct: false },
+    { text: "Les deux : l'article 47 pour tous ses services en ligne, la directive pour ses services de transport.", correct: true },
+  ]}
+  explanation="Article 47 : contrôle de l'Arcom, mise en demeure, puis jusqu'à 50 000 € pour l'accessibilité et 25 000 € pour les déclarations. Directive : contrôle de la DGCCRF, contravention de 5e classe par infraction, injonctions."
+/>
+
+## 2. Les déclarations
+
+<SelectionMultiple
+  client:visible
+  question="Que peut-on déjà affirmer ?"
+  elements={[
+    { text: "La déclaration de 2022 n'est plus valable", correct: true, pourquoi: "Le site a été refondu, et plus de trois ans ont passé." },
+    { text: "La mention à afficher est « non conforme »", correct: true, pourquoi: "Il n'y a pas d'audit en cours de validité." },
+    { text: "Il suffit de changer la date de la déclaration", correct: false, pourquoi: "Une déclaration rend compte d'un audit. Sans audit, elle est fausse." },
+    { text: "Il faut vérifier le schéma pluriannuel, le plan de l'année et le moyen de contact", correct: true },
+  ]}
+  explanation="Ce sont les mêmes types de manquements que ceux relevés par l'Arcom sur impots.gouv.fr en juin 2026."
+/>
+
+## 3. Le tableau de bord interne
+
+<Quiz
+  client:visible
+  question="Il n'est pas ouvert au public. Est-il concerné ?"
+  options={[
+    { text: "Non, seuls les sites publics le sont.", correct: false },
+    { text: "Oui : l'article 47 vise aussi les intranets des organismes publics, et l'employeur doit permettre à l'agent malvoyant d'exercer son emploi.", correct: true },
+    { text: "Oui, mais seulement si l'agent en fait la demande écrite.", correct: false },
+  ]}
+  explanation="Deux fondements se cumulent : l'article 47 et l'article L. 5213-6 du code du travail."
+/>
+
+<ExerciseBlock title="Défauts et corrections" difficulty={2}>
+  <p>Relevez les défauts connus et ceux qu'il faut vérifier. Pour chacun, proposez une correction et citez un critère des WCAG.</p>
+  <details>
+    <summary>Voir une correction possible</summary>
+
+| Défaut | Correction | Critère |
+|---|---|---|
+| Pastilles de couleur seules | « Interrompu », « Perturbé », « Normal », avec une forme distincte | 1.4.1 |
+| Orange sur blanc, sans doute trop clair | Mesurer dans chaque thème ; 3:1 pour la pastille, 4,5:1 pour le texte | 1.4.11, 1.4.3 |
+| Rechargement toutes les 15 secondes | Mettre à jour les seules valeurs, avec un bouton pour suspendre | 2.2.1, 2.2.2 |
+| Nouvel incident non annoncé | Zone de statut, pour les seuls changements importants | 4.1.3 |
+| À vérifier : titres, en-têtes de tableaux | Vrais éléments HTML | 1.3.1 |
+| À vérifier : clavier et focus | Vrais boutons, contour visible | 2.1.1, 2.4.7 |
+
+Puis essayer le résultat **avec l'agent concerné** et son lecteur d'écran.
+
+  </details>
+</ExerciseBlock>
+
+## 4. Réécrire l'alerte
+
+<Quiz
+  client:visible
+  question="Quel objet choisissez-vous à la place de « 🔴 L4 KO » ?"
+  options={[
+    { text: "🔴 LIGNE 4 KO 🔴 URGENT !!!", correct: false },
+    { text: "CRITIQUE – Ligne 4 interrompue entre Gare et Hôpital depuis 07 h 52 – procédure RB-L4-02", correct: true },
+    { text: "Information concernant une perturbation du réseau", correct: false },
+  ]}
+  explanation="Gravité en toutes lettres et en tête, ligne, symptôme, heure, procédure. Le message se comprend lu ou écouté, sans l'ouvrir."
+/>
+
+## 5. L'offre du prestataire
+
+<SelectionMultiple
+  client:visible
+  question="Que mettez-vous dans le plan de test ?"
+  elements={[
+    { text: "Un audit selon le RGAA sur un échantillon de pages, par une personne formée", correct: true, pourquoi: "Lui seul donne le taux de conformité et la matière de la déclaration." },
+    { text: "Un parcours d'achat complet au clavier et au lecteur d'écran", correct: true, pourquoi: "NVDA ou VoiceOver pour le site, TalkBack et VoiceOver pour l'application." },
+    { text: "L'outil automatique dans la chaîne de déploiement", correct: true, pourquoi: "Utile contre les régressions, dans son rôle de filet." },
+    { text: "La certification proposée, à la place de l'audit", correct: false, pourquoi: "Zéro erreur automatique ne dit rien des pastilles, des faux boutons ni du sens." },
+    { text: "Des essais avec des voyageurs handicapés et l'agent malvoyant", correct: true },
+  ]}
+  explanation="On publie ensuite la nouvelle déclaration, le schéma et le plan d'actions, et l'on inscrit leurs dates d'expiration au calendrier d'exploitation."
+/>
+
+<KeyConcept title="Trois réflexes à emporter">
+  Un état se lit en toutes lettres. Une page s'essaie sans souris avant chaque mise en production.
+  Une déclaration a une date d'expiration, surveillée comme celle d'un certificat.
+</KeyConcept>
+
+L'accessibilité revient dans deux cas pratiques : la
+[PME de commerce en ligne](/08-cas-pratiques/29-pme-commerce-en-ligne/04-conformite/) et la
+[banque en ligne](/08-cas-pratiques/31-banque-en-ligne/06-accessibilite-et-resultats/), avec une
+authentification forte qui n'exclut personne.

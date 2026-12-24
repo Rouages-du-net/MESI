@@ -784,3 +784,73 @@
 .chantiers-pme .chantier-libelle {
   flex: 1 1 20rem;
 }
+
+/* Partie VII, chapitre 26 (accessibilité) : aperçus dessinés, toujours sur fond clair */
+.outil input[type='color'] {
+  width: 2.5rem;
+  height: 2rem;
+  padding: 0.1rem;
+  border: 1px solid var(--sl-color-gray-4);
+  border-radius: 4px;
+  background: transparent;
+}
+.apercu-contraste {
+  width: 100%;
+  max-width: 24rem;
+  border: 1px solid var(--sl-color-gray-4);
+  border-radius: 6px;
+}
+.apercu-etat {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--sl-color-gray-4);
+  border-radius: 6px;
+  background: #fff;
+  color: #1a1a1a;
+}
+.apercu-etat.sans-couleur {
+  filter: grayscale(1);
+}
+.apercu-etat p {
+  margin: 0 0 0.5rem;
+}
+.apercu-etat .apercu-etat-titre {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.apercu-etat-grille > div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) 2fr;
+  align-items: center;
+  padding: 0.35rem 0;
+  border-top: 1px solid #ccc;
+}
+.pastille {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+}
+.pastille-ok {
+  background: #2e7d32;
+}
+.pastille-ko {
+  background: #c62828;
+}
+.pastille-degrade {
+  background: #f9a825;
+}
+.signe-ok {
+  color: #1b5e20;
+}
+.signe-ko {
+  color: #b71c1c;
+}
+.signe-degrade {
+  color: #8a4b00;
+}
+.apercu-etat-bouton {
+  display: inline-block;
+  margin-top: 0.6rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid #595959;
+  border-radius: 4px;
+}

@@ -1,0 +1,132 @@
+---
+title: Référentiels et déclaration
+description: WCAG, EN 301 549 et RGAA, ce que prépare le RGAA 5, puis la déclaration d'accessibilité et les dates que l'exploitation doit surveiller.
+sidebar:
+  order: 3
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import EtatConformite from '@/components/interactive/EtatConformite';
+
+## Trois documents qui s'emboîtent
+
+<Diagramme
+  titre="Des WCAG au RGAA"
+  description="Les WCAG du W3C sont reprises par la norme européenne EN 301 549. Celle-ci sert de base au RGAA, utilisé pour l'article 47, et permet de prouver la conformité à la directive 2019/882 quand elle est citée au Journal officiel de l'Union."
+  code={`flowchart TD
+    W[WCAG<br/>recommandation du W3C] --> E[EN 301 549<br/>norme européenne]
+    E --> R[RGAA<br/>méthode française de contrôle]
+    R --> A[Article 47]
+    E --> D[Directive 2019/882]`}
+/>
+
+**Les WCAG** (*Web Content Accessibility Guidelines*) sont publiées par le W3C. La version actuelle
+est **WCAG 2.2**. Elles suivent quatre principes : un contenu doit être **perceptible, utilisable,
+compréhensible et robuste**. Leurs critères ont trois niveaux, A, AA et AAA. Le droit vise les
+niveaux **A et AA**.
+
+**La norme EN 301 549** couvre toute l'informatique : web, documents, logiciels, matériel. Pour le
+web, elle reprend les WCAG au niveau AA.
+
+**Le RGAA** (référentiel général d'amélioration de l'accessibilité) est la méthode française de
+contrôle pour l'article 47. La version applicable est le **RGAA 4.1.2** : **106 critères** en
+**13 thèmes**, déclinés en tests.
+
+### Six critères récents, utiles à l'exploitant
+
+| Critère de WCAG 2.2 | Exemple en exploitation |
+|---|---|
+| **2.4.11** Focus non masqué (AA) | Le bandeau d'incident fixe ne recouvre pas le bouton actif |
+| **2.5.7** Mouvements de glissement (AA) | Réordonner les panneaux d'un tableau de bord sans glisser-déposer |
+| **2.5.8** Taille des cibles (AA) | Bouton « acquitter » d'au moins 24 × 24 pixels, ou assez espacé |
+| **3.2.6** Aide cohérente (A) | « Signaler un problème » au même endroit sur chaque page |
+| **3.3.7** Saisie redondante (A) | Ne pas redemander le numéro de contrat à l'étape 3 |
+| **3.3.8** Authentification accessible (AA) | Autoriser le collage du mot de passe et le gestionnaire de mots de passe |
+
+## Des versions en mouvement
+
+Au **24 décembre 2026** :
+
+- **EN 301 549** : la version **V4.1.1**, publiée en septembre 2026, passe à WCAG 2.2. Elle ne
+  donnera une présomption de conformité qu'une fois **citée au Journal officiel de l'Union
+  européenne**, ce qui n'est pas encore fait. La version citée pour le secteur public reste la
+  V3.2.1.
+- **RGAA 5** : une **version bêta** a été mise en ligne en décembre 2026. Elle n'est **pas encore
+  applicable**. Elle prévoit des référentiels pour le web, les applications mobiles et les documents
+  bureautiques, et ajoute 28 critères pour le web.
+
+La règle qui changera le plus de choses est celle du **point bloquant** : un défaut qui empêche
+d'obtenir une information essentielle ou de terminer une démarche. Dans la bêta, un seul suffit à
+rendre le service « non conforme », quel que soit son taux.
+
+<KeyConcept title="N'attendez pas la version suivante">
+  L'État le demande lui-même : l'arrivée du RGAA 5 ne justifie pas de suspendre les travaux. Ce que
+  vous corrigez pour la version 4 restera à faire dans la version 5. Commencez par les points
+  bloquants.
+</KeyConcept>
+
+## Les obligations déclaratives (article 47)
+
+Elles sont simples à remplir, faciles à contrôler, et souvent oubliées après une refonte.
+
+| Document | Contenu | Durée |
+|---|---|---|
+| **Déclaration d'accessibilité** | État de conformité issu d'un **audit**, contenus non accessibles, moyen de contact, recours au Défenseur des droits | Trois ans au plus, ou jusqu'à la prochaine refonte |
+| **Schéma pluriannuel** | Politique de l'organisme : référent, moyens, formation, clauses dans les marchés | Trois ans au plus |
+| **Plan d'actions annuel** | Actions de l'année, bilan de la précédente | Un an |
+| **Mention en page d'accueil** | « Accessibilité : totalement, partiellement ou non conforme » | En permanence |
+
+L'état de conformité se déduit de l'audit :
+
+- **totalement conforme** : tous les critères sont respectés ;
+- **partiellement conforme** : au moins **50 %** ;
+- **non conforme** : moins de 50 %, ou **pas d'audit valide**.
+
+Une nouvelle version du référentiel peut aussi obliger à refaire la déclaration, dans un délai de
+dix-huit mois.
+
+<EtatConformite client:visible />
+
+<CommonError title="« Totalement conforme », sans audit">
+  Sans audit en cours de validité, la seule mention exacte est « non conforme ». Afficher mieux,
+  c'est ajouter un manquement à un autre.
+</CommonError>
+
+<Quiz
+  client:visible
+  question="Un site respecte 82 % des critères du RGAA 4.1.2, mais on ne peut pas valider la commande au clavier. Que doit-il afficher en décembre 2026 ?"
+  options={[
+    { text: "Partiellement conforme, et corriger ce défaut en priorité.", correct: true },
+    { text: "Non conforme : un défaut bloque une démarche.", correct: false },
+    { text: "Totalement conforme : 82 % est un bon résultat.", correct: false },
+  ]}
+  explanation="La règle applicable ne regarde que le taux. Avec la bêta du RGAA 5, ce même site deviendrait « non conforme ». Et pour l'usager bloqué, la mention ne change rien : la correction est urgente."
+/>
+
+## Ce que l'exploitation surveille
+
+<SelectionMultiple
+  client:visible
+  question="Que mettez-vous dans le calendrier ou les contrôles de l'exploitation ?"
+  elements={[
+    { text: "La date d'expiration de la déclaration", correct: true, pourquoi: "Avec une alerte assez tôt pour commander un audit : plusieurs mois." },
+    { text: "Le renouvellement du plan d'actions chaque année", correct: true, pourquoi: "C'est un des manquements relevés sur impots.gouv.fr." },
+    { text: "La présence de la page « Accessibilité » et de la mention après chaque mise en production", correct: true, pourquoi: "Une refonte du pied de page suffit à les faire disparaître." },
+    { text: "Le bon fonctionnement du formulaire de signalement", correct: true, pourquoi: "Il doit créer un ticket suivi, pas remplir une boîte que personne ne lit." },
+    { text: "Le choix du thème graphique du site", correct: false, pourquoi: "Il relève de la conception. Ses contrastes, eux, se vérifient avant la mise en production." },
+  ]}
+  explanation="Les organismes publics doivent aussi répondre vite aux signalements : l'État indique une semaine, ou l'annonce d'un délai raisonnable si la question est complexe."
+/>
+
+<TeacherNote title="À vérifier avant le cours">
+  <ul>
+    <li>Le RGAA 5 est-il devenu applicable ? Bêta : rgaa5.accessibilite.numerique.gouv.fr ; version en vigueur : accessibilite.numerique.gouv.fr.</li>
+    <li>L'EN 301 549 V4.1.1 est-elle citée au Journal officiel de l'Union ? Aucune décision en ce sens dans la base de l'Office des publications au 24 décembre 2026.</li>
+    <li>Au 1er janvier 2027, l'Autorité de référence de l'IA et du numérique de l'État succède à la DINUM, qui publie le RGAA (décret du 27 novembre 2026) : les adresses peuvent changer.</li>
+  </ul>
+</TeacherNote>

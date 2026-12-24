@@ -1,0 +1,196 @@
+---
+title: Page d'état, messages et runbooks
+description: Corriger une page d'état ligne par ligne, écrire un message d'incident et une alerte que tout le monde comprend, et rédiger un runbook utilisable au lecteur d'écran.
+sidebar:
+  order: 5
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+## Corriger une page d'état
+
+Voici la page de la [page 1](/07-conformite-accessibilite/26-accessibilite-numerique/01-l-exploitant-est-concerne/),
+avant correction. Cherchez les défauts avant de lire la suite.
+
+```html
+<!-- etat-avant.html (extrait du corps ; en-tête : pas d'attribut lang, <meta http-equiv="refresh" content="30">) -->
+<div style="font-size: 28px; font-weight: bold">État des services</div>
+<img src="logo.png">
+<p class="maj">Mis à jour il y a 30 s</p>          <!-- gris #aaaaaa sur blanc -->
+<table>
+  <tr><td>Messagerie</td><td><span class="pastille ok"></span></td></tr>
+  <tr><td>Portail clients</td><td><span class="pastille ko"></span></td></tr>
+  <tr><td>Téléphonie</td><td><span class="pastille degrade"></span></td></tr>
+</table>
+<div class="bouton" onclick="location.reload()">Actualiser</div>
+<input type="email" placeholder="Votre courriel pour être prévenu">
+```
+
+Puis la version corrigée :
+
+```html
+<!-- etat-apres.html (tout le fichier, sauf la première ligne <!DOCTYPE html>) -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>État des services – Exemple SA</title>
+<style>
+  .statut::before { display: inline-block; width: 1.2em; font-weight: bold; }
+  .ok::before { content: "✓" / ""; color: #1b5e20; }
+  .ko::before { content: "✕" / ""; color: #b71c1c; }
+  .degrade::before { content: "!" / ""; color: #8a4b00; }
+  .maj { color: #595959; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #0b57d0; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<header><img src="logo.png" alt="Exemple SA"></header>
+<main>
+  <h1>État des services</h1>
+  <p class="maj">Dernière mise à jour : <time datetime="2026-12-07T10:42">7 décembre 2026, 10 h 42</time></p>
+  <div role="status" aria-live="polite" id="resume">2 services sur 3 rencontrent un problème.</div>
+  <table>
+    <caption>État de chaque service</caption>
+    <thead><tr><th scope="col">Service</th><th scope="col">État</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Messagerie</th><td><span class="statut ok">Opérationnel</span></td></tr>
+      <tr><th scope="row">Portail clients</th><td><span class="statut ko">Interrompu depuis 10 h 05</span></td></tr>
+      <tr><th scope="row">Téléphonie</th><td><span class="statut degrade">Dégradé : appels entrants retardés</span></td></tr>
+    </tbody>
+  </table>
+  <button type="button" onclick="location.reload()">Actualiser la page</button>
+  <form>
+    <label for="courriel">Votre courriel pour être prévenu du rétablissement</label>
+    <input type="email" id="courriel" name="courriel" autocomplete="email">
+    <button type="submit">M'abonner</button>
+  </form>
+</main>
+</body>
+</html>
+```
+
+| Défaut | Correction | Critère |
+|---|---|---|
+| Pastille vide | Texte explicite, symbole en plus | 1.4.1, 1.1.1 |
+| Faux titre en `div` | Vrai `h1`, régions `header` et `main` | 1.3.1, 2.4.6 |
+| Tableau sans en-têtes | `caption`, `th` avec `scope` | 1.3.1 |
+| Faux bouton en `div` | Vrai `button` | 2.1.1, 4.1.2 |
+| Champ sans étiquette | `label` associé, `autocomplete` | 1.3.1, 3.3.2, 1.3.5 |
+| Logo sans `alt` | `alt` avec le nom de l'entreprise | 1.1.1 |
+| Langue absente | `lang="fr"` | 3.1.1 |
+| Rechargement forcé | Bouton, et zone `role="status"` | 2.2.1, 4.1.3 |
+| « Il y a 30 s » en gris clair | Heure absolue, contraste de 7:1 | 1.4.3 |
+| Focus peu visible | Contour de 3 pixels contrasté | 2.4.7 |
+
+<KeyConcept title="Le bon élément HTML fait presque tout">
+  Un vrai `button` reçoit le focus, répond à Entrée et à Espace, et s'annonce comme « bouton ». Un
+  `div` cliquable demanderait de tout refaire à la main. La plupart des corrections ci-dessus
+  consistent à employer l'élément prévu pour cela.
+</KeyConcept>
+
+<Quiz
+  client:visible
+  contexte={`<div class="bouton" onclick="acquitter()">Acquitter</div>`}
+  question="Quelle correction est la meilleure ?"
+  options={[
+    { text: "Ajouter aria-label=\"Bouton acquitter\" au div.", correct: false },
+    { text: "Remplacer le div par <button type=\"button\">.", correct: true },
+    { text: "Agrandir le texte et changer la couleur.", correct: false },
+  ]}
+  explanation="Un aria-label ne rend pas l'élément atteignable au clavier. Le vrai bouton apporte d'un coup le focus, les touches et l'annonce."
+/>
+
+La page d'état doit aussi **survivre à la panne** : hébergée ailleurs que le service, légère,
+presque statique. Le
+[chapitre 19](/05-gestion-incidents/19-communication/04-page-de-statut-et-crise/) l'explique.
+
+## Écrire un message d'incident
+
+Comparez :
+
+```text
+⚠️🔴 INC0042 P1 — LB prod KO, 5xx sur front, rollback en cours, ETA ~30min
+```
+
+```text
+Incident en cours sur l'espace clients — 7 décembre 2026, 10 h 05 (heure de Paris)
+
+Ce qui ne fonctionne pas : la connexion à l'espace clients échoue.
+Ce qui fonctionne : le paiement par téléphone et l'agence en ligne.
+Ce que nous faisons : nous revenons à la version précédente du service.
+Prochaine information : au plus tard à 10 h 45.
+```
+
+Le premier message ne parle qu'à l'équipe. Une synthèse vocale lira en plus le nom de chaque émoji.
+Le second suit des règles simples :
+
+- phrases courtes, sans sigle ;
+- l'information utile d'abord ;
+- l'heure exacte, avec son fuseau ;
+- du **vrai texte**, jamais une image de texte ;
+- la même structure d'un message à l'autre.
+
+Le [chapitre 19](/05-gestion-incidents/19-communication/03-ecrire-les-messages/) détaille le fond
+de ces messages.
+
+## Écrire une alerte
+
+Le public est technique, mais la logique est la même : la **gravité en toutes lettres** au début de
+l'objet, puis le service, le symptôme, l'heure et le lien vers le runbook. Un courriel d'alerte
+contient toujours une version en texte.
+
+<SelectionMultiple
+  client:visible
+  question="Objet d'une alerte : « 🔴🔴 DB2 !!! ». Que manque-t-il ou que faut-il changer ?"
+  elements={[
+    { text: "La gravité écrite : « CRITIQUE »", correct: true, pourquoi: "Deux disques rouges ne disent rien à l'oreille." },
+    { text: "Le symptôme : disque plein, réplication arrêtée…", correct: true },
+    { text: "L'heure de début", correct: true },
+    { text: "La référence du runbook", correct: true },
+    { text: "Un émoji de plus, pour se faire remarquer", correct: false, pourquoi: "La synthèse vocale les lira tous, avant l'information utile." },
+  ]}
+  explanation="Par exemple : « CRITIQUE – Base clients : disque plein à 98 % depuis 03 h 12 – procédure RB-BDD-04 »."
+/>
+
+## Écrire un runbook
+
+Un runbook est lu sous pression, parfois avec une loupe ou un lecteur d'écran. Les règles
+d'accessibilité sont celles d'une bonne documentation :
+
+| Règle | Pourquoi |
+|---|---|
+| De **vrais titres** (`##`, `###` en Markdown) | On saute de titre en titre au lecteur d'écran |
+| Des étapes **numérotées**, une action chacune, avec le résultat attendu | On ne perd pas sa place |
+| Les commandes en **blocs de code**, jamais en capture | On peut les copier et les écouter |
+| Des **liens explicites** : « procédure de bascule DNS » | « Cliquez ici » ne veut rien dire hors contexte |
+| Un **texte** pour chaque schéma qui porte une information | Le schéma n'est pas lu |
+
+<CommonError title="« Cliquez sur l'icône bleue en haut à droite »">
+  Cette consigne suppose de voir la couleur et la position. Elle sera fausse à la prochaine version
+  de l'interface. Écrivez plutôt : « dans le menu Paramètres, choisissez Redémarrer le service ».
+</CommonError>
+
+## Choisir un outil
+
+Pour un outil acheté, l'accessibilité se demande **dans le marché** et se vérifie **à la recette**.
+Demandez un rapport de conformité à l'EN 301 549, puis contrôlez vous-même les points qui bloquent
+le plus souvent :
+
+- toutes les fonctions au **clavier** (2.1.1), avec un focus visible (2.4.7) ;
+- un délai de **déconnexion** réglable ou prolongeable (2.2.1) ;
+- une **authentification** sans énigme ni recopie (3.3.8) ;
+- des graphiques accompagnés de leurs **valeurs en tableau**.
+
+<Quiz
+  client:visible
+  question="Un éditeur répond : « Notre console est accessible, nous avons un score de 100 dans un outil automatique. » Que demandez-vous ?"
+  options={[
+    { text: "Rien, 100 est le maximum.", correct: false },
+    { text: "Le rapport de conformité à l'EN 301 549, et une démonstration sans souris.", correct: true },
+    { text: "Une remise.", correct: false },
+  ]}
+  explanation="Un outil automatique ne voit qu'une partie des défauts : la page suivante le montre. Cinq minutes de démonstration au clavier en apprennent souvent davantage."
+/>
