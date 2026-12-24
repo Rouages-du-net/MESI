@@ -49,10 +49,17 @@ jobs:
       - name: Liens internes
         run: npm run check:links
 
+      # Premier envoi : évite la coupure d'o2switch quand le fichier d'état n'existe pas encore
+      - name: État FTP initial, si absent
+        run: bash scripts/ftp-etat-initial.sh
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
+
       # Ne pas supprimer .ftp-deploy-sync-state.json du serveur : il liste les fichiers déjà envoyés.
       # Sans lui, tout est renvoyé. L'action ne supprime que des fichiers qu'elle a elle-même envoyés.
-      # Si le premier envoi échoue (« ECONNRESET (data socket) », déjà vu sur o2switch avec Le Web de
-      # A à Z), ajouter temporairement « log-level: verbose » et relancer.
       - name: Envoi FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
