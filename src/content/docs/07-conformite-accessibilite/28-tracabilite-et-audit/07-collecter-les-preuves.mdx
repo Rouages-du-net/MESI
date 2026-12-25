@@ -1,0 +1,226 @@
+---
+title: "Collecter les preuves"
+description: "Une bibliothèque de preuves hors des systèmes audités, un script mensuel qui ne supprime rien avant d'avoir vérifié, et le piège du mois précédent."
+sidebar:
+  order: 7
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import PeriodeCollecte from '@/components/interactive/PeriodeCollecte';
+
+« Montrez-moi la configuration du pare-feu en septembre. » Si la question vous oblige à chercher, il est
+déjà trop tard. Les preuves se rangent chaque mois, **hors des systèmes audités**.
+
+## Un classement stable
+
+```text
+preuves/
+├── 01-politiques/          politiques, procédures
+├── 02-registres/           traitements, incidents
+├── 03-collecte-mensuelle/  archives du script
+├── 04-tests/               restaurations, reprise
+├── 05-revues/              droits, direction
+├── 06-audits/              rapports, plans d'actions
+└── 07-rapports-mensuels/   rapports signés
+```
+
+## Une collecte automatique
+
+Un script tourne le 1er de chaque mois et s'occupe du **mois écoulé** :
+
+<Diagramme
+  titre="Rien n'est supprimé avant d'avoir été vérifié"
+  description="Le script rassemble journaux, configurations et comptes, calcule une empreinte par fichier, chiffre l'archive, la dépose hors de la machine, la relit et compare les empreintes. Si elles sont identiques, la copie de travail est supprimée. Sinon, tout est conservé et l'échec est signalé."
+  code={`flowchart TD
+    A[Rassembler journaux,<br/>configurations, comptes] --> B[Calculer une empreinte<br/>par fichier]
+    B --> C[Chiffrer l'archive]
+    C --> D[Déposer hors<br/>de la machine]
+    D --> E{Relue :<br/>même empreinte ?}
+    E -->|oui| F[Supprimer la<br/>copie de travail]
+    E -->|non| G[Tout garder,<br/>signaler l'échec]`}
+/>
+
+Ses règles :
+
+- toute erreur l'**arrête**, et la copie de travail reste en place ;
+- une source **absente** ne l'arrête pas, mais elle est inscrite dans `ANOMALIES.txt` : une preuve
+  manquante doit se voir ;
+- le compte de dépôt peut **écrire**, pas supprimer.
+
+<Quiz
+  client:visible
+  question="Un script enchaîne tar, gpg puis rm, sans contrôle. La clé de l'auditeur n'est pas installée. Que se passe-t-il ?"
+  options={[
+    { text: "Le script s'arrête au chiffrement.", correct: false },
+    { text: "Le chiffrement échoue, rm supprime les originaux, et le script affiche « terminé ».", correct: true },
+    { text: "L'archive est déposée sans être chiffrée.", correct: false },
+  ]}
+  explanation="Sans « set -e » ni vérification, un script Bash continue après une erreur. On perd les preuves du mois, et on l'apprend le jour de l'audit."
+/>
+
+### Le mois précédent, vraiment ?
+
+Lancé le 1er décembre, le script doit collecter **novembre**. La formule la plus simple a un défaut :
+
+<PeriodeCollecte client:visible />
+
+<details>
+<summary>Voir le script complet</summary>
+
+```bash
+#!/usr/bin/env bash
+# collecte_preuves.sh : collecte mensuelle des preuves de conformité d'un serveur.
+# Planification (le 1er du mois à 02:30, pour le mois écoulé) :
+#   30 2 1 * * root /usr/local/sbin/collecte_preuves.sh
+# Prérequis : GNU date, gpg, curl, sha256sum, tar.
+set -euo pipefail
+umask 077              # tout ce qui est créé n'est lisible que par root
+export LC_ALL=C        # sorties des commandes en anglais, donc comparables d'un mois à l'autre
+
+# ---- Paramètres (à placer dans /etc/default/collecte-preuves en production) ----
+HOTE=$(hostname -s)
+CLE_AUDITEUR=${CLE_AUDITEUR:-/etc/collecte-preuves/auditeur.asc}  # clé PUBLIQUE du destinataire
+DEPOT_URL=${DEPOT_URL:-https://depot-preuves.exemple.fr/preuves/$HOTE/}
+JOURNAL_SAUVEGARDE=${JOURNAL_SAUVEGARDE:-/var/log/sauvegarde.log}
+SPOOL=${SPOOL:-/var/spool/collecte-preuves}
+RACINE=${RACINE:-}          # vide en production ; sert aux essais sur une arborescence simulée
+REFERENCE=${REFERENCE:-now} # date d'exécution simulée, pour les essais (ex. 2027-01-01)
+
+# ---- Période : le mois civil qui précède la date d'exécution ----
+premier_du_mois=$(date -d "$REFERENCE" +%Y-%m-01)
+debut=$(date -d "$premier_du_mois -1 month" +%Y-%m-01)
+fin=$premier_du_mois                  # borne exclue
+mois=${debut:0:7}                     # ex. 2026-11
+nom="preuves-$HOTE-$mois"
+
+journaliser() {
+    echo "collecte-preuves: $*" >&2
+    logger -t collecte-preuves -- "$*" 2>/dev/null || true
+}
+
+mkdir -p "$SPOOL"
+travail=$(mktemp -d "$SPOOL/$mois.XXXXXX")
+en_cas_d_echec() {
+    journaliser "ÉCHEC (ligne $1) : rien n'a été supprimé, voir $travail"
+    exit 1
+}
+trap 'en_cas_d_echec $LINENO' ERR
+
+d="$travail/$nom"
+mkdir -p "$d"/{journaux,configurations,acces,rapports}
+anomalies="$d/ANOMALIES.txt"
+: > "$anomalies"
+
+# Copie un fichier ; s'il manque, on le note au lieu d'interrompre la collecte.
+copier() {  # copier <source> <dossier>
+    if [[ -r "$RACINE$1" ]]; then
+        cp -p -- "$RACINE$1" "$d/$2/"
+    else
+        echo "absent : $1" >> "$anomalies"
+    fi
+}
+# Enregistre la sortie d'une commande ; un échec est noté, pas ignoré.
+capturer() {  # capturer <fichier> <commande> [arguments...]
+    local sortie=$1; shift
+    if ! "$@" > "$d/$sortie" 2>&1; then
+        echo "échec : $* (voir $sortie)" >> "$anomalies"
+    fi
+}
+
+# 1. Journaux du mois écoulé
+capturer journaux/journal.json journalctl --since "$debut 00:00:00" --until "$fin 00:00:00" -o json
+capturer journaux/sudo.txt journalctl --since "$debut 00:00:00" --until "$fin 00:00:00" _COMM=sudo
+capturer journaux/connexions-ssh.txt journalctl --since "$debut 00:00:00" --until "$fin 00:00:00" -u ssh
+
+# 2. Configurations : le fichier ET la configuration effective
+copier /etc/ssh/sshd_config configurations
+capturer configurations/sshd-effectif.txt sshd -T
+capturer configurations/pare-feu.txt ufw status verbose
+
+# 3. Comptes et droits
+capturer acces/groupe-sudo.txt getent group sudo
+awk -F: '$7 !~ /(nologin|false)$/ {print $1":"$3":"$6":"$7}' "$RACINE/etc/passwd" \
+    > "$d/acces/comptes-interactifs.txt"
+
+# 4. Sauvegardes : lignes du mois au format « 2026-11-03T01:00:02+01:00 OK ... »
+[[ -r "$JOURNAL_SAUVEGARDE" ]] || echo "absent : $JOURNAL_SAUVEGARDE" >> "$anomalies"
+grep -E "^$mois-" "$JOURNAL_SAUVEGARDE" > "$d/rapports/sauvegardes.txt" 2>/dev/null || true
+reussies=$(grep -c ' OK ' "$d/rapports/sauvegardes.txt" || true)
+echouees=$(grep -c ' ECHEC ' "$d/rapports/sauvegardes.txt" || true)
+if [[ $reussies -eq 0 && $echouees -eq 0 ]]; then
+    echo "aucune sauvegarde journalisée pour $mois" >> "$anomalies"
+fi
+
+# 5. Description de la collecte, puis empreinte de chaque fichier
+cat > "$d/COLLECTE.txt" <<FIN
+hote=$HOTE
+periode=$debut (inclus) au $fin (exclu)
+collecte_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+sauvegardes_reussies=$reussies
+sauvegardes_echouees=$echouees
+anomalies=$(wc -l < "$anomalies")
+FIN
+( cd "$travail" && find "$nom" -type f -print0 | sort -z | xargs -0 sha256sum ) > "$travail/MANIFESTE.sha256"
+mv "$travail/MANIFESTE.sha256" "$d/"
+
+# 6. Archive chiffrée pour l'auditeur (clé lue dans un fichier : aucune recherche réseau)
+tar -C "$travail" -czf "$travail/$nom.tar.gz" "$nom"
+gpg --batch --yes --trust-model always --recipient-file "$CLE_AUDITEUR" \
+    --output "$travail/$nom.tar.gz.gpg" --encrypt "$travail/$nom.tar.gz"
+( cd "$travail" && sha256sum "$nom.tar.gz.gpg" > "$nom.tar.gz.gpg.sha256" )
+
+# 7. Dépôt HORS de la machine, puis relecture pour vérifier ce qui a été reçu
+for f in "$nom.tar.gz.gpg" "$nom.tar.gz.gpg.sha256"; do
+    curl --fail --silent --show-error -T "$travail/$f" "$DEPOT_URL"
+done
+attendu=$(cut -d' ' -f1 "$travail/$nom.tar.gz.gpg.sha256")
+recu=$(curl --fail --silent --show-error "$DEPOT_URL$nom.tar.gz.gpg" | sha256sum | cut -d' ' -f1)
+if [[ "$recu" != "$attendu" ]]; then
+    journaliser "ÉCHEC : l'archive déposée ne correspond pas ($recu), voir $travail"
+    exit 1
+fi
+
+# 8. Nettoyage, seulement maintenant que tout est vérifié
+nb_anomalies=$(wc -l < "$anomalies")
+rm -rf -- "$travail"
+journaliser "preuves $mois déposées : $DEPOT_URL$nom.tar.gz.gpg (sha256 $attendu), $nb_anomalies anomalie(s)"
+if [[ $nb_anomalies -gt 0 ]]; then
+    exit 2    # déposé, mais incomplet : à examiner
+fi
+```
+
+</details>
+
+## Côté auditeur
+
+Trois commandes suffisent pour vérifier l'archive reçue :
+
+```bash
+# 1. L'archive est bien celle qui a été déposée
+sha256sum -c preuves-vm-2026-11.tar.gz.gpg.sha256
+# 2. Déchiffrer avec sa clé privée
+gpg --decrypt preuves-vm-2026-11.tar.gz.gpg | tar -xz
+# 3. Aucun fichier n'a changé depuis la collecte
+sha256sum --quiet -c preuves-vm-2026-11/MANIFESTE.sha256
+```
+
+<KeyConcept title="Ce que cette collecte ne prouve pas">
+  Les preuves sont produites par la machine auditée. Un administrateur malveillant peut les falsifier
+  **avant** la collecte. Elle complète l'envoi des journaux en temps réel, elle ne le remplace pas.
+</KeyConcept>
+
+<CommonError title="Ne pas lire les anomalies">
+  « 12 archives déposées » rassure. Mais si `ANOMALIES.txt` dit « aucune sauvegarde journalisée », c'est
+  une alerte, pas une ligne d'archive. Le script se termine alors avec le code 2 : branchez-le sur la
+  supervision.
+</CommonError>
+
+<TeacherNote title="Travaux pratiques (1 h)">
+  Générer une paire de clés d'essai, simuler le dépôt avec une adresse file:// et lancer le script. Puis
+  provoquer trois pannes : clé absente, dépôt injoignable, journal de sauvegarde manquant. Pour chacune,
+  noter le code de sortie et ce qui reste sur le disque.
+</TeacherNote>

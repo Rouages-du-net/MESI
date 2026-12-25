@@ -1,0 +1,96 @@
+---
+title: DORA et Cyber Resilience Act
+description: Le règlement du secteur financier et ce qu'il impose aux prestataires, puis la sécurité des logiciels et objets connectés vendus dans l'Union.
+sidebar:
+  order: 7
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Ces deux textes sont des **règlements** européens : ils s'appliquent directement, sans loi française.
+
+## DORA : le secteur financier
+
+Le règlement (UE) 2022/2554, dit **DORA**, s'applique depuis le **17 janvier 2025**. Il vise les banques,
+les assureurs, les établissements de paiement, les sociétés de gestion et d'autres entités
+financières. En France, l'ACPR et l'AMF le contrôlent.
+
+| Articles | Sujet | Pour l'exploitation |
+|---|---|---|
+| 5 et 6 | Gouvernance du risque informatique | La direction est responsable |
+| 8 à 10 | Inventaire, protection, détection | CMDB, correctifs, supervision |
+| 11 et 12 | Continuité, sauvegarde, restauration | Sauvegardes séparées du système source, plans **testés** |
+| 17 à 19 | Incidents | Classer, puis **déclarer** les incidents majeurs |
+| 24 à 27 | Tests de résilience | Programme de tests ; tests d'intrusion avancés pour les entités désignées |
+| 28 à 30 | Prestataires informatiques | Registre des contrats, clauses, stratégie de sortie |
+
+Le [cas de la banque en ligne](/08-cas-pratiques/31-banque-en-ligne/05-dora-article-par-article/) le
+parcourt article par article.
+
+### Vous êtes le prestataire
+
+DORA vous atteint par le **contrat**. L'article 30 impose à votre client d'y faire figurer certaines
+clauses.
+
+<SelectionMultiple
+  client:visible
+  question="Un établissement de paiement vous confie son outil de relation client. À quoi vous attendre dans le contrat ?"
+  elements={[
+    { text: "Le lieu où les données sont traitées", correct: true },
+    { text: "Des niveaux de service mesurables", correct: true, pourquoi: "Voir le chapitre 24 pour les écrire correctement." },
+    { text: "Une aide de votre part en cas d'incident", correct: true, pourquoi: "Son délai de déclaration se compte en heures : il aura besoin de vous vite." },
+    { text: "Une stratégie de sortie", correct: true, pourquoi: "Comment il récupère ses données et change de prestataire." },
+    { text: "L'obligation pour vous de déclarer ses incidents à l'ACPR", correct: false, pourquoi: "La déclaration revient à l'entité financière. Vous lui fournissez les faits." },
+  ]}
+  explanation="Des droits d'accès et d'audit s'y ajoutent, surtout si la fonction est critique ou importante."
+/>
+
+## Cyber Resilience Act : les produits
+
+Le règlement (UE) 2024/2847, dit **Cyber Resilience Act**, vise les **produits comportant des éléments
+numériques** : objets connectés, mais aussi logiciels vendus ou distribués dans un cadre commercial.
+L'éditeur d'un logiciel en est le **fabricant**.
+
+| Date | Ce qui s'applique |
+|---|---|
+| Depuis le **11 septembre 2026** | **Signaler** les failles activement exploitées et les incidents graves ; première alerte sous **24 heures** |
+| À partir du **11 décembre 2027** | Tout le reste : sécurité dès la conception, gestion des failles, mises à jour, documentation, marquage CE |
+
+<Quiz
+  client:visible
+  question="Vous vendez un service en ligne, avec une application mobile à installer. Êtes-vous concerné ?"
+  options={[
+    { text: "Non, un service en ligne n'est pas un produit.", correct: false },
+    { text: "Oui pour l'application, et pour la partie du service sans laquelle elle ne fonctionnerait pas.", correct: true },
+    { text: "Oui, mais seulement à partir de décembre 2027.", correct: false },
+  ]}
+  explanation="Un service purement en ligne n'est en principe pas un produit. L'application distribuée en est un. Et l'obligation de signaler court déjà depuis septembre 2026."
+/>
+
+Pour l'exploitant, ce texte est aussi une bonne nouvelle : ses fournisseurs devront publier des
+correctifs et parler de leurs failles.
+
+## Un incident, plusieurs déclarations
+
+Un même rançongiciel peut déclencher plusieurs obligations, avec des délais et des formulaires
+différents :
+
+| Texte | À qui | Premier délai |
+|---|---|---|
+| **RGPD** | CNIL | 72 heures |
+| **NIS 2** | ANSSI | 24 heures |
+| **DORA** | ACPR ou AMF | 4 heures après le classement en incident majeur, 24 heures au plus après la connaissance |
+| **Cyber Resilience Act** | Plateforme européenne unique | 24 heures |
+
+<KeyConcept title="Décider avant l'incident qui déclare quoi">
+  Le plan de crise contient un tableau : quel texte, quelle autorité, quel délai, qui rédige, qui
+  signe, et leur suppléant. On ne découvre pas l'adresse d'un formulaire à trois heures du matin.
+</KeyConcept>
+
+<CommonError title="« Une seule déclaration suffira »">
+  Prévenir l'ANSSI ne dispense pas de notifier la CNIL si des données personnelles sont touchées. Les
+  autorités s'informent entre elles, mais chaque obligation reste la vôtre.
+</CommonError>

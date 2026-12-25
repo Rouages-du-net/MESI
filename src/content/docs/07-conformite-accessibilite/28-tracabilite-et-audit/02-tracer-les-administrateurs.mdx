@@ -1,0 +1,121 @@
+---
+title: "Tracer les administrateurs"
+description: "Comptes nominatifs, bastion, élévations de privilèges avec sudo, compte de secours et revue des accès."
+sidebar:
+  order: 2
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Les administrateurs ont les droits les plus étendus, et leurs actions sont les plus difficiles à
+contrôler. D'où une règle simple : **chaque action d'administration est attribuée à une personne
+nommée**.
+
+## Un compte par personne
+
+Chaque administrateur a son propre compte et utilise `sudo` pour les commandes privilégiées. La
+connexion directe en `root` est interdite.
+
+Certains comptes communs ne peuvent pas disparaître : celui d'un équipement réseau, par exemple, ou un
+**compte de secours**. Leur mot de passe est dans un coffre-fort numérique. Chaque retrait est tracé, et
+le mot de passe est changé après usage.
+
+<CommonError title="Un compte partagé détruit la preuve">
+  « admin a supprimé la base. » L'enquête s'arrête là, et les cinq personnes qui connaissent le mot de
+  passe sont également suspectes. Le compte nominatif **protège aussi l'administrateur**.
+</CommonError>
+
+## Un passage obligé : le bastion
+
+Personne ne se connecte directement aux serveurs. Tout passe par un **bastion** : une machine dédiée,
+qui exige un second facteur, et la seule que le pare-feu autorise à joindre les interfaces
+d'administration.
+
+<Diagramme
+  titre="Le chemin d'une action d'administration, et celui de sa trace"
+  description="Le poste d'administration se connecte au bastion avec une authentification forte. Le bastion ouvre les sessions vers les serveurs, avec des comptes nominatifs et sudo. Le bastion et les serveurs envoient leurs journaux en temps réel à un collecteur administré par une autre équipe, qui en copie une partie chaque jour dans un stockage immuable hors site."
+  code={`flowchart TD
+    A[Poste d'administration] -->|deux facteurs| B[Bastion<br/>sessions enregistrées]
+    B -->|compte nominatif, sudo| S[Serveurs]
+    B -.->|temps réel| C[(Collecteur<br/>autre équipe)]
+    S -.->|temps réel| C
+    C -.->|chaque jour| W[(Stockage immuable<br/>hors site)]`}
+/>
+
+Le bastion note l'ouverture et la fermeture des sessions. Pour les systèmes les plus sensibles, il peut
+enregistrer les commandes, voire l'écran.
+
+## Enregistrer avec sudo
+
+`sudo` écrit déjà chaque commande dans le journal du système. On peut aussi enregistrer ce qu'elle a
+affiché :
+
+```text
+# /etc/sudoers.d/journalisation : tracer chaque élévation de privilèges
+Defaults logfile="/var/log/sudo.log"
+Defaults log_year, log_host
+Defaults log_output
+Defaults iolog_dir="/var/log/sudo-io/%{user}"
+Defaults!/usr/bin/sudoreplay !log_output
+```
+
+Validez **toujours** le fichier avant de l'installer. Une erreur peut bloquer `sudo` sur tout le
+serveur :
+
+```text
+$ visudo -c -f journalisation
+journalisation: parsed OK
+$ visudo -c -f faute          # fichier contenant « Defaults log_outptu »
+faute:1:20: unknown defaults entry "log_outptu"
+```
+
+`sudoreplay` rejoue une session enregistrée.
+
+<Quiz
+  client:visible
+  question="Les sessions sont enregistrées dans /var/log/sudo-io, sur le serveur. Est-ce une bonne preuve ?"
+  options={[
+    { text: "Oui : tout y est, jusqu'à l'affichage.", correct: false },
+    { text: "Pas encore : root peut les effacer. Il faut les envoyer ailleurs.", correct: true },
+    { text: "Oui, si le dossier est en lecture seule.", correct: false },
+  ]}
+  explanation="root passe outre les droits du système de fichiers. sudo propose un serveur de journaux, sudo_logsrvd, pour envoyer les enregistrements hors de la machine."
+/>
+
+## Regarder les traces
+
+Tracer sans regarder ne sert à rien. Deux habitudes :
+
+- une **revue trimestrielle** : qui a encore des droits d'administration, et pourquoi ?
+- des **alertes** sur les événements rares et graves
+  ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/06-detecter/)).
+
+<SelectionMultiple
+  client:visible
+  question="Quels événements méritent une alerte immédiate ?"
+  elements={[
+    { text: "Le compte de secours vient de se connecter", correct: true, pourquoi: "Il ne sert qu'en cas d'urgence. Quelqu'un doit savoir laquelle." },
+    { text: "Un membre vient d'être ajouté au groupe sudo", correct: true },
+    { text: "Le service de journalisation s'est arrêté", correct: true, pourquoi: "C'est une panne, ou le début d'un effacement." },
+    { text: "Une administratrice a utilisé sudo pour redémarrer un service", correct: false, pourquoi: "C'est son travail quotidien. La trace suffit." },
+    { text: "Un utilisateur s'est trompé une fois de mot de passe", correct: false, pourquoi: "Une erreur isolée est normale. Cinquante en une minute, non." },
+  ]}
+  explanation="Une alerte par action d'administration noierait l'équipe. On réserve l'alerte à ce qui ne devrait presque jamais arriver."
+/>
+
+<KeyConcept title="Contrôler n'est pas soupçonner">
+  Présentez la traçabilité à l'équipe avant de l'activer : ce qui est enregistré, qui peut le lire, combien
+  de temps. Un dispositif connu et accepté protège tout le monde. Un dispositif caché pose un problème de
+  droit et de confiance.
+</KeyConcept>
+
+<TeacherNote title="Travaux pratiques">
+  Sur une machine virtuelle : créer deux comptes nominatifs, installer le fichier sudoers ci-dessus après
+  validation, exécuter quelques commandes, les rejouer avec sudoreplay, puis effacer les traces en root.
+  La démonstration vaut tous les discours sur l'envoi hors de la machine.
+</TeacherNote>

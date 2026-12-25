@@ -123,8 +123,8 @@ export default function FriseNotifications() {
           Délais des textes européens (RGPD art. 33 et 34, NIS 2 art. 23, DORA et règlement
           délégué (UE) 2025/301) et du Code des assurances (art. L. 12-10-1). Les délais courent
           week-end et jours fériés compris ; les aménagements de DORA pour certaines entités le
-          week-end ne sont pas simulés, ni le changement d’heure. Pour NIS 2, la loi française de
-          transposition peut préciser les modalités : vérifiez le texte en vigueur. Les
+          week-end ne sont pas simulés, ni le changement d’heure. Pour NIS 2, la loi française du
+          23 décembre 2026 reprend ces délais ; un décret doit préciser la procédure. Les
           obligations contractuelles (sous-traitant, clients) s’ajoutent souvent avec des délais
           plus courts.
         </p>

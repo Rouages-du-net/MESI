@@ -1,0 +1,116 @@
+---
+title: "Exercice : une suppression inexpliquée"
+description: "Des factures disparaissent un samedi soir et les journaux aussi ; retrouver ce qu'on peut encore savoir, puis corriger le dispositif."
+sidebar:
+  order: 9
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Une PME édite un logiciel de gestion pour des cabinets comptables. Le samedi 7 novembre 2026, vers 23 h, la
+table des factures d'un client est vidée. Le lundi, l'enquête constate :
+
+- les trois administrateurs utilisent le compte `root`, dont ils **partagent le mot de passe**, depuis
+  leurs postes ;
+- les journaux du serveur de base de données ont été **supprimés à 23 h 20**, sans copie ailleurs ;
+- l'horloge de ce serveur avait **onze minutes d'avance** ;
+- le pare-feu, à l'heure, a vu une connexion SSH à **23 h 04** depuis `203.0.113.45` ;
+- le journal de l'application, à l'heure, date la suppression des factures de **23 h 09** ;
+- le script de collecte, lancé le 1er novembre à 2 h, n'a archivé que deux heures de novembre, sur le
+  serveur lui-même ;
+- le contrôle mensuel affichait « ✓ UFW active », alors que le pare-feu de ce serveur était désactivé.
+
+<TeacherNote title="Conduite et barème (sur 20)">
+  Groupes de trois, une heure. Défaillances : 5 points ; chronologie : 3 ; erreurs des deux scripts : 3 ;
+  dispositif cible, avec deux horizons : 6 ; notification : 3. Refusez les réponses qui accusent un des
+  administrateurs : rien ne permet de le faire, et c'est le cœur de l'exercice.
+</TeacherNote>
+
+## 1. Que peut-on encore savoir ?
+
+<SelectionMultiple
+  client:visible
+  question="Quelles défaillances empêchent d'identifier l'auteur ?"
+  elements={[
+    { text: "Le compte root est partagé", correct: true, pourquoi: "Même avec les journaux, on saurait seulement que root a agi." },
+    { text: "Les accès ne passent pas par un bastion avec second facteur", correct: true },
+    { text: "Les journaux n'existaient que sur le serveur", correct: true, pourquoi: "Qui était root a pu les effacer." },
+    { text: "Le pare-feu n'a pas enregistré la connexion", correct: false, pourquoi: "Il l'a fait : c'est l'une des rares traces fiables." },
+    { text: "Aucune alerte n'a signalé la suppression des journaux", correct: true, pourquoi: "L'alerte aurait lancé l'enquête le samedi soir." },
+  ]}
+  explanation="L'adresse 203.0.113.45 est une piste, pas un coupable : poste d'un administrateur, poste piraté ou mot de passe volé ?"
+/>
+
+<Quiz
+  client:visible
+  question="Dans quel ordre les faits se sont-ils produits ?"
+  options={[
+    { text: "Connexion 23 h 04, factures 23 h 09, puis journaux onze minutes plus tard, à 23 h 20.", correct: false },
+    { text: "Connexion 23 h 04, factures 23 h 09, journaux aussitôt après, vers 23 h 09.", correct: true },
+    { text: "Factures à 22 h 58, puis connexion à 23 h 04.", correct: false },
+  ]}
+  explanation="L'horloge du serveur de base avance de onze minutes : 23 h 20 y correspond à 23 h 09 en réalité. L'heure des factures vient de l'application, qui est à l'heure : elle ne se corrige pas. Les deux suppressions se sont suivies immédiatement."
+/>
+
+## 2. Deux scripts, deux erreurs
+
+<ExerciseBlock title="Expliquer et corriger" difficulty={2}>
+  <p>Pourquoi le script de collecte n'a-t-il que deux heures de journaux ? Pourquoi le contrôle du pare-feu se trompait-il ?</p>
+  <details>
+    <summary>Voir la correction</summary>
+
+**La collecte** prenait le mois **en cours**. Le 1er novembre à 2 h, il ne contenait que deux heures. Il
+faut partir du premier jour du mois et reculer d'un mois. Et déposer l'archive **ailleurs**.
+
+**Le contrôle** cherchait le mot « active » dans « Status: in**active** ». Il faut comparer la ligne
+entière, avec `grep -qx 'Status: active'`, et répondre « indéterminé » si la commande échoue.
+
+  </details>
+</ExerciseBlock>
+
+## 3. Le dispositif cible
+
+<ExerciseBlock title="Une semaine, puis quelques mois" difficulty={3}>
+  <p>Proposez un plan en deux temps. Que faites-vous dès cette semaine ?</p>
+  <details>
+    <summary>Voir une correction possible</summary>
+
+| En une semaine | En quelques mois |
+|---|---|
+| Comptes nominatifs, `sudo`, `root` interdit en SSH | Bastion, second facteur, sessions enregistrées |
+| Mot de passe `root` changé, mis au coffre | Stockage immuable, durée de conservation définie |
+| Horloges synchronisées et supervisées | Piste d'audit des factures dans l'application |
+| Journaux envoyés en temps réel hors du serveur | Revue trimestrielle des accès |
+| Alerte sur l'arrêt ou la purge des journaux | Tests de restauration réguliers |
+| Pare-feu réactivé, scripts corrigés | |
+
+Avant tout cela : **conserver** les traces qui restent (pare-feu, application, copie du disque), puis
+**restaurer** les factures du client.
+
+  </details>
+</ExerciseBlock>
+
+## 4. Qui prévenir ?
+
+<Quiz
+  client:visible
+  question="Les factures contiennent des noms de personnes. Que doit faire l'éditeur ?"
+  options={[
+    { text: "Rien : les données ont été supprimées, pas volées.", correct: false },
+    { text: "Informer son client dans les meilleurs délais. C'est au client de notifier la CNIL, si nécessaire.", correct: true },
+    { text: "Attendre d'avoir trouvé l'auteur.", correct: false },
+  ]}
+  explanation="La perte de données est une violation au sens du RGPD. L'éditeur est sous-traitant : il prévient le responsable de traitement (article 33.2), qui a 72 heures pour notifier, sauf si le risque est peu probable. Une plainte est à envisager. Pour l'assurance cyber, elle doit être déposée sous 72 heures."
+/>
+
+La marche à suivre complète est au
+[chapitre 25](/07-conformite-accessibilite/25-rgpd-et-exploitation/07-violations-et-sanctions/).
+
+<KeyConcept title="Le vrai coût d'une traçabilité absente">
+  Trois administrateurs, peut-être tous innocents, resteront suspects. Le client ne saura jamais ce qui
+  s'est passé. Et l'éditeur ne peut pas affirmer que cela ne recommencera pas.
+</KeyConcept>
