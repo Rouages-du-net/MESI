@@ -18,7 +18,11 @@ manuels, et un audit complet pour la conformité.
 ## L'outil automatique
 
 **pa11y** ouvre une page dans un navigateur et y lance deux moteurs libres, **axe** et
-**HTML_CodeSniffer** :
+**HTML_CodeSniffer**. Pour essayer, enregistrez les deux versions de la
+[page précédente](/07-conformite-accessibilite/26-accessibilite-numerique/05-pages-messages-et-runbooks/)
+dans `etat-avant.html` et `etat-apres.html`, avec `<!DOCTYPE html>` en première ligne. Complétez la
+première avec un en-tête qui contient la balise `meta` de rechargement et le style
+`.maj { color: #aaaaaa }`.
 
 ```bash
 npm install pa11y
@@ -54,8 +58,8 @@ Que voit-il vraiment ? Prédisez, défaut par défaut :
 />
 
 L'outil a manqué l'information principale de la page. Ses huit erreurs correspondent d'ailleurs à
-**cinq** défauts seulement, car les deux moteurs signalent souvent la même chose. Le cinquième, le
-champ sans étiquette, n'est vu que par l'un d'eux.
+**cinq** défauts seulement : la langue, le logo et le rechargement sont signalés deux fois, une par
+moteur. Le contraste n'est vu que par axe, et le champ sans étiquette que par HTML_CodeSniffer.
 
 <KeyConcept title="Un filet, pas une preuve">
   Un outil vérifie ce qui se **mesure** : un attribut, un contraste. Il ne sait pas ce qu'une page
@@ -77,7 +81,14 @@ C'est le test le plus simple, et l'un des plus révélateurs. Posez la souris, p
 Vérifiez quatre points : tout est atteignable, l'ordre est logique, le focus est **toujours
 visible**, et l'on n'est **jamais piégé** dans un composant.
 
-Ce parcours s'automatise en partie, avec Playwright :
+Ce parcours s'automatise en partie, avec Playwright, qui pilote un navigateur. Installez-le d'abord :
+
+```bash
+npm install playwright
+npx playwright install chromium
+```
+
+Puis enregistrez ce script sous le nom `clavier.mjs` :
 
 ```javascript
 // clavier.mjs — parcourt une page à la touche Tab et liste les éléments qui reçoivent le focus.

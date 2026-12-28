@@ -39,16 +39,16 @@ responsable et échéance.
 <Quiz
   client:visible
   contexte={`Exercice sur table, scénario « perte du centre de données », samedi 23 h
-Inject 1 (T+0)  : l'astreinte signale la perte de tous les serveurs.
-Inject 2 (T+20) : le DSI ne répond pas au téléphone.
-Inject 3 (T+45) : un journaliste local appelle le standard.`}
-  question="Que teste l'inject 2 ?"
+Événement 1 (T+0 min)  : l'astreinte signale la perte de tous les serveurs.
+Événement 2 (T+20 min) : le DSI ne répond pas au téléphone.
+Événement 3 (T+45 min) : un journaliste local appelle le standard.`}
+  question="Que teste l'événement 2 ?"
   options={[
     { text: "La qualité du réseau téléphonique.", correct: false },
     { text: "La désignation et la connaissance des suppléants : la décision de basculer peut-elle être prise sans le DSI ?", correct: true },
     { text: "La réactivité du DSI, qui devra s'en expliquer.", correct: false },
   ]}
-  explanation="Les plans supposent souvent que la personne qui décide est joignable. Un samedi à 23 h, ce n'est pas garanti. L'inject vérifie que le suppléant est nommé, qu'il le sait, qu'il a les moyens de décider, et que l'astreinte connaît son numéro."
+  explanation="Les plans supposent souvent que la personne qui décide est joignable. Un samedi à 23 h, ce n'est pas garanti. L'événement vérifie que le suppléant est nommé, qu'il le sait, qu'il a les moyens de décider, et que l'astreinte connaît son numéro."
 />
 
 ## Exercice : une mutuelle d'assurance
@@ -124,7 +124,7 @@ Aucun plan formalisé.
 <TeacherNote title="Animation : exercice sur table (1 h 15)">
   <ul>
     <li>15 min : les groupes lisent la situation et désignent un « DSI », un « directeur des indemnisations », un « responsable communication ».</li>
-    <li>40 min : l'enseignant injecte les événements (perte du centre de données un lundi à 9 h ; T+30 : la presse appelle ; T+60 : les bandes de la semaine sont introuvables chez le prestataire ; T+90 : des adhérents signalent des courriels d'hameçonnage reprenant leurs dossiers).</li>
+    <li>40 min : l'enseignant annonce les événements, en minutes de temps simulé (perte du centre de données un lundi à 9 h ; T+30 : la presse appelle ; T+60 : les bandes de la semaine sont introuvables chez le prestataire ; T+90 : des adhérents signalent des courriels d'hameçonnage reprenant leurs dossiers).</li>
     <li>20 min : retour d'expérience, en dégageant trois actions par groupe.</li>
   </ul>
 </TeacherNote>

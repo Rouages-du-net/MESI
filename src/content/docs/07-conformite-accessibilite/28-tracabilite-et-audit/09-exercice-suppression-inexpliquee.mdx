@@ -18,11 +18,12 @@ table des factures d'un client est vidée. Le lundi, l'enquête constate :
   leurs postes ;
 - les journaux du serveur de base de données ont été **supprimés à 23 h 20**, sans copie ailleurs ;
 - l'horloge de ce serveur avait **onze minutes d'avance** ;
-- le pare-feu, à l'heure, a vu une connexion SSH à **23 h 04** depuis `203.0.113.45` ;
+- le pare-feu du réseau, à l'heure, a vu une connexion SSH à **23 h 04** depuis `203.0.113.45` ;
 - le journal de l'application, à l'heure, date la suppression des factures de **23 h 09** ;
 - le script de collecte, lancé le 1er novembre à 2 h, n'a archivé que deux heures de novembre, sur le
   serveur lui-même ;
-- le contrôle mensuel affichait « ✓ UFW active », alors que le pare-feu de ce serveur était désactivé.
+- le contrôle mensuel affichait « ✓ UFW active », alors que le pare-feu local de ce serveur (UFW) était
+  désactivé.
 
 <TeacherNote title="Conduite et barème (sur 20)">
   Groupes de trois, une heure. Défaillances : 5 points ; chronologie : 3 ; erreurs des deux scripts : 3 ;

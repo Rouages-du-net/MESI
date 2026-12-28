@@ -628,7 +628,7 @@ export function disponibiliteAffichee(episodes: Episode[], composant: string, jo
 
 /** Historique fictif de la page de statut TechCorp au 16 février 2026 (90 jours). */
 export const HISTORIQUE: Episode[] = [
-  { composant: 'Portail client', date: '2026-02-16', libelle: 'Portail client inaccessible', etat: 'indisponible', dureeMin: 75 },
+  { composant: 'Portail client', date: '2026-02-16', libelle: 'Portail client inaccessible', etat: 'indisponible', dureeMin: 70 },
   { composant: 'API partenaires', date: '2026-01-15', libelle: 'Lenteurs', etat: 'degrade', dureeMin: 35 },
   { composant: 'Paiement', date: '2025-12-02', libelle: 'Maintenance planifiée', etat: 'maintenance', dureeMin: 60 },
 ];
@@ -825,8 +825,9 @@ Depuis 14 h 10, l'application de réservation est indisponible pour
 l'ensemble des utilisateurs. Nos équipes et notre hébergeur sont mobilisés ;
 la cause est en cours d'analyse.
 
-Les réservations déjà confirmées ne sont pas concernées. En cas d'urgence,
-notre équipe reste joignable au 01 00 00 00 00 (numéro fictif).
+Nous vérifions que les réservations déjà confirmées ne sont pas touchées et
+vous le confirmerons au prochain point. En cas d'urgence, notre équipe reste
+joignable au 01 00 00 00 00 (numéro fictif).
 
 Prochaine information à 14 h 45 au plus tard, ici et sur notre page de statut.
 

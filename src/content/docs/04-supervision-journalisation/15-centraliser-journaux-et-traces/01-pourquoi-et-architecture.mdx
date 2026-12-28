@@ -56,7 +56,7 @@ Un système central apporte :
   automatiquement ;
 - **la protection** : une copie hors de portée de l'attaquant qui a compromis un serveur ;
 - **la détection** : des règles qui tournent en permanence sur l'ensemble des journaux
-  ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/) et page 6).
+  ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/03-regles-d-alerte/) et page 6).
 
 <KeyConcept title="Centraliser ne rend pas la corrélation automatique">
   Elle n'est **possible** que si trois conditions sont réunies : des horloges synchronisées et
@@ -76,12 +76,13 @@ db01   Dec  7 10:10:01 postgres[812]: FATAL: too many connections`}
     { text: "Probablement, mais il faut convertir les heures : 11:10 +0100 est 10:10 UTC. Sans identifiant de corrélation commun, on ne peut pas relier la requête 502 à l'erreur de l'application avec certitude.", correct: true },
     { text: "Oui, c'est certain, puisqu'elles sont dans le même outil.", correct: false },
   ]}
-  explanation="La ligne nginx est en heure locale avec fuseau, celle de l'application en UTC, celle de PostgreSQL au format syslog sans fuseau ni année : il faut savoir comment le serveur db01 est réglé. Les trois noms de champs (user, user_id, aucun) diffèrent aussi. Un horodatage ISO 8601 en UTC partout, un trace.id propagé et des noms de champs communs (ECS ou conventions OpenTelemetry) rendraient la corrélation immédiate."
+  explanation="La ligne nginx est en heure locale avec fuseau, celle de l'application en UTC, celle de PostgreSQL au format syslog sans fuseau ni année : il faut savoir comment le serveur db01 est réglé. Les trois lignes n'ont pas non plus de noms de champs communs. Un horodatage ISO 8601 en UTC partout, un trace.id propagé et des noms de champs communs (ECS ou conventions OpenTelemetry) rendraient la corrélation immédiate."
 />
 
 ## Les étages d'une chaîne de journalisation
 
-Quels que soient les produits, une chaîne de journalisation comporte les mêmes étages.
+Quels que soient les produits, une chaîne de journalisation comporte les mêmes étages. (OTLP et le
+collecteur OTel, cités dans le schéma, sont expliqués à la page 5.)
 
 <Diagramme
   titre="Chaîne de journalisation : sources, collecte, transport chiffré, tampon, traitement, stockage, exploitation"

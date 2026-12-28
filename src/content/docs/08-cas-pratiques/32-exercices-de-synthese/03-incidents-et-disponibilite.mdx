@@ -78,7 +78,7 @@ synchronous_commit = on`}
       { text: 'la réplique devient primaire', correct: false },
       { text: "rien, la réplique synchrone n'a aucun effet sur le primaire", correct: false },
     ]}
-    explanation="C'est le piège de la réplique synchrone unique : PostgreSQL ne repasse jamais seul en asynchrone, les COMMIT attendent un accusé de réception qui ne vient pas. Parades : deux réplicas candidats avec ANY 1 (synchronous_standby_names = 'ANY 1 (r1, r2)'), ou un repli contrôlé en asynchrone, décidé et tracé. Chapitre 21."
+    explanation="C'est le piège de la réplique synchrone unique : PostgreSQL ne repasse jamais seul en asynchrone, les COMMIT attendent un accusé de réception qui ne vient pas. Parades : deux répliques candidates avec ANY 1 (synchronous_standby_names = 'ANY 1 (r1, r2)'), ou un repli contrôlé en asynchrone, décidé et tracé. Chapitre 21."
   />
   <Quiz
     client:visible

@@ -11,6 +11,9 @@ import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import Quiz from '@/components/interactive/Quiz';
 import ControlePareFeu from '@/components/interactive/ControlePareFeu';
 
+**Durcir** un serveur, c'est fermer ce qui ne sert pas et choisir des réglages sûrs : pas de connexion
+directe de `root`, pare-feu actif, mises à jour automatiques.
+
 L'état d'une configuration se vérifie mieux par un script que par une capture d'écran. Encore faut-il
 que le script dise vrai.
 
@@ -125,7 +128,13 @@ Sur un serveur mal réglé, le rapport nomme chaque écart :
 ```text
 NON CONFORME	SSH : connexion root interdite (motif attendu : permitrootlogin no)
 NON CONFORME	Pare-feu actif (motif attendu : Status: active)
-INDÉTERMINÉ	Aucun compte sans mot de passe (/etc/shadow illisible (lancer en root))
+NON CONFORME	Aucun compte sans mot de passe (comptes : test)
+```
+
+Sur une machine sans serveur SSH, il ne prétend pas savoir :
+
+```text
+INDÉTERMINÉ	SSH : connexion root interdite (commande sshd absente)
 ```
 
 Le **code de sortie** vaut 0 si tout est conforme, 1 s'il y a un écart, 2 si un contrôle n'a pas pu se
@@ -138,7 +147,8 @@ faire. La supervision peut donc réagir différemment.
 
 <CommonError title="Vérifier sans corriger">
   Ce script constate. Sur un parc, utilisez un outil de gestion de configuration qui **applique** l'état
-  voulu, et un référentiel reconnu : guides de l'ANSSI, recommandations CIS.
+  voulu, et un référentiel reconnu : guides de l'ANSSI, ou ceux du CIS
+  (*Center for Internet Security*).
 </CommonError>
 
 <TeacherNote title="Travaux pratiques (1 h)">

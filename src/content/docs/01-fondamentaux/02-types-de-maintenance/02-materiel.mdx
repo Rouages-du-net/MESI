@@ -32,7 +32,7 @@ La NF EN 13306 pose une première question : agit-on **avant** la défaillance o
 | Forme | Déclenchée par | Exemple |
 |---|---|---|
 | **Systématique** (7.2) | Un calendrier ou un compteur | Changer les batteries de l'onduleur tous les 4 ans |
-| **Conditionnelle** (7.3) | L'état constaté | Changer un disque dont les secteurs réalloués augmentent |
+| **Conditionnelle** (7.3) | L'état constaté | Changer un disque qui signale de plus en plus de secteurs défectueux (« réalloués ») |
 | **Prévisionnelle** (7.4) | Une prévision de l'état | Le volume gagne 2 % par semaine : commander maintenant |
 
 Les deux dernières exigent de **mesurer**. Sans [supervision](/04-supervision-journalisation/), il ne reste que
@@ -44,7 +44,9 @@ le calendrier.
 - **Différée** (7.10) : plus tard, selon des règles fixées d'avance.
 
 <KeyConcept title="La redondance transforme l'urgence en différé">
-  C'est l'un de ses grands intérêts économiques. Remplacer un disque mardi à 10 h coûte bien moins cher que de
+  Il y a **redondance** quand un élément de secours est déjà en place. Des disques groupés en RAID 6, par
+  exemple, supportent la panne de deux d'entre eux : on peut attendre le lendemain. C'est l'un des grands
+  intérêts économiques de la redondance. Remplacer un disque mardi à 10 h coûte bien moins cher que de
   réveiller quelqu'un dimanche à 3 h. Voir le
   [chapitre 22](/06-disponibilite-resilience/22-redondance-et-bascule/01-niveaux-de-redondance/).
 </KeyConcept>
@@ -55,7 +57,7 @@ le calendrier.
 |---|---|---|
 | **But** | Rendre la fonction pour une durée limitée | Rétablir la fonction pour de bon |
 | **On dit aussi** | Action **palliative** | Action **curative** |
-| **Exemple** | Redémarrer un service qui fuit en mémoire | Corriger la fuite |
+| **Exemple** | Redémarrer un service qui occupe de plus en plus de mémoire (une « fuite ») | Corriger la fuite |
 
 <CommonError title="« Maintenance curative » pour dire « urgente »">
   L'usage est répandu en informatique, mais il trompe. Une réparation curative peut très bien être planifiée
@@ -68,7 +70,7 @@ le calendrier.
 - **Améliorer** (7.6) : plus fiable, plus facile à maintenir ou plus sûr, **même fonction**. C'est de la
   maintenance.
 - **Modifier** (7.7) : la fonction change. **Ce n'est pas** de la maintenance.
-- **Remplacer** par un modèle équivalent : ni l'un ni l'autre.
+- **Remplacer** par un modèle équivalent : ni une amélioration, ni une modification.
 
 <ExerciceClassement
   client:visible

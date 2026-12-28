@@ -84,7 +84,7 @@ L'API du partenaire ne répond plus : les connexions restent ouvertes.`}
     { text: "Les 50 fils d'exécution attendent tous le partenaire : le serveur ne répond plus à aucune requête, y compris celles qui n'ont pas besoin de l'API.", correct: true },
     { text: "Le serveur redémarre automatiquement.", correct: false },
   ]}
-  explanation="Sans délai d'attente, une dépendance lente est pire qu'une dépendance en panne : elle immobilise les ressources de l'appelant, qui tombe à son tour. Chaque appel réseau (base, API, cache, DNS) doit avoir un délai d'attente, choisi d'après la latence normale de la dépendance (par exemple trois à cinq fois son p99), et plus court que celui de l'appelant au-dessus."
+  explanation="Sans délai d'attente, une dépendance lente est pire qu'une dépendance en panne : elle immobilise les ressources de l'appelant, qui tombe à son tour. Chaque appel réseau (base, API, cache, DNS) doit avoir un délai d'attente, choisi d'après la latence normale de la dépendance (par exemple trois à cinq fois son p99, la durée sous laquelle passent 99 % des appels), et plus court que celui de l'appelant au-dessus."
 />
 
 ### Réessayer, mais pas n'importe comment

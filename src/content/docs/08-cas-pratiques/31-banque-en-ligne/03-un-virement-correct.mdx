@@ -11,13 +11,13 @@ import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import Quiz from '@/components/interactive/Quiz';
 import SelectionMultiple from '@/components/interactive/SelectionMultiple';
 
-Dix-sept clients ont été débités deux fois. Ajouter des serveurs n'y changerait rien : c'est le **code** qui
+Dix-sept virements ont été débités deux fois. Ajouter des serveurs n'y changerait rien : c'est le **code** qui
 ignore que deux virements peuvent se croiser, ou être envoyés deux fois. Rembourser,
 c'est dépanner. [Réparer](/02-operations-de-maintenance/06-maintenance-corrective/01-deux-temps/), c'est
 corriger le logiciel.
 
 Voici une version minimale du virement, en fonction PostgreSQL. Un vrai système bancaire fait bien plus :
-double écriture comptable, devises, plafonds, lutte contre la fraude. Mais aucun virement n'est sûr sans ces
+comptabilité en partie double, devises, plafonds, lutte contre la fraude. Mais aucun virement n'est sûr sans ces
 **cinq garanties** :
 
 1. **Une seule transaction** : débit, crédit, enregistrement du virement et ligne d'audit

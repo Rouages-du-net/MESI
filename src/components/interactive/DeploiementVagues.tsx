@@ -3,7 +3,7 @@ import { formatNombre } from '@/lib/dispo';
 import { VAGUES, deploiementVagues } from '@/lib/operations';
 import { Outil, Puces, Resultats } from './commun';
 
-const heures = (l: number[]) => l.map((h) => ({ cle: h, libelle: h === 0 ? 'Aucun' : h < 24 ? `${h} h` : `${h / 24} jour${h > 24 ? 's' : ''}` }));
+const heures = (l: number[]) => l.map((h) => ({ cle: h, libelle: h === 0 ? 'Aucun' : h % 24 ? `${h} h` : `${h / 24} jour${h > 24 ? 's' : ''}` }));
 
 /** Effet de l'écart entre vagues sur une mise à jour défectueuse, et sur la durée d'exposition. */
 export default function DeploiementVagues() {

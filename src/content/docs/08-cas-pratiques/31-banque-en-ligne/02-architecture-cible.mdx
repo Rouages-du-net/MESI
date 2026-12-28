@@ -40,14 +40,16 @@ Un RPO nul pour la perte d'un site ne dit rien de la perte d'une région : on é
 **B. Une réplique synchrone à distance en plus**
 
 - ✅ Aucune perte, même si la région tombe.
-- ⚠️ Chaque écriture attend au moins 5,9 ms. Si le lien vers B ralentit, tout ralentit ; s'il coupe, tout
-  se bloque un moment. On dégrade chaque journée pour se protéger d'un sinistre rare.
+- ⚠️ Chaque écriture attend au moins 5,9 ms. Si le lien vers B ralentit, tout ralentit. S'il coupe, tout
+  se bloque un moment, puis A2 et A3 prennent le relais : perdre la région coûterait alors des
+  données. On dégrade chaque journée pour se protéger d'un sinistre rare.
 
 **C. Base distribuée par consensus**
 
 - Chaque écriture est validée quand une **majorité** de copies l'a enregistrée.
 - ✅ Bascule automatique, sans *split-brain*.
-- ⚠️ Compatibilité partielle avec PostgreSQL ; éditeur du logiciel de comptes absent ; compétences rares. Et
+- ⚠️ Compatibilité partielle avec PostgreSQL ; logiciel de comptes non pris en charge par son
+  éditeur sur ces bases ; compétences rares. Et
   il faut **trois régions**.
 
 Pourquoi trois ? Avec deux régions, l'une détient forcément la majorité des copies. Si c'est elle qui

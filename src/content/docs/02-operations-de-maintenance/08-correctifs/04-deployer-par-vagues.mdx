@@ -13,13 +13,14 @@ import SelectionMultiple from '@/components/interactive/SelectionMultiple';
 
 | Stratégie | Principe | Limite |
 |---|---|---|
-| **Tout d'un coup** | Rapide et simple | Une erreur touche tout le monde |
+| **Tout d'un coup** | Toutes les machines en même temps : rapide et simple | Une erreur touche tout le monde |
 | **Un par un** | Le service continue sur les autres | Plus long ; demande plusieurs serveurs |
 | **Bleu-vert** | Deux environnements, on bascule | Le double de machines |
 | **Par vagues** | Quelques postes, un groupe pilote, puis tous | Les derniers attendent, exposés |
 
-Les trois dernières sont détaillées au
-[chapitre 22](/06-disponibilite-resilience/22-redondance-et-bascule/04-deployer-sans-interruption/).
+Le « un par un » et le bleu-vert sont détaillés au
+[chapitre 22](/06-disponibilite-resilience/22-redondance-et-bascule/04-deployer-sans-interruption/), avec le
+canari, une idée proche des vagues.
 
 ## Le cas CrowdStrike
 

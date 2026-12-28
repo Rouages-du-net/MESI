@@ -276,9 +276,9 @@ test('disponibilité affichée sur 90 jours selon les règles', () => {
   const strict = { degradeCompte: true, maintenanceComptee: true };
   const souple = { degradeCompte: false, maintenanceComptee: false };
   assert.equal(COMPOSANTS.length, 4);
-  // Portail : 75 min sur 129 600 → 99,942 %
-  proche(disponibiliteAffichee(HISTORIQUE, 'Portail client', 90, souple), 1 - 75 / 129600);
-  proche(disponibiliteAffichee(HISTORIQUE, 'Portail client', 90, souple) * 100, 99.942, 0.001);
+  // Portail : 70 min sur 129 600 → 99,946 %
+  proche(disponibiliteAffichee(HISTORIQUE, 'Portail client', 90, souple), 1 - 70 / 129600);
+  proche(disponibiliteAffichee(HISTORIQUE, 'Portail client', 90, souple) * 100, 99.946, 0.001);
   // API : lenteurs 35 min, 100 % ou 99,973 %
   assert.equal(disponibiliteAffichee(HISTORIQUE, 'API partenaires', 90, souple), 1);
   proche(disponibiliteAffichee(HISTORIQUE, 'API partenaires', 90, strict) * 100, 99.973, 0.001);

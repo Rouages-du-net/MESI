@@ -30,7 +30,7 @@ La licence a changé deux fois, et la confusion est fréquente.
 | Période | Licence du code d'Elasticsearch et de Kibana |
 |---|---|
 | Jusqu'à la version 7.10 | Apache 2.0 pour le cœur (licence libre) ; fonctions avancées sous licence Elastic |
-| Depuis 2021 (à partir de la version 7.11) | Double licence au choix : **SSPL** ou **Elastic License 2.0**. Aucune des deux n'est reconnue comme libre par l'Open Source Initiative ; elles interdisent notamment de revendre le logiciel comme service hébergé |
+| Depuis 2021 (à partir de la version 7.11) | Double licence au choix : **SSPL** (*Server Side Public License*) ou **Elastic License 2.0**. Aucune des deux n'est reconnue comme libre par l'Open Source Initiative ; elles interdisent notamment de revendre le logiciel comme service hébergé |
 | Depuis fin 2024 | Ajout d'une troisième option, **AGPLv3** (licence libre reconnue), annoncée par Elastic le 29 août 2024 |
 
 Les distributions binaires (paquets, images Docker) publiées par Elastic restent sous Elastic
@@ -207,10 +207,14 @@ volumes:
 Ce qu'il faut remarquer : la sécurité est explicitement activée, TLS chiffre à la fois l'interface
 HTTP et les échanges entre nœuds, les données sont sur un **volume nommé** (elles survivent à la
 suppression du conteneur), les ports ne sont publiés que sur `127.0.0.1`, et il n'y a pas de ligne
-`version:` en tête du fichier (obsolète, ignorée par Docker Compose v2). Vérification après
-démarrage :
+`version:` en tête du fichier (obsolète, ignorée par Docker Compose v2). On démarre la
+pile, on récupère le certificat de l'autorité (`ca.crt`), on charge les variables du fichier `.env`
+dans le terminal pour les commandes suivantes, puis on vérifie :
 
 ```text
+$ docker compose up -d
+$ docker compose cp es01:/usr/share/elasticsearch/config/certs/ca/ca.crt ./ca.crt
+$ source .env
 $ curl -s --cacert ca.crt https://localhost:9200
 {"error":{"root_cause":[{"type":"security_exception","reason":"missing authentication credentials for REST request [/]", …},"status":401}
 $ ss -tlnp | grep -E ':(9200|5601)'
@@ -436,7 +440,7 @@ FROM logs-commandes-default
 | 150 | 0 | 2026-12-07T10:20:00.000Z | 0.0 |
 
 95e centile de la durée par chemin, en millisecondes (pourquoi un centile plutôt qu'une moyenne :
-voir le [chapitre 13](/04-supervision-journalisation/13-superviser/01-superviser-et-observer/)) :
+voir le [chapitre 13](/04-supervision-journalisation/13-superviser/02-lire-une-mesure/)) :
 
 ```sql
 FROM logs-nginx.acces-default
@@ -487,7 +491,7 @@ des anciens index : déplacement vers des nœuds moins coûteux, fusion des segm
   phase `hot` (nouvel index tous les 30 jours ou à 50 Go par fragment primaire) et **aucune
   phase de suppression**. Sans action de votre part, les journaux s'accumulent indéfiniment : un
   problème de coût et un manquement au principe de limitation de la conservation
-  ([chapitre 14](/04-supervision-journalisation/14-journalisation/01-evenements-et-syslog/)).
+  ([chapitre 14](/04-supervision-journalisation/14-journalisation/05-cadre-et-protection/)).
 </CommonError>
 
 La politique suivante conserve les journaux 180 jours. On l'applique à tous les flux `logs-*-*`
@@ -513,7 +517,8 @@ PUT _component_template/logs@custom
 Avec un nouvel index chaque jour (`max_age: 1d`), la suppression est précise : `min_age` se
 compte à partir du passage à l'index suivant. Pour une durée propre à une catégorie, on crée une
 politique par durée et un **gabarit d'index** propre au flux, de priorité supérieure à celle du
-gabarit intégré (100), qui réutilise les mêmes composants :
+gabarit intégré (100), qui réutilise les mêmes composants. Ici, `acces-90j` est une politique à créer
+d'abord, sur le modèle de `journaux-180j` avec 90 jours (la page 6 en donne un exemple) :
 
 ```json
 PUT _index_template/logs-nginx.acces
@@ -532,7 +537,8 @@ logs-nginx.acces-default/_rollover`), le nouvel index suit `acces-90j` ; l'ancie
 politique d'origine. Une nouvelle politique ne s'applique pas rétroactivement.
 
 **Sauvegarde.** Les index se sauvegardent par **instantanés** (*snapshots*) vers un dépôt
-(système de fichiers partagé ou stockage objet), automatisés par une politique SLM. Copier les
+(système de fichiers partagé ou stockage objet), automatisés par une politique SLM
+(*snapshot lifecycle management*). Copier les
 fichiers du répertoire de données d'un nœud en marche ne donne pas une sauvegarde cohérente. La
 conservation des instantanés ne doit pas dépasser celle des journaux, sinon la suppression par
 ILM ne sert à rien.

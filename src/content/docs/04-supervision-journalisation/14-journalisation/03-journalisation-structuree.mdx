@@ -48,7 +48,7 @@ souvent **un objet JSON par ligne** (NDJSON ou *JSON Lines*).
 
 Le programme suivant écrit des journaux JSON avec un horodatage UTC, un identifiant de
 corrélation par requête (variable de contexte, sûre avec les fils d'exécution et `asyncio`), une
-pseudonymisation de l'utilisateur par HMAC et un masquage des champs interdits.
+pseudonymisation de l'utilisateur par HMAC (expliquée plus bas) et un masquage des champs interdits.
 
 ```python
 """Journalisation JSON : horodatage UTC RFC 3339, identifiant de corrélation,
@@ -164,7 +164,7 @@ longtemps. Tout ce qui y entre se retrouve à tous ces endroits.
 | Mots de passe, même erronés | Un mot de passe erroné est souvent une faute de frappe du vrai, ou le mot de passe d'un autre site | « Échec d'authentification » et l'identifiant du compte |
 | Jetons d'accès, clés d'API, cookies de session, en-tête `Authorization` | Ils permettent de se faire passer pour l'utilisateur ou le service | Les 4 derniers caractères, ou rien |
 | Clés de chiffrement, secrets de configuration | Compromission de tout ce qu'ils protègent | Le nom du secret, jamais sa valeur |
-| Numéros de carte bancaire complets | Le référentiel PCI DSS exige que le numéro soit rendu illisible partout où il est stocké, journaux compris | Les quatre derniers chiffres |
+| Numéros de carte bancaire complets | PCI DSS, la norme de sécurité des cartes bancaires, exige que le numéro soit rendu illisible partout où il est stocké, journaux compris | Les quatre derniers chiffres |
 | Données de santé, opinions, données sensibles au sens de l'article 9 du RGPD | Régime de protection renforcé | Un identifiant interne |
 | Corps complets des requêtes et des réponses | Contiennent tout ce qui précède, sans contrôle | Les champs utiles, sélectionnés |
 | URL contenant un jeton (`?token=…`, lien de réinitialisation) | Le journal d'accès du serveur web les enregistre tels quels | Passer les jetons dans un en-tête ou le corps ; à défaut, filtrer le journal d'accès |
@@ -227,7 +227,7 @@ HMAC        : adresses retrouvées sans la clé -> []
 
 Le **HMAC** (ici HMAC-SHA-256) mélange une **clé secrète** au calcul. Sans la clé, impossible de
 recalculer les pseudonymes, donc de tester une liste d'adresses. La protection repose alors
-entièrement sur la clé :
+entièrement sur la clé. En pratique :
 
 - elle est conservée **hors** des serveurs de journaux et hors du code source (coffre à secrets,
   variable d'environnement injectée au démarrage) ;
@@ -235,8 +235,8 @@ entièrement sur la clé :
   comparables ;
 - la changer rend les anciens pseudonymes incomparables aux nouveaux : c'est un moyen de
   « couper » le suivi au-delà d'une période, à décider ;
-- la tronquer à 128 bits (32 caractères hexadécimaux, comme dans l'exemple) rend les collisions
-  négligeables ; une troncature à 12 caractères (48 bits) n'offre plus cette garantie sur de gros
+- on peut tronquer l'**empreinte** (jamais la clé) à 128 bits (32 caractères hexadécimaux, comme dans
+  l'exemple) : les collisions restent négligeables ; une troncature à 12 caractères (48 bits) n'offre plus cette garantie sur de gros
   volumes.
 
 <ExerciseBlock title="Le risque de collision" difficulty={2}>

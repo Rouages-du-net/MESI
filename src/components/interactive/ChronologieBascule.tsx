@@ -30,7 +30,7 @@ const CHAMPS: { cle: keyof Valeurs; libelle: string; unite: string }[] = [
   { cle: 'seuil', libelle: 'Échecs consécutifs avant de basculer', unite: '' },
   { cle: 'delai', libelle: 'Délai d’attente d’une vérification', unite: 's' },
   { cle: 'promotion', libelle: 'Prise de rôle (promotion, démarrage)', unite: 's' },
-  { cle: 'redirection', libelle: 'Redirection des clients (ARP, TTL DNS…)', unite: 's' },
+  { cle: 'redirection', libelle: 'Redirection des clients (annonce de l’adresse, TTL DNS…)', unite: 's' },
 ];
 
 const sec = (s: number) => (s < 120 ? `${formatNombre(s, 0)} s` : `${formatNombre(s / 60, 1)} min`);
@@ -90,8 +90,8 @@ export default function ChronologieBascule() {
                   <dd>{sec(total)}</dd>
                 </div>
                 <div className={tolere < 2 ? 'depasse' : ''}>
-                  <dt>Plus longue coupure du lien de surveillance sans bascule</dt>
-                  <dd>{tolere === 0 ? 'aucune : un seul échec suffit' : sec(tolere)}</dd>
+                  <dt>Coupure du lien de surveillance toujours sans effet, jusqu’à</dt>
+                  <dd>{tolere === 0 ? '0 s : un seul échec suffit' : sec(tolere)}</dd>
                 </div>
               </dl>
               <table className="outil-table">

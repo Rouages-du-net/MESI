@@ -62,8 +62,9 @@ Avant de viser un niveau, demandez ce que coûte réellement une heure de panne 
 ## Les points de défaillance unique
 
 Un **point de défaillance unique** (*single point of failure*, SPOF) est un élément dont la
-panne suffit à arrêter le service. L'architecture ci-dessous a l'air robuste, avec trois
-serveurs web ; elle a pourtant au moins deux points de défaillance unique.
+panne suffit à arrêter le service. L'architecture ci-dessous a l'air robuste : un **répartiteur
+de charge** distribue les requêtes entre trois serveurs web. Elle a pourtant au moins trois points
+de défaillance unique.
 
 <Diagramme
   titre="Architecture avec trois serveurs web, une base de données unique et un stockage unique"
@@ -113,7 +114,7 @@ viennent souvent d'ailleurs.
 | Point de défaillance | Exemple de panne | Parade |
 |---|---|---|
 | **Nom de domaine** | Renouvellement oublié, carte bancaire expirée | Renouvellement automatique, plusieurs contacts, alerte d'expiration |
-| **Certificat TLS** | Expiré un samedi matin | Renouvellement automatique (ACME), supervision des dates d'expiration |
+| **Certificat TLS** | Expiré un samedi matin | Renouvellement automatique (protocole ACME), supervision des dates d'expiration |
 | **DNS** | Panne ou attaque du fournisseur | Deux fournisseurs DNS, ou un fournisseur réputé et des TTL adaptés |
 | **Configuration partagée** | Une même erreur déployée partout en même temps | Déploiement progressif, une zone après l'autre |
 | **Compte ou abonnement cloud** | Compte suspendu, facture impayée, limite de quota atteinte | Moyens de paiement de secours, alertes de quota |
@@ -139,7 +140,7 @@ viennent souvent d'ailleurs.
 
 <Quiz
   client:visible
-  question="Une application interne, utilisée par 20 personnes en heures de bureau, tourne sur un seul serveur virtuel. L'hyperviseur sait redémarrer la machine sur un autre hôte en 5 minutes. Faut-il doubler le serveur ?"
+  question="Une application interne, utilisée par 20 personnes en heures de bureau, tourne sur un seul serveur virtuel. L'hyperviseur (le logiciel qui fait tourner les machines virtuelles) sait redémarrer la machine sur un autre hôte en 5 minutes. Faut-il doubler le serveur ?"
   options={[
     { text: "Oui, un serveur unique est toujours un point de défaillance inacceptable.", correct: false },
     { text: "Pas forcément : le redémarrage automatique en 5 minutes suffit peut-être au besoin ; on accepte le risque en l'écrivant.", correct: true },

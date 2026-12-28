@@ -269,8 +269,8 @@ Unit Testing:  boutique_test.yml
 ```
 
 Les autres scénarios du fichier complet vérifient la lenteur de la validation de commande, la
-sonde externe, l'absence de test de restauration, le Watchdog et le disque qui se remplit. Lors
-de la rédaction du livre, un premier essai avait échoué : le p95 attendu dans le scénario de
+sonde externe, l'absence de test de restauration, le Watchdog et le disque qui se remplit. Un
+premier essai avait échoué : le p95 attendu dans le scénario de
 lenteur avait été calculé à la main, de travers (2,125 s), et `promtool` a répondu `2.375s`, la
 bonne valeur. C'est l'intérêt de ces tests : confronter ce que l'on **croit** que la règle fait à
 ce qu'elle fait. On les range avec les règles, dans le dépôt de configuration, et on les exécute

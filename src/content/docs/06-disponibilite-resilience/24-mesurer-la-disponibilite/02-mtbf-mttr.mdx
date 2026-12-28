@@ -83,7 +83,7 @@ Service B : MTBF =   100 h, MTTR =  1 h`}
     { text: "B, il est réparé dix fois plus vite.", correct: false },
     { text: "Ils ont la même disponibilité.", correct: true },
   ]}
-  explanation="Les deux ont un rapport MTTR/MTBF de 1/100, donc la même disponibilité : 100/101 ≈ 99,01 %. Pourtant ils ne se vivent pas de la même façon : une panne de 10 heures tous les 40 jours (A) ou une panne d'une heure tous les 4 jours (B). Selon le métier, l'un ou l'autre est préférable : une panne longue fait perdre des clients, des pannes fréquentes usent la confiance."
+  explanation="Les deux ont un rapport MTTR/MTBF de 1/100, donc la même disponibilité : 100/101 ≈ 99,01 %. Pourtant ils ne se vivent pas de la même façon : une panne de 10 heures tous les 42 jours (A) ou une panne d'une heure tous les 4 jours (B). Selon le métier, l'un ou l'autre est préférable : une panne longue fait perdre des clients, des pannes fréquentes usent la confiance."
 />
 
 ## Décomposer le temps de réparation
@@ -127,9 +127,17 @@ si tous le sont en même temps. Avec *n* exemplaires de disponibilité *a* :
 Deux serveurs à 99,9 % donnent 1 − 0,001² = **99,9999 %**.
 
 Dans l'outil ci-dessous, cherchez le maillon faible, puis doublez-le. Combien d'étages
-faut-il redonder pour atteindre 99,95 % ?
+faut-il doubler pour atteindre 99,95 % ?
 
 <CompositionDisponibilite client:visible />
+
+<details>
+<summary>Voir la réponse</summary>
+
+Deux étages : le serveur d'application, puis la base de données, ce qui donne 99,98 %. Avec le
+serveur d'application seul, on reste à 99,93 %.
+
+</details>
 
 <CommonError title="Croire que la redondance multiplie les neuf">
   Le calcul en parallèle suppose des pannes **indépendantes**. Deux serveurs dans le même

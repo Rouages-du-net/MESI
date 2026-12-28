@@ -47,7 +47,8 @@ historique.
    trace, ni statistiques, ni repérage des incidents répétés, ni retour d'expérience. Pour un
    incident majeur, une ligne suffit au début, on complète au fil de l'eau.
 3. **Qualification et priorisation.** Est-ce bien un incident, et pas une demande ? Quel
-   service, combien d'utilisateurs, existe-t-il un contournement ? On en déduit une priorité
+   service, combien d'utilisateurs, existe-t-il un contournement ? On en déduit une priorité,
+   de P1 (la plus haute) à P4
    ([chapitre 18](/05-gestion-incidents/18-classification-priorisation/01-categoriser/)) et, si
    les critères sont remplis, on déclare un
    [incident majeur](/05-gestion-incidents/17-cycle-de-vie-incident/03-declarer-et-organiser/).
@@ -60,7 +61,7 @@ historique.
    contournement appelle l'ouverture d'un **problème**.
 6. **Clôture.** L'utilisateur confirme, ou un délai convenu s'écoule (par exemple trois jours
    ouvrés sans réponse). On complète le ticket : chronologie, cause si elle est connue,
-   solution, liens vers le problème et le retour d'expérience.
+   solution, liens vers le problème et le retour d'expérience (REX).
 
 L'objectif de délai de **détection** dépend de la **criticité du service**, pas de la
 priorité de l'incident : on ne connaît pas encore la priorité d'un incident qu'on n'a pas
@@ -90,10 +91,12 @@ Voici le ticket de l'incident INC-2026-02-16-001 à sa clôture. Les données so
 - Symptôme : portail client inaccessible (erreur 502 Bad Gateway)
 - Impact : tous les utilisateurs connectés (environ 500)
 - Service touché : portail client (service critique)
-- Contournement pour les utilisateurs : aucun
+- Contournement pour les utilisateurs : partiel, commandes urgentes par téléphone
+  (de 8 h à 18 h), annoncé dans le premier message de 10:45
 
 ## Qualification
-- Priorité : P1 (impact élevé, urgence élevée), incident majeur déclaré à 10:40
+- Priorité : P1 (impact élevé ; urgence élevée : clients bloqués, le téléphone ne
+  couvrant que les commandes urgentes), incident majeur déclaré à 10:40
 - Catégorie : Application > Portail client > Indisponibilité
 
 ## Chronologie (résumé, détail dans le REX)
@@ -137,7 +140,7 @@ l'écart entre eux est précisément ce que mesurent les
     tolerance={0}
     unite="min"
     indice="Comparez l'heure d'ouverture du ticket (alerte de la sonde) et le début de l'impact."
-    solution="10:36 − 10:30 = 6 minutes, au-delà des 5 minutes visées pour un service critique. Un utilisateur a été plus rapide (10:32), mais son courriel est resté 4 minutes dans la boîte du support sans ouvrir de ticket : la détection réelle date de 10:32, la prise en compte de 10:36. Deux pistes pour le retour d'expérience : une sonde plus fréquente ou un seuil plus court, et un circuit qui transforme vite un signalement en ticket."
+    solution="10:36 − 10:30 = 6 minutes, au-delà des 5 minutes visées pour un service critique. Un utilisateur a été plus rapide (10:32), mais son courriel est resté 4 minutes dans la boîte du support sans ouvrir de ticket : le signalement existait dès 10:32, mais il n'a pas atteint l'équipe ; la détection date de 10:36. Deux pistes pour le retour d'expérience : une sonde plus fréquente ou un seuil plus court, et un circuit qui transforme vite un signalement en ticket."
   />
 
   <Quiz

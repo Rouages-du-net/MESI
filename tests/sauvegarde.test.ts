@@ -77,7 +77,7 @@ test('rétention GFS (chapitre 9, simulateur) : mêmes points que restic forget 
   ]);
   // Le point le plus ancien n'a que 312 jours : 12 mensuelles comptent le mois en cours.
   proche((fin.getTime() - g.at(-1)!.date.getTime()) / 86400000, 312);
-  // Avec 13 mensuelles, l'année est couverte.
+  // Avec 13 mensuelles, les douze mois écoulés ont chacun leur point (le plus ancien a 343 jours).
   const g13 = appliquerRetention(inst, { ...p, mensuelles: 13 });
   assert.equal(g13.length, 21);
   assert.equal(jour(g13.at(-1)!.date), '2025-12-31');
@@ -89,7 +89,9 @@ test('rétention GFS (chapitre 9, simulateur) : mêmes points que restic forget 
   );
   assert.equal(appliquerRetention(inst, { quotidiennes: 14, hebdomadaires: 8, mensuelles: 6 }).length, 23);
   assert.equal(appliquerRetention(inst, { quotidiennes: 30, hebdomadaires: 12, mensuelles: 13 }).length, 48);
-  // Une annuelle : le dernier instantané de 2025 (31 décembre), déjà gardé par les 13 mensuelles
+  // Une seule annuelle n'ajoute rien : c'est la sauvegarde d'aujourd'hui.
+  assert.equal(appliquerRetention(inst, { ...p, annuelles: 1 }).length, 20);
+  // Deux annuelles : le dernier instantané de 2025 (31 décembre), déjà gardé par les 13 mensuelles
   const ga = appliquerRetention(inst, { ...p, annuelles: 2 });
   assert.ok(ga.some((x) => jour(x.date) === '2025-12-31' && x.raisons.includes('annee')));
 });
@@ -161,10 +163,10 @@ test('formatHeures', () => {
 });
 
 const P = (support: string, lieu: string): Copie => ({
-  nom: 'Production', support, lieu, horsLigneOuImmuable: false, memesComptesQueProduction: true, verifiee: true, production: true,
+  nom: 'Production', support, lieu, immuable: false, memesComptesQueProduction: true, verifiee: true, production: true,
 });
 const S = (nom: string, support: string, lieu: string, o: Partial<Copie> = {}): Copie => ({
-  nom, support, lieu, horsLigneOuImmuable: false, memesComptesQueProduction: true, verifiee: true, ...o,
+  nom, support, lieu, immuable: false, memesComptesQueProduction: true, verifiee: true, ...o,
 });
 const respectes = (c: Copie[]) => evaluer32110(c).filter((k) => k.respecte).map((k) => k.code);
 
@@ -178,14 +180,16 @@ test('règle 3-2-1-1-0 (chapitre 9, vérificateur)', () => {
   );
   // Verrouillage, mais avec les comptes de la production : ne compte pas
   assert.ok(
-    !respectes([P('Disque du serveur', 'Bureaux'), S('Objet', 'Stockage objet', 'Autre région (nuage)', { horsLigneOuImmuable: true })]).includes('1bis'),
+    !respectes([P('Disque du serveur', 'Bureaux'), S('Objet', 'Stockage objet', 'Autre région (nuage)', { immuable: true })]).includes('1bis'),
   );
+  // Hors ligne (bande éjectée) : aucun compte ne l'atteint, elle compte même avec les comptes de la production
+  assert.ok(respectes([P('Disque du serveur', 'Bureaux'), S('Bande', 'Bande', 'Bureaux', { horsLigne: true })]).includes('1bis'));
   // La stratégie proposée : tout est respecté
   assert.deepEqual(
     respectes([
       P('Disque du serveur', 'Bureaux'),
       S('NAS', 'NAS', 'Bureaux', { memesComptesQueProduction: false }),
-      S('Objet', 'Stockage objet', 'Autre région (nuage)', { horsLigneOuImmuable: true, memesComptesQueProduction: false }),
+      S('Objet', 'Stockage objet', 'Autre région (nuage)', { immuable: true, memesComptesQueProduction: false }),
     ]),
     ['3', '2', '1', '1bis', '0'],
   );

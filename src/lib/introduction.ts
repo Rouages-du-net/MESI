@@ -206,7 +206,7 @@ export function classer(r: Reponses): { type: string; detail: string } | null {
   if (r.panne) {
     if (r.provisoire === undefined) return null;
     return r.provisoire
-      ? { type: 'Corrective : dépannage', detail: 'Action palliative. Ouvrez un problème, sinon le provisoire durera.' }
+      ? { type: 'Corrective : dépannage', detail: 'Action palliative. Enregistrez aussi la cause à supprimer (un « problème »), sinon le provisoire durera.' }
       : { type: 'Corrective : réparation', detail: 'Action curative, d’urgence ou différée. Elle passe par la gestion des changements.' };
   }
   switch (r.raison) {
@@ -250,7 +250,7 @@ export const HUIT_INTERVENTIONS: ElementClassement<TypeExo>[] = [
   { id: '3', texte: 'Un bouton affiche « Valider » au lieu de « Enregistrer », sans autre effet.', attendu: 'differee', pourquoi: 'C’est un défaut par rapport à la spécification, même sans conséquence. Il peut attendre.' },
   { id: '4', texte: 'Ajout d’un export vers un tableur.', attendu: 'additive', pourquoi: 'On dit souvent « évolutive ». C’est une demande de changement, pas un incident.' },
   { id: '5', texte: 'Un disque signale des secteurs réalloués en hausse ; il est remplacé.', attendu: 'conditionnelle', pourquoi: 'Possible seulement parce que l’état du disque est surveillé.' },
-  { id: '6', texte: 'Le système des serveurs arrive en fin de support dans six mois ; migration vers la version suivante.', attendu: 'adaptative', pourquoi: 'Pas d’urgence, mais une échéance fixe.' },
+  { id: '6', texte: 'Le système des serveurs arrive en fin de support dans six mois ; migration vers la version suivante.', attendu: 'adaptative', acceptes: ['systematique'], pourquoi: 'Pas d’urgence, mais une échéance fixe. « Préventive » se défend aussi : on agit avant la panne ou la faille.' },
   { id: '7', texte: 'Remplacement d’un disque en panne dans une grappe RAID 6, le lendemain.', attendu: 'differee', pourquoi: 'La redondance permet d’attendre. En RAID 5, ce serait bien plus pressé.' },
-  { id: '8', texte: 'Une revue de code découvre un compteur qui débordera dans dix-huit mois ; il est corrigé.', attendu: 'latent', pourquoi: 'Préventive au sens de l’ISO/IEC/IEEE 14764 : le défaut existe, il ne s’est pas manifesté.' },
+  { id: '8', texte: 'Une revue de code découvre un compteur qui débordera dans dix-huit mois ; il est corrigé.', attendu: 'latent', acceptes: ['differee'], pourquoi: 'Préventive au sens de l’ISO/IEC/IEEE 14764 : le défaut existe, il ne s’est pas encore manifesté. « Corrective différée » se défend : on corrige bien un défaut, sans urgence.' },
 ];

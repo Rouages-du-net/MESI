@@ -56,7 +56,8 @@ la moindre erreur d'estimation arrête le site.
 Un troisième serveur est donc ajouté en zone C pour la période, à partir de l'image de référence. La
 procédure est éprouvée : c'est un
 [changement standard](/02-operations-de-maintenance/07-changements-et-configurations/01-changer-sans-casser/).
-Essayez une erreur d'estimation de 10 % :
+N'oubliez pas de lui ouvrir l'accès à la base, dans le pare-feu de `bdd1` et dans `pg_hba.conf` : seuls
+`app1` et `app2` y sont admis. Essayez une erreur d'estimation de 10 % :
 
 <DimensionnementPic client:visible />
 
@@ -158,7 +159,7 @@ server {
   de démarrer ;
 - la commande est limitée à 2 requêtes par seconde et par adresse, avec une file de 5. Un client ne le
   remarque pas ; un robot qui teste des cartes volées est freiné. **Sans** `nodelay`, les requêtes en trop
-  attendent dans la file, puis sont rejetées au-delà ;
+  attendent dans la file ; au-delà de cinq en attente, elles sont rejetées ;
 - `proxy_cache_use_stale` sert une copie **périmée** du catalogue pendant une panne courte ;
 - `backup` ne reçoit du trafic que si les deux autres serveurs sont arrêtés. Pour le Black Friday, on
   retire ce mot : le troisième serveur devient actif ;

@@ -185,7 +185,13 @@ d'échecs exigé × intervalle entre deux vérifications) avant de s'arrêter vr
     server 10.0.0.11:8000 max_fails=3 fail_timeout=30s;
     server 10.0.0.12:8000 max_fails=3 fail_timeout=30s;
 }
-# proxy_next_upstream error timeout http_502 http_503;`}
+server {
+    listen 80;
+    location / {
+        proxy_pass http://app;
+        proxy_next_upstream error timeout http_502 http_503;
+    }
+}`}
   question="Le serveur 10.0.0.11 s'arrête brutalement. Que voient les utilisateurs ?"
   options={[
     { text: "Rien : Nginx teste les serveurs en permanence et retire le serveur avant toute requête.", correct: false },
@@ -214,7 +220,7 @@ restants devraient tourner à 135 %.
 | | Actif-passif | Actif-actif |
 |---|---|---|
 | **En temps normal** | Le passif ne sert pas les utilisateurs | Tous les nœuds servent |
-| **Capacité en réserve** | 1 nœud sur 2 | 1 nœud sur N (N+1) |
+| **Capacité en réserve** | 1 nœud sur 2 | 1 nœud en plus des N nécessaires (N+1) |
 | **À la panne** | Bascule : quelques secondes à quelques minutes | Le répartiteur retire le nœud : quelques secondes ; les requêtes en cours sur ce nœud échouent |
 | **Difficulté** | Détection fiable, éviter deux actifs en même temps | Serveurs sans état, partage des données |
 | **Usage typique** | Bases de données, répartiteurs de charge, équipements réseau | Serveurs web et d'application |

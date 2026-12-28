@@ -10,8 +10,9 @@ import Quiz from '@/components/interactive/Quiz';
 import SelectionMultiple from '@/components/interactive/SelectionMultiple';
 import ServeursKnight from '@/components/interactive/ServeursKnight';
 
-Le 1er août 2012, la société de bourse américaine Knight Capital met en service un nouveau programme. En
-**45 minutes**, elle perd plus de **460 millions de dollars**.
+Le 1er août 2012, la société de bourse américaine Knight Capital met en service une nouvelle fonction dans
+son **routeur d'ordres**, le logiciel qui envoie les ordres d'achat et de vente à la bourse. En **45 minutes**,
+elle perd plus de **460 millions de dollars**.
 
 L'autorité des marchés, la SEC, a publié
 [son enquête](https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf). Elle se lit comme une suite de petites
@@ -23,7 +24,7 @@ négligences.
 | 2005 | Une modification la rend dangereuse : elle ne sait plus s'arrêter. Personne ne la teste |
 | Fin juillet 2012 | Le nouveau code est copié **à la main** sur huit serveurs. **Un est oublié**, personne ne vérifie |
 | 1er août, vers 8 h | Des courriels automatiques signalent une erreur : 97 avant l'ouverture. Personne ne réagit |
-| 9 h 30 | La bourse ouvre. Le nouveau code réutilise l'ancien **indicateur** de Power Peg |
+| 9 h 30 | La bourse ouvre. Le nouveau code réutilise l'**indicateur** (*flag*, un interrupteur logiciel) qui activait Power Peg |
 | 45 minutes | Pour 212 ordres de clients, **4 millions** d'exécutions |
 
 <Quiz
@@ -56,5 +57,5 @@ négligences.
     { text: "Des alertes envoyées à quelqu'un qui doit réagir", correct: true, pourquoi: "Le système avait prévenu plus d'une heure avant." },
     { text: "Un moyen d'arrêter vite le routeur", correct: true, pourquoi: "Dix minutes de perte valent mieux que quarante-cinq." },
   ]}
-  explanation="Une seule de ces pratiques aurait changé l'histoire. Aucune n'est coûteuse."
+  explanation="Chacune de ces pratiques, à elle seule, aurait pu changer l'histoire. Aucune n'est coûteuse."
 />

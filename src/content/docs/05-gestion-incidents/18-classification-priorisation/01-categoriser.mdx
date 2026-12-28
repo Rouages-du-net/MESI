@@ -20,7 +20,7 @@ l'humeur, de l'heure, et surtout de la personne qui appelle. Ce chapitre constru
 son ticket passe après un autre.
 
 Le [chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/01-vocabulaire/) a décrit le
-cycle de vie d'un incident ; la qualification en est la deuxième étape. Ce chapitre en détaille
+cycle de vie d'un incident ; la qualification en est la troisième étape. Ce chapitre en détaille
 les deux décisions : la **catégorie** et la **priorité**.
 
 <TeacherNote title="Organisation du chapitre (environ 4 h)">
@@ -41,10 +41,11 @@ les deux décisions : la **catégorie** et la **priorité**.
 <KeyConcept title="Ce qui est touché, et dans quel ordre">
   La **catégorie** décrit *ce qui* est touché (réseau, application, poste de travail…). La
   **priorité** décrit *dans quel ordre* on s'en occupe. Les deux sont indépendantes : une panne
-  réseau peut être P1 (le lien Internet du siège) ou P4 (une prise murale d'une salle de réunion).
+  réseau peut être P1, la priorité la plus haute (le lien Internet du siège), ou P4, la plus basse
+  (une prise murale d'une salle de réunion).
 </KeyConcept>
 
-La catégorie sert surtout **après coup** :
+La catégorie sert dès la qualification, puis surtout **après coup** :
 
 - **orienter** le ticket vers la bonne équipe dès la qualification ;
 - **repérer les incidents répétés** sur un même composant (dix incidents « certificats » en un
@@ -113,8 +114,8 @@ le portail de réinitialisation ne répond plus, l'annuaire refuse toutes les co
   question="Le lien Internet d'une agence de 3 personnes tombe un samedi, agence fermée. Quelle affirmation est juste ?"
   options={[
     { text: "Catégorie Réseau, donc priorité élevée : le réseau est critique.", correct: false },
-    { text: "Catégorie Réseau ; la priorité se décide séparément, avec l'impact et l'urgence (ici faibles jusqu'à lundi).", correct: true },
+    { text: "Catégorie Réseau ; la priorité se décide séparément, avec l'impact et l'urgence (ici, personne n'est gêné avant lundi).", correct: true },
     { text: "Ce n'est pas un incident puisque personne n'est gêné.", correct: false },
   ]}
-  explanation="La catégorie ne dit rien de la priorité. C'est bien un incident (le service est interrompu), mais personne n'est gêné avant lundi : l'urgence est faible, à condition que le lien soit rétabli avant l'ouverture. La page suivante montre comment combiner impact et urgence."
+  explanation="La catégorie ne dit rien de la priorité. C'est bien un incident (le service est interrompu), mais personne n'est gêné avant lundi : l'urgence n'est pas élevée, à condition que le lien soit rétabli avant l'ouverture. La page suivante montre comment combiner impact et urgence."
 />

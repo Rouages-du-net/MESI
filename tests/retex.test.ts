@@ -180,7 +180,7 @@ test('blâme ou facteur contributif', () => {
 test('évaluateur d’actions : exemples chargés', () => {
   const niveaux = (i: number) => evaluerAction(EXEMPLES_ACTIONS[i].action, DATE_REX_FIL_ROUGE).map((c) => c.niveau);
   assert.deepEqual(niveaux(0), ['ok', 'ok', 'ok', 'ok', 'ok']);
-  assert.deepEqual(niveaux(1), ['ko', 'ok', 'ok', 'ok', 'attention']);
+  assert.deepEqual(niveaux(1), ['ko', 'ko', 'ok', 'ok', 'attention']);
   assert.deepEqual(niveaux(2), ['ko', 'ko', 'ko', 'attention', 'ko']);
   assert.deepEqual(niveaux(3), ['ok', 'attention', 'attention', 'ok', 'attention']);
   const vague = evaluerAction(EXEMPLES_ACTIONS[2].action, DATE_REX_FIL_ROUGE)[0];

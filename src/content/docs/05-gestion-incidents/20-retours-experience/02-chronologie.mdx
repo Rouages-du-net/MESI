@@ -34,7 +34,7 @@ décisions.
 
 | Heure (Paris) | Système | Équipe |
 |---|---|---|
-| 08:40 | Version 2.3.1 déployée sur les 4 serveurs | Tests de fumée OK |
+| 08:40 | Version 2.3.1 déployée sur les 4 serveurs | Tests de fumée (vérification rapide après déploiement) OK |
 | 08:45 | La mémoire croît de façon continue | Aucune alerte (pas de règle sur la mémoire) |
 | 10:30 | Processus arrêtés faute de mémoire, erreurs 502 | — |
 | 10:50 | Redémarrage : service rétabli… | Hypothèse : saturation ponctuelle |
@@ -91,13 +91,13 @@ reviennent à 02:00. Dans les deux cas, le changement a lieu à 01:00 UTC. Cons�
   Les durées se mesurent depuis le **début de l'impact**, établi par les journaux et les
   métriques, pas depuis l'ouverture du ticket ni depuis l'alerte. Dans le fil rouge, le ticket
   est ouvert à 10:36 ; partir de là ferait disparaître les 6 premières minutes de panne
-  ([chapitre 18](/05-gestion-incidents/18-classification-priorisation/01-categoriser/)).
+  ([chapitre 18](/05-gestion-incidents/18-classification-priorisation/05-delais-et-mesure/)).
 </CommonError>
 
 ## Les durées clés
 
 Une fois la chronologie établie, on en tire les durées qui alimentent les indicateurs du
-[chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/01-vocabulaire/) (MTTD, MTTA, MTTR) :
+[chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/07-mesurer/) (MTTD, MTTA, MTTR) :
 
 | Durée | De… à… | Fil rouge |
 |---|---|---|

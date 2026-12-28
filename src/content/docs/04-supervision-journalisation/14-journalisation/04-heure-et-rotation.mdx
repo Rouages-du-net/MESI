@@ -61,7 +61,7 @@ supervise comme le reste ([chapitre 13](/04-supervision-journalisation/13-superv
 
 ### UTC et RFC 3339
 
-Les lignes suivantes décrivent le **même instant** :
+Trois façons d'écrire le **même instant** ; la première est ambiguë :
 
 ```
 ❌ 07/12/2026 11:30                 → jour/mois ou mois/jour ? quel fuseau ? 11 h 30 à Paris ou à New York ?
@@ -92,7 +92,7 @@ que les systèmes gèrent correctement les changements d'heure.
 <KeyConcept title="UTC à l'écriture, heure locale à l'analyse">
   Écrire en UTC n'empêche pas de raisonner en heure locale. Une règle « connexion
   d'administrateur hors des heures ouvrées »
-  ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/)) convertit l'heure
+  ([chapitre 15](/04-supervision-journalisation/15-centraliser-journaux-et-traces/06-siem-et-exercice/)) convertit l'heure
   UTC en heure locale au moment de l'analyse, en tenant compte du changement d'heure.
 </KeyConcept>
 

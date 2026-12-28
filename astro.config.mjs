@@ -117,6 +117,14 @@ export default defineConfig({
   redirects,
   integrations: [
     starlight({
+      // Les longues lignes de code passent à la ligne : sur un écran étroit, rien n'est caché à droite.
+      // Le texte brut (journaux, schémas, tableaux alignés) garde sa mise en forme et défile.
+      expressiveCode: {
+        defaultProps: {
+          wrap: true,
+          overridesByLang: { 'text,txt,console,plaintext': { wrap: false } },
+        },
+      },
       title: 'Maintenance et exploitation des SI',
       description:
         "Cours interactif : maintenir, superviser et faire vivre un système d'information en production",

@@ -50,8 +50,8 @@ quoi), et constitue la référence en France pour fixer la durée de conservatio
   contrôle interne, où la CNIL indique une durée maximale de trois ans dans les cas les plus
   courants, ou en raison d'une obligation légale, d'une finalité précise ou d'un contexte de
   menace important, examinés au cas par cas ;
-- si les **données sources** sont conservées moins de six mois, les journaux ne doivent pas
-  conserver ces données au-delà de leur propre durée ;
+- si les **données sources** (celles que les opérations concernent) sont conservées moins de six
+  mois, les journaux ne doivent pas en garder une copie plus longtemps qu'elles ;
 - les journaux doivent faire l'objet de **mesures d'analyse automatique** pour détecter
   rapidement les usages indus : une journalisation que personne ne lit ne protège rien ;
 - des mesures techniques et organisationnelles doivent **limiter le risque de détournement de
@@ -135,7 +135,8 @@ loi française de transposition de NIS 2 (n° 2026-1234 du 23 décembre 2026) re
 détaillées à des décrets, attendus à cette date ([chapitre 27](/07-conformite-accessibilite/27-normes-certifications-reglementations/06-nis-2/)).
 
 <TeacherNote title="Points à vérifier avant le cours">
-  La promulgation de la loi transposant NIS 2, puis ses décrets, sont attendus : vérifiez leur état à la date du cours.
+  La loi transposant NIS 2 est promulguée, mais ses décrets d'application sont attendus : vérifiez leur
+  état à la date du cours.
 </TeacherNote>
 
 ## Protéger les journaux
@@ -149,7 +150,7 @@ quatre propriétés.
 | **Intégrité** : nul ne modifie ou ne supprime un journal sans que cela se voie | Droits restreints sur chaque machine (fichiers en `0640`, R26) ; **copie immédiate hors de la machine** ([page 2](/04-supervision-journalisation/14-journalisation/02-journald-et-rsyslog/)), car un attaquant devenu administrateur d'un serveur peut tout y modifier, sauf ce qui est déjà parti ; suppression réservée à quelques comptes sur le stockage central (R26+) ; stockage non modifiable pour les journaux de sécurité (verrouillage d'objets en mode conformité, support à écriture unique) |
 | **Confidentialité** : seuls ceux qui en ont besoin les lisent | Lecture au strict besoin, par rôle (R27) ; journalisation des consultations elles-mêmes ; transport chiffré, y compris sur le réseau interne (R17) |
 | **Cloisonnement** : la journalisation ne tombe pas avec ce qu'elle surveille | Collecteurs dans une zone d'administration séparée (R20), avec des comptes distincts de ceux de la production et, si possible, de l'annuaire principal ; flux des machines **vers** le collecteur, jamais l'inverse |
-| **Disponibilité** : les journaux sont là quand on en a besoin | Partition dédiée (R21) et supervision de l'espace disque (R22) ; sauvegarde du stockage central ([partie III](/03-sauvegarde-continuite/)), sans dépasser la durée de conservation ; **contrôle de couverture** (R12) : une machine qui n'envoie plus rien est une anomalie ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/)) |
+| **Disponibilité** : les journaux sont là quand on en a besoin | Partition dédiée (R21) et supervision de l'espace disque (R22) ; sauvegarde du stockage central ([partie III](/03-sauvegarde-continuite/)), sans dépasser la durée de conservation ; **contrôle de couverture** (R12) : une machine qui n'envoie plus rien est une anomalie ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/05-superviser-la-supervision/)) |
 
 journald sait aussi **sceller** ses fichiers (`Seal=yes`, clés créées par
 `journalctl --setup-keys`) : une modification ultérieure est détectée par `journalctl --verify`.

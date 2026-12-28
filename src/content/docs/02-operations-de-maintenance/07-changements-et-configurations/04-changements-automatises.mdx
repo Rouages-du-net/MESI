@@ -21,7 +21,7 @@ Une chaîne de déploiement fait déjà de la gestion des changements :
 | Revenir en arrière | Redéployer la version précédente |
 
 Un comité qui valide chaque déploiement à la main n'ajoute presque rien. Gardez-le pour ce que la chaîne ne
-couvre pas : schéma de base, réseau, fournisseurs.
+couvre pas : schéma de la base de données, réseau, fournisseurs.
 
 <Quiz
   client:visible
@@ -36,12 +36,12 @@ couvre pas : schéma de base, réseau, fournisseurs.
 
 ## Cinq indicateurs
 
-Le programme de recherche [DORA](https://dora.dev/guides/dora-metrics-four-keys/) en suit cinq.
+Le programme de recherche [DORA](https://dora.dev/guides/dora-metrics/) en suit cinq.
 
 | Indicateur | Question |
 |---|---|
 | **Fréquence de déploiement** | Livre-t-on souvent ? |
-| **Délai de mise en production** | Combien de temps entre l'écriture du code et sa livraison ? |
+| **Délai de mise en production** | Combien de temps entre la validation du code (le commit) et sa mise en production ? |
 | **Taux d'échec** | Quelle part des déploiements casse quelque chose ? |
 | **Délai de rétablissement** | Combien de temps pour s'en remettre ? |
 | **Taux de reprise** | Quelle part des déploiements n'était pas prévue, et corrige un incident ? |

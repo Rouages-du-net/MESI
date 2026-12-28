@@ -193,7 +193,7 @@ action(
 | Paramètre | Rôle |
 |---|---|
 | `StreamDriver="gtls"`, `StreamDriverMode="1"` | Chiffrement TLS obligatoire |
-| `StreamDriverAuthMode="x509/name"` et `PermittedPeers` | Vérifie que le certificat du collecteur porte bien ce nom : sans cela, on chiffre, mais on peut parler à un imposteur |
+| `StreamDriverAuthMode="x509/name"` et `PermittedPeers` | Vérifie que le certificat du collecteur porte bien ce nom ; en mode `anon`, on chiffre, mais on peut parler à un imposteur |
 | `template="RSYSLOG_SyslogProtocol23Format"` | Envoie au format RFC 5424 (année, fuseau, fraction de seconde) |
 | `queue.type="LinkedList"` + `queue.filename` | File en mémoire qui déborde sur disque si le collecteur ne répond plus |
 | `queue.maxDiskSpace="1g"` | Borne la place prise par cette file |
@@ -251,7 +251,7 @@ rsyslogd: error: peer name not authorized -  not permitted to talk to it. Names:
   stocker, des messages seront perdus. Le collecteur doit donc être supervisé
   ([chapitre 13](/04-supervision-journalisation/13-superviser/01-superviser-et-observer/)) et l'absence de messages d'une
   machine doit déclencher une alerte
-  ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/)).
+  ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/05-superviser-la-supervision/)).
 </KeyConcept>
 
 **RELP.** TCP seul ne garantit pas qu'un message parti a été écrit à l'arrivée : si la connexion
@@ -261,12 +261,12 @@ applicatif. Il ne fonctionne qu'entre logiciels qui le connaissent.
 
 <SelectionMultiple
   client:visible
-  question="Un collègue propose de retirer StreamDriverAuthMode et StreamDriverPermittedPeers, « puisque le flux est chiffré de toute façon ». Que se passe-t-il ?"
+  question="Un collègue propose de remplacer StreamDriverAuthMode=&quot;x509/name&quot; par « anon » et de retirer StreamDriverPermittedPeers, « puisque le flux est chiffré de toute façon ». Que se passe-t-il ?"
   elements={[
     { text: "Le flux reste chiffré.", correct: true, pourquoi: "StreamDriverMode=\"1\" impose toujours TLS." },
     { text: "L'émetteur ne vérifie plus à qui il parle : un imposteur qui se place sur le chemin peut recevoir les journaux.", correct: true, pourquoi: "Chiffrer sans authentifier le pair, c'est parler en secret à un inconnu." },
     { text: "Les messages ne sont plus envoyés au format RFC 5424.", correct: false, pourquoi: "Le format dépend du paramètre template, inchangé." },
     { text: "La file d'attente sur disque est désactivée.", correct: false, pourquoi: "Les paramètres queue.* sont indépendants de l'authentification." },
   ]}
-  explanation="L'essai avec un mauvais nom de pair montre que la vérification fonctionne : la connexion est refusée. Sans elle, rien ne l'aurait signalé."
+  explanation="L'essai avec un mauvais nom de pair montre que la vérification fonctionne : la connexion est refusée. En mode anon, un collecteur au mauvais nom reçoit les messages, et rien ne le signale."
 />

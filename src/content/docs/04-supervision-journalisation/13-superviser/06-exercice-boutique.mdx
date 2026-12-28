@@ -193,21 +193,22 @@ de la dernière heure, régulièrement ; il en reste 47,6 Go.
   Il manquera environ 10 Go dans 24 h ; le disque sera plein dans une vingtaine d'heures.
   C'est une alerte **préventive** : un ticket ou un avertissement en heures ouvrées, pas un
   réveil nocturne, sauf si l'échéance est de quelques heures. Il faut aussi chercher pourquoi
-  le volume croît (journaux de la base, archivage des WAL bloqué, table qui gonfle).
+  le volume croît (journaux de la base, archivage des WAL, les journaux de transactions de PostgreSQL, bloqué, table qui gonfle).
 
   **5. `client_id`.** Non : 336 millions de séries, que Prometheus ne supportera pas et qu'une
   offre SaaS facturée à la série rendrait ruineuses. L'identifiant (pseudonymisé si possible)
   va dans les **journaux** structurés
-  ([chapitre 14](/04-supervision-journalisation/14-journalisation/01-evenements-et-syslog/)), et l'identifiant de trace
+  ([chapitre 14](/04-supervision-journalisation/14-journalisation/03-journalisation-structuree/)), et l'identifiant de trace
   relie une requête lente à son journal
-  ([chapitre 15](/04-supervision-journalisation/15-centraliser-journaux-et-traces/01-pourquoi-et-architecture/)).
+  ([chapitre 15](/04-supervision-journalisation/15-centraliser-journaux-et-traces/05-traces-et-opentelemetry/)).
 
   **6. Boîte noire.** Un blackbox exporter **hébergé hors du site** de la boutique, qui teste
   `https://www.exemple.fr/` avec vérification du contenu, l'API de santé, la résolution DNS
   du domaine, et publie la date d'expiration du certificat ; un parcours synthétique toutes
   les minutes, avec un compte de test, qui s'arrête avant le paiement. Les alertes
   correspondantes, et la surveillance de la sonde elle-même, sont l'objet du
-  [chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/).
+  chapitre 16 ([règles d'alerte](/04-supervision-journalisation/16-analyser-alerter-detecter/03-regles-d-alerte/) et
+  [superviser la supervision](/04-supervision-journalisation/16-analyser-alerter-detecter/05-superviser-la-supervision/)).
 </details>
 
 <TeacherNote title="Prolongement">

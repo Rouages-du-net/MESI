@@ -49,17 +49,26 @@ echo | openssl s_client -connect localhost:443 \
     -servername "$(hostname -f)" 2>/dev/null |
   openssl x509 -noout -checkend $((30 * 86400)) \
     >/dev/null ||
-  alerte certificat "expire dans moins de 30 jours"
+  alerte certificat "expire sous 30 jours, ou illisible"
 ```
 
-La version complète, avec les inodes et les erreurs du journal, est dans le livre.
+Il reste à le lancer chaque matin à 6 heures, avec une ligne dans la `crontab` :
+
+```
+0 6 * * * /usr/local/bin/verification.sh
+```
+
+La commande `mail` demande une messagerie configurée sur le serveur. Deux contrôles restent à ajouter :
+
+- les **inodes**, les fiches qui décrivent chaque fichier : `df -i` montre s'il en manque ;
+- les **erreurs** du journal système : `journalctl --since "24 hours ago" -p err`.
 
 <Quiz
   client:visible
   question="Pourquoi le script n'utilise-t-il pas « set -e », qui arrête tout à la première erreur ?"
   options={[
     { text: "Parce que c'est plus lent.", correct: false },
-    { text: "Parce qu'un premier contrôle en échec empêcherait les suivants de s'exécuter.", correct: true },
+    { text: "Parce qu'une commande en erreur empêcherait les contrôles suivants de s'exécuter.", correct: true },
     { text: "Parce que « set -e » n'existe pas en Bash.", correct: false },
   ]}
   explanation="Pour une sauvegarde, on veut s'arrêter à la première erreur. Pour une série de contrôles indépendants, on veut tous les résultats."
@@ -88,11 +97,11 @@ Deux parades :
   message à une **personne** que s'il y a quelque chose à faire.
 </CommonError>
 
-<ExerciseBlock title="Provoquer chaque alerte" difficulty="moyen">
+<ExerciseBlock title="Provoquer chaque alerte" difficulty={2}>
 
 Sur une machine de test, remplacez la fonction `alerte` par un simple `echo`, puis déclenchez chaque alerte
 **volontairement** : abaissez le seuil du disque à 1 %, arrêtez un service, pointez vers un dossier de
-sauvegarde vide.
+sauvegarde vide, exigez 4 000 jours de validité pour le certificat au lieu de 30.
 
 <details>
 <summary>Pourquoi cet exercice ?</summary>

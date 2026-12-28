@@ -250,15 +250,15 @@ Le test (promtool 2.45) confirme quatre comportements :
 - l'EHPAD A, à jour, ne déclenche rien ;
 - l'EHPAD B déclenche l'alerte **2 h 11** après sa dernière copie : la condition « plus de 2 heures » est
   vraie à 2 h 01, puis viennent les 10 minutes du `for`. L'EHPAD C, dont le poste s'éteint, aussi ;
-- à 5 % d'erreurs, le seuil de 1,44 % est dépassé en 17,3 minutes (1,44 × 60 ÷ 5). L'alerte part à la 20ᵉ.
-  À 2 % d'erreurs, il en faudrait 46 : plus la panne est forte, plus l'alerte est rapide ;
+- à 5 % d'erreurs, le seuil de 1,44 % est dépassé en 17,3 minutes (1,44 × 60 ÷ 5). L'alerte part à la
+  20ᵉ minute. À 2 % d'erreurs, elle partirait à la 46ᵉ : plus la panne est forte, plus l'alerte est rapide ;
 - `CopieDegradeeAbsente` se déclenche quand toute la collecte a disparu
   ([superviser la supervision](/04-supervision-journalisation/16-analyser-alerter-detecter/05-superviser-la-supervision/)).
 
 <ExerciseBlock title="Lire les règles" difficulty={2}>
   <ReponseNumerique
     client:visible
-    question="Un poste de secours réussit sa dernière copie à 23 h 40, puis son disque tombe en panne. À quelle heure l'alerte CopieDegradeePerimee se déclenche-t-elle ? (Répondez en heures décimales : 1 h 51 = 1,85.)"
+    question="Un poste de secours réussit sa dernière copie à 23 h 40, puis perd sa connexion au réseau. À quelle heure l'alerte CopieDegradeePerimee se déclenche-t-elle ? (Répondez en heures décimales : 1 h 51 = 1,85.)"
     attendu={1.85}
     tolerance={0.01}
     unite="h"

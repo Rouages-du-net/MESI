@@ -27,7 +27,7 @@ Le **journal de décisions** est le plus rare, et l'un des plus utiles : quelque
 et la raison. Sans lui, on refait la même erreur, ou l'on garde dix ans une contrainte disparue.
 
 ```markdown
-## 2026-03-12 : rester sur la version 11 du client LDAP
+## 2026-03-12 : rester en version 11 du client d'annuaire
 Raison   : la 12 coupe les connexions inactives, défaut
            signalé à l'éditeur
 Décidé par : équipe exploitation
@@ -43,7 +43,8 @@ Quatre critères comptent plus que la marque :
 3. **Garde-t-il l'historique** des modifications ?
 4. **L'équipe s'en sert-elle déjà ?** Un outil moyen et utilisé vaut mieux qu'un bon outil vide.
 
-Beaucoup d'équipes techniques rangent leurs fiches dans **Git**, en Markdown. On y gagne l'historique, la
+Beaucoup d'équipes techniques rangent leurs fiches dans **Git**, un outil qui garde toutes les versions
+des fichiers, en Markdown, du texte à la mise en forme très simple. On y gagne l'historique, la
 relecture avant publication, et une copie complète sur chaque poste, lisible hors ligne.
 
 <Quiz
@@ -64,11 +65,11 @@ Une fiche fausse est pire qu'une fiche absente : on la suit.
 - Chaque fiche a **un responsable** et une **date de revue**.
 - On la corrige **pendant** l'incident où l'on découvre l'erreur, pas « plus tard ».
 - Un changement qui rend une fiche fausse n'est terminé qu'une fois la fiche à jour.
-- On **supprime** les fiches des systèmes disparus.
+- On **archive** les fiches des systèmes disparus, pour qu'elles ne sortent plus dans les recherches.
 
 <ReponseNumerique
   client:visible
-  question="Une équipe a 60 fiches, à revoir une fois par an. Une revue prend 20 minutes. Combien d'heures par mois faut-il prévoir ?"
+  question="Une équipe a 60 fiches, à revoir une fois par an. Une revue prend 20 minutes. Combien d'heures par mois faut-il prévoir (en décimal : 1,5 pour 1 h 30) ?"
   attendu={1.67}
   tolerance={0.1}
   unite="h"

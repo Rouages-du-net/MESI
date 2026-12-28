@@ -15,7 +15,7 @@ import SimulateurCompteurs from '@/components/interactive/SimulateurCompteurs';
 import ExplorateurHistogramme from '@/components/interactive/ExplorateurHistogramme';
 
 PromQL est le langage de requête de Prometheus. Il sert aux graphiques de Grafana, aux règles
-d'alerte ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/)) et aux
+d'alerte ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/03-regles-d-alerte/)) et aux
 analyses ponctuelles. Quelques fonctions couvrent l'essentiel des besoins.
 
 Les exemples portent sur deux serveurs : `web1` sert 10 requêtes/s réussies et 0,1 en erreur ;
@@ -100,7 +100,8 @@ histogram_quantile(0.95,
   sum by (le) (rate(http_request_duration_seconds_bucket{job="boutique"}[5m])))
 ```
 
-Dans l'exemple du livre, le résultat est 1,61 s. Les erreurs courantes :
+Avec les histogrammes de deux serveurs, dont `web2` nettement plus lent que `web1`, le résultat est
+1,61 s. Les erreurs courantes :
 
 | Requête | Résultat | Problème |
 |---|---|---|
@@ -113,8 +114,8 @@ par route.
 
 L'explorateur applique l'algorithme de `histogram_quantile()` : rang visé = q × total,
 interpolation linéaire dans la tranche qui contient ce rang (la première tranche part de 0),
-et borne de la dernière tranche finie si le rang tombe dans `+Inf`. Comparez les deux routes
-de l'exercice, puis ajoutez à `/commande` une tranche `2,5` avec un effectif cumulé de 9,6 :
+et borne de la dernière tranche finie si le rang tombe dans `+Inf`. Comparez les deux
+scénarios « Exercice » de l'outil (`/produits` et `/commande`), puis ajoutez à `/commande` une tranche `2,5` avec un effectif cumulé de 9,6 :
 le p95 devient lisible (environ 2,43 s).
 
 <ExplorateurHistogramme client:visible />

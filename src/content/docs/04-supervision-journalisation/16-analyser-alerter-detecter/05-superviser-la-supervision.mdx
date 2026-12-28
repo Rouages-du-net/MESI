@@ -19,7 +19,7 @@ Plusieurs défaillances produisent ce silence :
 | Un exportateur s'arrête | Plus de données pour ce serveur ; les alertes fondées dessus ne peuvent plus se déclencher | Alerte `up == 0` ; `absent()` pour les métriques indispensables |
 | Un script ne publie plus (tâche planifiée supprimée) | La dernière valeur reste figée | Publier un horodatage et alerter sur son âge (`TestRestaurationAbsent`, page 3) |
 | Prometheus est arrêté ou saturé | Plus aucune règle évaluée | Alerte « homme mort » |
-| Alertmanager ne peut plus envoyer (serveur de courriel, passerelle d'astreinte en panne) | Les alertes sont évaluées mais n'arrivent nulle part | Alerte « homme mort » ; suivi des échecs d'envoi (`alertmanager_notifications_failed_total`) |
+| Alertmanager ne peut plus envoyer (serveur de courriel, passerelle d'astreinte en panne) | Les alertes sont évaluées mais n'arrivent nulle part | Suivi des échecs d'envoi, par récepteur (`alertmanager_notifications_failed_total`) ; l'alerte « homme mort » ne voit que la perte de tout envoi vers l'extérieur |
 | Le site entier (centre de données, lien internet) est coupé | Prometheus, Alertmanager et les serveurs de messagerie tombent ensemble | Sonde **externe** et service d'homme mort **hébergés ailleurs** |
 
 ## L'alerte « homme mort »

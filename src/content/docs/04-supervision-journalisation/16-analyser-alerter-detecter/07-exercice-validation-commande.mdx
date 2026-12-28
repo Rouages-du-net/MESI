@@ -16,8 +16,8 @@ import ReponseNumerique from '@/components/interactive/ReponseNumerique';
 [chapitre 13](/04-supervision-journalisation/13-superviser/01-superviser-et-observer/) a pour SLO : « 99,5 % des
 validations de commande réussissent, sur 30 jours glissants ». L'objectif interne de latence est
 un p95 inférieur à 2 secondes pour `/commande`. Le 16 février 2026, l'astreinte est appelée à
-14:10 UTC. Les alertes en place sont celles de la page 3, et l'équipe dispose de la plateforme de
-journaux du [chapitre 15](/04-supervision-journalisation/15-centraliser-journaux-et-traces/01-pourquoi-et-architecture/)
+14:10 UTC. Les alertes en place appliquent la méthode de la page 3 à la validation de commande : ce sont
+celles que vous écrirez à la question 4. L'équipe dispose de la plateforme de journaux du [chapitre 15](/04-supervision-journalisation/15-centraliser-journaux-et-traces/01-pourquoi-et-architecture/)
 (champs ECS).
 
 <TeacherNote title="Déroulement (1 h)">
@@ -467,7 +467,8 @@ L'équipe a fait un retour arrière vers la version 4.17.2 à 14:16.
   2 minutes de `for`. C'est le prix de la protection contre les fausses alertes : avec 100 %
   d'erreurs, le seuil serait franchi en un peu plus de 4 minutes (alerte à 14:07) ; avec 25 %
   d'erreurs, l'alerte ne se serait jamais déclenchée pendant ces 16 minutes (6,7 % sur l'heure),
-  et seule l'alerte lente (6 h) aurait fini par sonner si le problème avait duré.
+  et seule une alerte lente (fenêtre de 6 h, comme celle de la page 3) aurait fini par sonner si le
+  problème avait duré.
 
   Mais les clients souffraient dès 13:55 d'une **lenteur** de près de 5 secondes, et l'alerte
   `CommandeLente` s'est déclenchée à 13:58… en `warning`, donc par courriel. C'est là qu'il y a

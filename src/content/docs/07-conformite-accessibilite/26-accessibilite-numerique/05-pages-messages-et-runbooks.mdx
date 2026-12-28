@@ -100,7 +100,7 @@ Puis la version corrigée :
     { text: "Remplacer le div par <button type=\"button\">.", correct: true },
     { text: "Agrandir le texte et changer la couleur.", correct: false },
   ]}
-  explanation="Un aria-label ne rend pas l'élément atteignable au clavier. Le vrai bouton apporte d'un coup le focus, les touches et l'annonce."
+  explanation="Un aria-label donne à l'élément un nom, lu par le lecteur d'écran. Il ne le rend pas atteignable au clavier. Le vrai bouton apporte d'un coup le focus, les touches et l'annonce."
 />
 
 La page d'état doit aussi **survivre à la panne** : hébergée ailleurs que le service, légère,
@@ -111,11 +111,11 @@ presque statique. Le
 
 Comparez :
 
-```text
+```text wrap
 ⚠️🔴 INC0042 P1 — LB prod KO, 5xx sur front, rollback en cours, ETA ~30min
 ```
 
-```text
+```text wrap
 Incident en cours sur l'espace clients — 7 décembre 2026, 10 h 05 (heure de Paris)
 
 Ce qui ne fonctionne pas : la connexion à l'espace clients échoue.

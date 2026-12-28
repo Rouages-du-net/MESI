@@ -24,7 +24,10 @@ fichiers produits en 24 heures sur quelques machines représentatives (`du` sur 
 journée, `journalctl --disk-usage` avant et après), en période chargée.
 
 **2. Mesurer le rapport entre volume indexé et volume brut.** Il dépend du format des journaux,
-des champs indexés et de la compression. Sur la plate-forme de test, après fusion des segments :
+des champs indexés et de la compression. Quatre mots de vocabulaire : Elasticsearch découpe un index en
+**fragments** (*shards*) ; chaque fragment a une copie **primaire** et, en option, des copies de secours,
+les **répliques** ; sur le disque, un fragment est fait de fichiers appelés **segments**, fusionnés peu
+à peu. Sur la plate-forme de test, après fusion des segments :
 
 | Source | Brut | Indexé (copie primaire) | Rapport |
 |---|---|---|---|
@@ -53,9 +56,9 @@ serveurs web 4 Go par jour chacun de journaux d'accès : 32,5 Go bruts par jour.
 le reste 180 jours, le besoin tombe à (20 × 2 × 30 + 12,5 × 2 × 180) / 1 000 ≈ 5,7 To, environ
 7,6 To avec la marge.
 
-<KeyConcept title="La durée de conservation est le premier levier">
-  Dans l'exemple, les journaux d'accès font plus de 60 % du volume quotidien (20 Go sur 32,5). Les garder 30 jours au lieu
-  de 180 divise le besoin par deux. Une durée par catégorie, justifiée par l'usage (diagnostic,
+<KeyConcept title="La durée de conservation, un levier puissant">
+  Dans l'exemple, les journaux d'accès font plus de 60 % du volume quotidien (20 Go sur 32,5). Les
+  garder 30 jours au lieu de 180 divise le besoin par deux. Une durée par catégorie, justifiée par l'usage (diagnostic,
   sécurité, obligation légale), est aussi ce qu'attend le RGPD : ne pas garder plus longtemps que
   nécessaire.
 </KeyConcept>

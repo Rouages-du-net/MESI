@@ -42,7 +42,7 @@ site tiède, selon AWS).
 - **Réplication synchrone ou asynchrone.** En synchrone, une écriture n'est confirmée qu'une
   fois enregistrée sur les deux sites : perte nulle, mais chaque écriture subit la latence entre
   sites, ce qui limite la distance (quelques dizaines de kilomètres en pratique). En
-  asynchrone, la perte est de quelques secondes à quelques minutes, sans limite de distance.
+  asynchrone, la perte est de quelques secondes, parfois quelques minutes si la réplique a pris du retard, sans limite de distance.
   Le [chapitre 21](/06-disponibilite-resilience/21-architectures-haute-disponibilite/03-replication-et-sites/)
   détaille ces architectures.
 - **L'actif-actif n'est pas magique.** Un RTO n'est jamais exactement nul (détection, sessions
@@ -50,7 +50,8 @@ site tiède, selon AWS).
   gestion des conflits d'écriture.
 - **Le *split-brain*** (cerveau divisé) : après une coupure entre sites, chacun se croit seul
   survivant et accepte des écritures ; les données divergent. Le remède est un **arbitre**
-  (quorum, témoin sur un troisième site) qui décide quel site reste actif.
+  qui décide quel site reste actif : un vote à la majorité (*quorum*), ou un témoin sur un troisième
+  site.
 - **Un site de secours qui tourne n'est pas un site testé.** Seule une bascule réelle, exercée,
   prouve qu'il peut porter la production.
 - **Aucune de ces stratégies ne remplace la sauvegarde** : la réplication recopie la

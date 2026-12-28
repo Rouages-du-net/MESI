@@ -9,7 +9,7 @@ export default function FenetreExposition() {
   const n = lireChamps(v);
   const phrase = (nom: string, x: number) => {
     const e = exposition(n!.attaques, x);
-    return e === 0 ? `${nom} a corrigé avant les attaques.` : `${nom} est restée exposée ${formatNombre(e, 0)} jour${e > 1 ? 's' : ''} aux attaques.`;
+    return e === 0 ? `${nom} a corrigé à temps.` : `${nom} est restée exposée ${formatNombre(e, 0)} jour${e > 1 ? 's' : ''} aux attaques.`;
   };
   return (
     <Outil titre="🪟 La course entre le correctif et l’attaque">

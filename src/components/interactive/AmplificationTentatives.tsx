@@ -24,7 +24,7 @@ export default function AmplificationTentatives() {
         </div>
         <div className="outil-curseur">
           <label htmlFor={`${id}-c`}>
-            Couches qui réessaient chacune (navigateur, API, service, base…) : <strong>{couches}</strong>
+            Couches qui réessaient chacune (navigateur, passerelle d’API, service…) : <strong>{couches}</strong>
           </label>
           <input id={`${id}-c`} type="range" min={1} max={5} value={couches} onChange={(e) => setCouches(Number(e.target.value))} />
         </div>

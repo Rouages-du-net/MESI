@@ -35,7 +35,7 @@ en cas de panne (le RPO, [chapitre 10](/03-sauvegarde-continuite/10-objectifs-de
 />
 
 <Diagramme
-  titre="Réplication asynchrone : l'application est confirmée avant que la réplique ait reçu l'écriture"
+  titre="Réplication asynchrone : l'écriture est confirmée à l'application avant que la réplique l'ait reçue"
   code={`sequenceDiagram
     participant A as Application
     participant P as Base primaire
@@ -60,8 +60,8 @@ la lumière fixe un plancher que rien ne peut abaisser.
 
 <CalculateurReplication client:visible />
 
-Quelques millisecondes semblent négligeables. Mais une transaction qui enchaîne vingt
-écritures, ou un traitement par lots qui écrit les lignes une à une, multiplie ce délai.
+Quelques millisecondes semblent négligeables. Mais l'attente a lieu à chaque validation : un
+traitement par lots qui écrit et valide les lignes une à une paie ce délai à chaque ligne.
 Entre Paris et New York, une écriture synchrone ne peut pas descendre sous 75 ms : on n'y
 réplique qu'en asynchrone.
 
@@ -85,7 +85,7 @@ synchronous_commit = on`}
 # postgresql.conf du primaire : deux répliques, la confirmation d'une seule suffit
 synchronous_standby_names = 'ANY 1 (zone_b, zone_c)'
 synchronous_commit = on        # attendre l'écriture sur disque de la réplique
-wal_level = replica
+wal_level = replica            # journaliser de quoi alimenter une réplique
 
 # Réplique uniquement asynchrone : la laisser hors de synchronous_standby_names.
 # Ne pas confondre avec synchronous_commit = off, qui n'attend même pas
@@ -110,7 +110,7 @@ wal_level = replica
 | Stratégie | Principe | RPO | RTO | Coût et difficulté |
 |---|---|---|---|---|
 | **Plusieurs zones d'une même région** | Salles indépendantes (énergie, réseau, refroidissement) à quelques dizaines de km | 0 avec réplication synchrone | Secondes à minutes, automatique | Modérés : le choix par défaut dans le cloud |
-| **Site de secours (actif-passif)** | Second site dans une autre région, alimenté par réplication asynchrone | Secondes à minutes | Minutes à heures, souvent décidée par un humain | Le site de secours doit être testé, sinon il ne marchera pas le jour venu |
+| **Site de secours (actif-passif)** | Second site dans une autre région, alimenté par réplication asynchrone | Secondes à minutes | Minutes à heures, bascule souvent décidée par un humain | Le site de secours doit être testé, sinon il ne marchera pas le jour venu |
 | **Plusieurs régions actives** | Chaque région sert ses utilisateurs | Dépend de la conception | Secondes | Élevés : chaque donnée doit avoir une règle de cohérence |
 
 Pour diriger les utilisateurs vers le bon site, on utilise un **DNS géographique** (réponse
@@ -137,7 +137,8 @@ des **conflits** : deux sites modifient la même donnée au même moment.
   Quand deux sites ne peuvent plus communiquer, un système qui écrit des deux côtés doit
   choisir : continuer à accepter les écritures partout (et réconcilier plus tard des données
   devenues différentes), ou refuser les écritures d'un côté (et être partiellement
-  indisponible). C'est ce qu'énonce le **théorème CAP**. Le bon choix dépend des données : un
+  indisponible). C'est ce qu'énonce le **théorème CAP** (*Consistency, Availability, Partition
+  tolerance* : cohérence, disponibilité, tolérance aux coupures). Le bon choix dépend des données : un
   panier peut diverger quelques minutes, un solde bancaire non.
 </KeyConcept>
 

@@ -19,7 +19,7 @@ pas en salle serveur : ils viennent du métier, et ils déterminent le coût de 
 
 <TeacherNote title="Organisation du chapitre (environ 2 h 30)">
   <ul>
-    <li>Définitions et analyse d'impact : 45 min, avec un jeu de rôle « responsable métier » en fin de page.</li>
+    <li>Définitions et analyse d'impact : 45 min, avec le quiz sur la paie et la sélection multiple en fin de page.</li>
     <li>Calcul de ce que l'on tient : 1 h, autour du calculateur.</li>
     <li>Exercice de la boutique : 45 min.</li>
   </ul>
@@ -94,7 +94,7 @@ Analysis* ; « bilan d'impact sur l'activité » dans la version française de l
 Responsable : directrice des ressources humaines
 - La paie est calculée du 20 au 25 de chaque mois.
 - Les variables (heures, absences) sont saisies au fil du mois ; elles existent aussi
-  dans les feuilles de temps signées des managers.
+  dans les feuilles de temps signées des chefs de service.
 - Un retard de versement des salaires est inacceptable.`}
   question="Quel RPO proposer pour la paie ?"
   options={[
@@ -111,8 +111,11 @@ Un même système a souvent **deux** RPO réels :
 
 | Sinistre | Ce qui sert à restaurer | Perte réelle |
 |---|---|---|
-| **Panne matérielle**, perte du site | Réplique synchrone ou asynchrone | Zéro à quelques secondes |
+| **Panne matérielle**, perte du site | Réplique synchrone ou asynchrone | Zéro (synchrone) ; quelques secondes, parfois minutes (asynchrone) |
 | **Erreur humaine, corruption, rançongiciel** | Sauvegarde ou restauration à un instant donné | Depuis le dernier point sain **avant** l'erreur |
+
+Une réplique **synchrone** reçoit chaque écriture avant que celle-ci soit confirmée : rien n'est perdu.
+Une réplique **asynchrone** la reçoit un peu après : on perd ce qui n'a pas encore été transmis.
 
 La réplication recopie l'erreur (chapitre 9) : un RPO de « quelques secondes » grâce à la
 réplication ne vaut que pour la panne matérielle. Pour une suppression accidentelle, c'est la
@@ -122,7 +125,7 @@ point **antérieur à l'intrusion**.
 <ExerciseBlock title="À vous" difficulty={2}>
   <SelectionMultiple
     client:visible
-    question="Une base de commandes a une réplique asynchrone dans une autre région (retard moyen : 2 secondes) et une sauvegarde complète chaque nuit. Quelles affirmations sont justes ?"
+    question="Une base de commandes a une réplique asynchrone dans une autre région (retard moyen : 2 secondes) et une sauvegarde complète chaque nuit à 1 h. Quelles affirmations sont justes ?"
     elements={[
       { text: "Si le centre de données principal brûle, la perte est de l'ordre de quelques secondes.", correct: true, pourquoi: "On bascule sur la réplique, à laquelle il manque les dernières secondes non transmises." },
       { text: "Si un développeur supprime la table des commandes à 16 h, on la récupère sur la réplique.", correct: false, pourquoi: "La suppression a été répliquée en 2 secondes." },

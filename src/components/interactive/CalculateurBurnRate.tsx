@@ -90,7 +90,7 @@ export default function CalculateurBurnRate() {
                     {formatDuree(a.heures * 60)} / {a.courte}
                   </td>
                   <td>{a.action}</td>
-                  <td>{valide ? (burn >= seuil ? 'oui' : 'non') : '—'}</td>
+                  <td>{valide ? (burn >= seuil - 1e-6 ? 'oui' : 'non') : '—'}</td>
                 </tr>
               );
             })}

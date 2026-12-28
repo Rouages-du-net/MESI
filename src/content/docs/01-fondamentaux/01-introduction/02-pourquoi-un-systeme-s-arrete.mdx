@@ -49,7 +49,8 @@ Les six premiers mois, tout semble normal. Le premier danger, les failles, ne fa
 
 ## Les certificats, de plus en plus courts
 
-Un certificat TLS public pouvait durer 398 jours. Les autorités de certification et les éditeurs de
+Un certificat TLS est le fichier qui prouve l'identité d'un site et permet l'adresse en `https`. Un certificat
+public pouvait durer 398 jours. Les autorités de certification et les éditeurs de
 navigateurs ont voté une réduction par étapes (décision SC-081v3 du CA/Browser Forum, avril 2025). Essayez
 avec vos propres certificats.
 
@@ -57,7 +58,7 @@ avec vos propres certificats.
 
 <ReponseNumerique
   client:visible
-  question="En 2029, un certificat durera 47 jours au plus. Si l'on renouvelle quand il reste 17 jours, combien de renouvellements par an pour 10 certificats ?"
+  question="À partir du 15 mars 2029, un certificat durera 47 jours au plus. Si l'on renouvelle quand il reste 17 jours, combien de renouvellements par an pour 10 certificats ?"
   attendu={122}
   tolerance={3}
   unite="renouvellements"

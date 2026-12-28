@@ -49,11 +49,11 @@ Deux règles :
   client:visible
   question="Même volume, mais recevoir un disque prend 10 jours. Que faire ?"
   options={[
-    { text: "Contrôler tous les jours et garder le seuil à 85 %.", correct: false },
+    { text: "Garder le seuil à 85 % et contrôler tous les 15 jours.", correct: false },
     { text: "Abaisser le seuil, par exemple à 80 %.", correct: true },
     { text: "Rien : 8 jours, c'est presque 10.", correct: false },
   ]}
-  explanation="Avec un seuil à 80 %, il reste 13 jours au pire. Contrôler chaque jour marcherait aussi (14 jours), mais avec une marge plus fragile si quelqu'un est absent. L'idéal : une alerte automatique et un seuil bas."
+  explanation="Avec un seuil à 80 %, il reste 13 jours au pire. Un contrôle tous les 15 jours peut ne rien laisser (15 − 15 = 0). Garder 85 % et contrôler chaque jour suffirait (14 jours), mais avec une marge plus fragile si quelqu'un est absent. L'idéal : une alerte automatique et un seuil bas."
 />
 
 <KeyConcept title="Un seuil se calcule">

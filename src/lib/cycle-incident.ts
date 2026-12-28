@@ -414,8 +414,8 @@ export function decider(s: Situation): Decision {
     escalades.push('Escalade fonctionnelle : P1 sans piste après 30 min, on appelle le niveau suivant');
   if (s.priorite === 'P1' && s.dureeMin >= SEUILS.p1NonRetabliMin)
     escalades.push('Escalade hiérarchique et expert supplémentaire : P1 non rétabli après 2 h');
-  if (s.securite) escalades.push('Prévenir le responsable de la sécurité (et le DPO si des données personnelles sont en jeu)');
-  if (s.donnees && !s.securite) escalades.push('Prévenir le DPO : la question de la notification RGPD se pose');
+  if (s.securite) escalades.push('Prévenir le responsable de la sécurité (et le délégué à la protection des données, DPO, si des données personnelles sont en jeu)');
+  if (s.donnees && !s.securite) escalades.push('Prévenir le délégué à la protection des données (DPO) : la question de la notification RGPD se pose');
 
   return { niveau: criteres.length > 0 ? 'majeur' : 'incident', criteres, escalades };
 }

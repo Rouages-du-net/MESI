@@ -81,7 +81,7 @@ export default function CalculateurRaid() {
                 <div>
                   <dt>Capacité utile</dt>
                   <dd>
-                    {formatNombre(b.capaciteUtile, 0)} To ({formatNombre((b.capaciteUtile / (nd * t)) * 100, 0)} %)
+                    {formatNombre(b.capaciteUtile, 1)} To ({formatNombre((b.capaciteUtile / (nd * t)) * 100, 0)} %)
                   </dd>
                 </div>
                 <div className={b.pannesGaranties === 0 ? 'depasse' : ''}>
@@ -107,7 +107,7 @@ export default function CalculateurRaid() {
                   <tbody>
                     <tr>
                       <th scope="row">Données à relire sur les disques restants</th>
-                      <td>{formatNombre(b.aRelirePourReconstruire, 0)} To</td>
+                      <td>{formatNombre(b.aRelirePourReconstruire, 1)} To</td>
                     </tr>
                     <tr>
                       <th scope="row">Probabilité d’au moins une erreur de lecture, au taux annoncé</th>

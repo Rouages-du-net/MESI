@@ -62,9 +62,10 @@ une adresse IP virtuelle se déplace en une seconde.
 
 <ChronologieBascule client:visible />
 
-Prenez un contrôleur qui vérifie toutes les 5 s, bascule après 3 échecs avec un délai de 3 s,
-puis modifie un enregistrement DNS de TTL 60 s. Au pire, la coupure dépasse 80 s : une bascule
-« automatique » n'est pas forcément rapide.
+Prenez un contrôleur qui vérifie toutes les 5 s et bascule après 3 échecs, avec un délai d'attente
+de 3 s. Il contrôle ensuite le secondaire (3 s au plus), puis modifie un enregistrement DNS de TTL
+60 s. Au pire, la coupure dure environ 18 + 3 + 60 = 81 s : une bascule « automatique » n'est pas
+forcément rapide.
 
 Réduire l'intervalle ou le seuil raccourcit la détection, mais rend la bascule nerveuse : une coupure
 réseau de deux secondes suffit alors à la déclencher.
@@ -73,8 +74,8 @@ réseau de deux secondes suffit alors à la déclencher.
   Une fois la bascule faite, le retour sur le nœud d'origine (*failback*) doit être une
   **décision humaine**, prise après avoir compris la panne et vérifié que les données du nœud
   d'origine sont à jour. Un retour automatique, déclenché dès que l'ancien actif répond, fait
-  osciller le service entre deux nœuds (*flapping*) dès que la panne est intermittente :
-  c'est le rôle de l'option `nopreempt` de keepalived vue au [chapitre 21](/06-disponibilite-resilience/21-architectures-haute-disponibilite/02-actif-passif-actif-actif/).
+  osciller le service entre deux nœuds (*flapping*) dès que la panne est intermittente.
+  L'option `nopreempt` de keepalived empêche ce retour automatique : voir le [chapitre 21](/06-disponibilite-resilience/21-architectures-haute-disponibilite/02-actif-passif-actif-actif/).
 </KeyConcept>
 
 <CommonError title="Le contrôleur de bascule, nouveau point unique de défaillance">
@@ -165,8 +166,10 @@ sudo pcs stonith fence noeud2
 ```
 
 Les anciens noms de paramètres `ipaddr`, `login` et `passwd`, que l'on trouve dans beaucoup
-de documentations, sont encore acceptés mais dépréciés. `password_script` évite de laisser le
-mot de passe en clair dans l'historique du shell et dans la configuration affichée.
+de documentations, sont encore acceptés mais dépréciés. `password_script` désigne un script à
+écrire vous-même, lisible par `root` seul (`chmod 700`), qui affiche le mot de passe sur sa sortie
+standard. Il évite de laisser le mot de passe en clair dans l'historique du shell et dans la
+configuration affichée.
 
 Avec deux nœuds, une coupure du lien peut pousser chacun à éteindre l'autre au même instant. On
 donne une avance à l'un des deux : `pcmk_delay_base=5s` sur l'agent `isoler-noeud1` laisse au
@@ -205,7 +208,7 @@ nœud 1 cinq secondes pour agir le premier.
 
 - une procédure écrite de résolution d'un split-brain : quel nœud fait foi, comment
   récupérer les écritures de l'autre ;
-- un exercice régulier : couper le lien entre nœuds et vérifier que **un seul** reste actif
+- un exercice régulier : couper le lien entre nœuds et vérifier qu'**un seul** reste actif
   (les [tests de résilience](/06-disponibilite-resilience/23-tests-de-resilience/02-injecter-et-se-proteger/)
   du chapitre 23) ;
 - un test réel de l'isolement, pas seulement de sa configuration.
@@ -221,12 +224,12 @@ nœud 1 cinq secondes pour agir le premier.
   />
   <ReponseNumerique
     client:visible
-    question="Une bascule vérifie toutes les 2 s, après 4 échecs consécutifs. Quelle est la plus longue coupure du lien de surveillance qui ne déclenche PAS de bascule, en secondes ?"
+    question="Un contrôleur vérifie toutes les 2 s et bascule après 4 échecs consécutifs. Jusqu'à quelle durée, en secondes, une coupure du lien de surveillance ne déclenche-t-elle JAMAIS de bascule ? (On néglige le délai d'attente des contrôles.)"
     attendu={6}
     tolerance={0}
     unite="s"
-    indice="Une coupure qui ne fait échouer que trois contrôles consécutifs ne suffit pas."
-    solution="Trois contrôles en échec, espacés de 2 s, couvrent (4 − 1) × 2 = 6 s. Au-delà, le quatrième échec déclenche la bascule."
+    indice="Il faut quatre contrôles en échec de suite. Combien de secondes séparent le premier du quatrième ?"
+    solution="Quatre contrôles consécutifs s'étalent sur (4 − 1) × 2 = 6 s. Une coupure plus courte en fait échouer trois au plus. Au-delà de 6 s, elle peut en faire échouer quatre, selon l'instant où elle commence."
   />
   <Quiz
     client:visible

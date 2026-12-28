@@ -113,7 +113,7 @@ export default function SimulateurRetention() {
           Même règle que <code>restic forget --keep-daily --keep-weekly --keep-monthly --keep-yearly</code> :
           pour chaque niveau, on garde la sauvegarde la plus récente de chaque jour, semaine (ISO,
           du lundi au dimanche), mois ou année. Un même point peut compter pour plusieurs niveaux :
-          le total est donc inférieur à la somme des niveaux.
+          le total est donc souvent inférieur à la somme des niveaux.
         </p>
       </div>
     </section>

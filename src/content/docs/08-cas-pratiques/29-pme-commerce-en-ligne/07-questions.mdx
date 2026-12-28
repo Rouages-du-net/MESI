@@ -148,7 +148,7 @@ import ReponseNumerique from '@/components/interactive/ReponseNumerique';
       { text: "Regarder ce qui a changé et atténuer : dépendances (prestataire de paiement), métriques par serveur pour retirer un serveur malade, désactivation d'une fonction non essentielle.", correct: true },
       { text: "Attendre la fin du pic pour ne rien aggraver.", correct: false },
     ]}
-    explanation="On atténue d'abord, on cherche la cause ensuite (chapitre 17). Pendant le gel, aucun changement n'a été autorisé : les dépendances externes sont les premiers suspects."
+    explanation="On atténue d'abord, on cherche la cause ensuite (chapitre 17). Pendant le gel, seuls des changements urgents sont permis : s'il n'y en a pas eu, les dépendances externes sont les premiers suspects."
   />
 </ExerciseBlock>
 
@@ -164,8 +164,8 @@ import ReponseNumerique from '@/components/interactive/ReponseNumerique';
 
   **Premières actions** :
 
-  1. chercher ce qui a changé. Le gel interdit tout changement : on soupçonne donc les dépendances, à
-     commencer par le prestataire de paiement ;
+  1. chercher ce qui a changé. Le gel n'admet que les changements urgents : s'il n'y en a pas eu,
+     on soupçonne les dépendances, à commencer par le prestataire de paiement ;
   2. lire les métriques par serveur ; si un seul est en cause, le retirer du répartiteur ;
   3. couper une fonction non essentielle, comme les recommandations.
 

@@ -27,7 +27,7 @@ Les actions d'**atténuation** (*mitigation*), de la plus sûre à la plus risqu
 | Action | Quand l'envisager | Précaution |
 |---|---|---|
 | **Revenir à la version précédente** (*rollback*) | Un déploiement ou un changement de configuration a précédé l'incident | Vérifier la compatibilité avec les données (migration de schéma) |
-| **Désactiver une fonctionnalité** (*feature flag*) | La panne vient d'une fonctionnalité précise | Prévoir les drapeaux au déploiement, pas pendant l'incident |
+| **Désactiver une fonctionnalité** (*feature flag*) | La panne vient d'une fonctionnalité précise | Prévoir ces interrupteurs (« drapeaux ») dans le code avant la mise en production, pas pendant l'incident |
 | **Basculer** vers un site ou un serveur de secours | Un composant ou un site entier est en panne | Bascule testée ([chapitres 22](/06-disponibilite-resilience/22-redondance-et-bascule/03-bascule-et-split-brain/) et [23](/06-disponibilite-resilience/23-tests-de-resilience/01-principes/)) ; attention au retour |
 | **Délester** (limiter le trafic, page d'attente) | Surcharge | Prévenir les utilisateurs ; un service partiel vaut mieux qu'une panne totale |
 | **Ajouter de la capacité** | Saturation progressive et identifiée | Inutile contre une fuite ou une boucle : on ne fait que retarder |

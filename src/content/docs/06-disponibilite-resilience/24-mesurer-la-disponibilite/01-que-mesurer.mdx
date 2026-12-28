@@ -106,7 +106,7 @@ Sur un mois de 2 000 000 de requêtes dont 1 200 en erreur :
 |---|---|---|
 | **Panne partielle** (une requête sur dix échoue) | Il faut décider si la minute est bonne ou mauvaise. | Comptée naturellement : 10 % d'erreurs. |
 | **Panne à 3 h du matin**, peu de trafic | Pèse autant qu'une panne à midi. | Pèse peu : peu d'utilisateurs touchés. |
-| **Service sans trafic** (batch, sauvegarde) | Fonctionne. | Inutilisable : il n'y a pas de requêtes à compter. |
+| **Service sans trafic** (traitement par lots, sauvegarde) | Fonctionne. | Inutilisable : il n'y a pas de requêtes à compter. |
 | **Facilité à expliquer** | Très simple : « 43 minutes de panne ». | Demande d'expliquer ce qu'est une requête réussie. |
 
 <KeyConcept title="Mesurer ce que vivent les utilisateurs">
@@ -208,7 +208,7 @@ sera interprétée différemment par chacun le jour où il y aura un écart.
 <TeacherNote title="Erreurs fréquentes et prolongements">
   <h4>Erreurs fréquentes</h4>
   <ul>
-    <li>Confondre 0,1 % et 0,001 (soit 0,1 point de pourcentage et un millième) : faire poser le calcul avec les unités.</li>
+    <li>Confondre 0,1 % (soit 0,001) avec 0,1 (soit 10 %) : faire poser le calcul avec les unités.</li>
     <li>Arrondir trop tôt : 99,93 % et 99,9 % ne disent pas la même chose quand l'objectif est 99,9 %.</li>
     <li>Oublier la maintenance planifiée, ou la compter sans le dire.</li>
   </ul>

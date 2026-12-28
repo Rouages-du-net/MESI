@@ -24,7 +24,7 @@ const SCENARIOS: Record<string, { libelle: string; jours: number; lignes: Ligne[
     lignes: [
       { libelle: 'Panne de la base de données', jour: '5', duree: '45', impact: '100' },
       { libelle: 'Déploiement raté', jour: '12', duree: '20', impact: '100' },
-      { libelle: 'Attaque DDoS', jour: '18', duree: '150', impact: '100' },
+      { libelle: 'Attaque par déni de service', jour: '18', duree: '150', impact: '100' },
       { libelle: 'Coupure réseau', jour: '25', duree: '15', impact: '100' },
     ],
   },

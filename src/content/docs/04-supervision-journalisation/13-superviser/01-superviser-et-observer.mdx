@@ -63,7 +63,8 @@ n'avait imaginée. Un système est observable si l'on peut répondre à une ques
 Un diagnostic typique part d'une **métrique** qui déclenche une alerte, isole la période et le
 service en cause, puis descend vers les **journaux** et les **traces** de cette période. Il
 faut pour cela des repères communs : horloges synchronisées, mêmes noms de services,
-identifiant de corrélation (chapitre [14](/04-supervision-journalisation/14-journalisation/01-evenements-et-syslog/)).
+identifiant de corrélation, présent dans chaque journal d'une même requête
+([chapitre 14](/04-supervision-journalisation/14-journalisation/03-journalisation-structuree/)).
 
 ## Boîte noire et boîte blanche
 
@@ -96,8 +97,9 @@ l'application.
 
 <KeyConcept title="Symptôme ou cause">
   « Qu'est-ce qui est cassé, et pourquoi ? » Le **quoi** est un symptôme (les commandes
-  échouent), le **pourquoi** une cause (le pool de connexions est saturé). Le
-  [chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/) en tire une
+  échouent), le **pourquoi** une cause (le *pool* de connexions, réserve limitée de connexions
+  ouvertes vers la base, est saturé). Le
+  [chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/03-regles-d-alerte/) en tire une
   règle : on **alerte** sur les symptômes, on **diagnostique** avec les causes.
 </KeyConcept>
 
@@ -115,7 +117,7 @@ attente), **E**rreurs.
 | Ressource | Utilisation | Saturation | Erreurs |
 |---|---|---|---|
 | Processeur | Temps occupé (hors `idle`) | Processus prêts en attente, `/proc/pressure/cpu` | Erreurs matérielles signalées par le noyau |
-| Mémoire | Mémoire utilisée hors cache | Échanges avec le *swap*, interventions de l'*OOM killer* | Échecs d'allocation |
+| Mémoire | Mémoire utilisée hors cache | Échanges avec le *swap* (disque utilisé quand la mémoire manque), interventions de l'*OOM killer* (le noyau arrête un processus faute de mémoire) | Échecs d'allocation |
 | Disque | Temps d'occupation du périphérique | Longueur de la file d'entrées-sorties | Erreurs d'entrée-sortie (`journalctl -k`) |
 | Système de fichiers | Espace et inodes utilisés | — (on suit plutôt la **vitesse** de remplissage) | Écritures refusées |
 | Réseau | Débit par rapport à la capacité du lien | Paquets en file, retransmissions | Erreurs et paquets rejetés |
@@ -155,8 +157,10 @@ saturé (USE) se diagnostique en deux coups d'œil.
 
 ## Des mesures aux objectifs
 
-Une mesure ne dit pas seule si la situation est acceptable : il faut un objectif. Le
-vocabulaire (SLI, SLO, budget d'erreur, SLA) est posé au
+Une mesure ne dit pas seule si la situation est acceptable : il faut un objectif. Un
+**SLI** mesure la qualité perçue par l'utilisateur, le plus souvent une part de bons événements ;
+un **SLO** est la valeur visée pour ce SLI sur une période donnée. Le vocabulaire complet, avec le
+budget d'erreur et le SLA, est posé au
 [chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/03-sli-slo-sla/). Un
 seul point pratique ici : **un SLI se calcule à partir de métriques**. « Part des validations
 de commande réussies » est un rapport de deux compteurs, que la page

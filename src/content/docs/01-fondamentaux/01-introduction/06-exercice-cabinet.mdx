@@ -11,7 +11,7 @@ import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 
 <TeacherNote title="Barème indicatif (10 points)">
   <ul>
-    <li>Question 1, risques et mesures : 4 points (1 par constat bien relié à une cause)</li>
+    <li>Question 1, risques et mesures : 4 points (1 par constat bien relié à une cause, 4 au plus)</li>
     <li>Question 2, date de saturation et réserve sur cette date : 2 points</li>
     <li>Question 3, coût d'une journée : 1 point</li>
     <li>Question 4, réponse au gérant : 3 points, dont 1 pour avoir distingué coût certain et risque</li>
@@ -26,7 +26,7 @@ Un cabinet d'architectes de 12 personnes travaille sur un serveur de fichiers in
 ami du gérant. « Il n'est jamais tombé en panne. » Vous constatez :
 
 - le disque est rempli à **91 %** et gagne **1,5 point par mois** ;
-- l'onduleur n'a jamais été entretenu ;
+- l'onduleur (la batterie qui prend le relais en cas de coupure de courant) n'a jamais été entretenu ;
 - le support du système d'exploitation se termine dans **quatre mois** ;
 - la sauvegarde se fait sur un disque externe, **branché en permanence** ;
 - l'ami du gérant a déménagé.
@@ -45,11 +45,11 @@ Pour chaque constat, dites ce qui bouge et ce qui risque d'arriver.
 | Disque à 91 % | Le volume | Saturation, enregistrements refusés |
 | Onduleur | Le matériel s'use | Il lâchera le jour de la coupure |
 | Fin de support | Le support s'arrête | Failles connues, sans correctif |
-| Disque externe branché | Rien : c'est un défaut d'origine | Rançongiciel, surtension ou vol emportent aussi la sauvegarde |
+| Disque externe branché | Rien : c'est un défaut d'origine | Rançongiciel (logiciel qui chiffre les fichiers contre rançon), surtension ou vol emportent aussi la sauvegarde |
 | Départ de l'ami | La connaissance | Personne ne sait remettre en route |
 
 La sauvegarde est le point le plus urgent : tant qu'elle ne protège pas, tous les autres risques sont plus
-graves. Le [chapitre 9](/03-sauvegarde-continuite/09-strategies-de-sauvegarde/01-contre-quoi-se-proteger/)
+graves. Le [chapitre 9](/03-sauvegarde-continuite/09-strategies-de-sauvegarde/03-regle-3-2-1-et-rancongiciels/)
 explique comment faire.
 
 </details>

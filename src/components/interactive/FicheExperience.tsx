@@ -42,13 +42,13 @@ const CHAMPS: Champ[] = [
     cle: 'retour',
     libelle: 'Retour à la normale',
     aide: 'Comment annuler l’injection, et en combien de temps.',
-    exemple: 'systemctl start app sur app-03 ; vérification de la remise dans le pool (< 1 min).',
+    exemple: 'systemctl start app sur app-03 ; vérification de la remise dans le groupe du répartiteur (< 1 min).',
   },
   {
     cle: 'observation',
     libelle: 'À observer et noter',
     aide: 'Mesures, alertes, réactions humaines.',
-    exemple: 'Délai de retrait du pool, erreurs vues par les clients, alertes reçues et par qui, procédure suivie.',
+    exemple: 'Délai de retrait du serveur, erreurs vues par les clients, alertes reçues et par qui, procédure suivie.',
   },
 ];
 

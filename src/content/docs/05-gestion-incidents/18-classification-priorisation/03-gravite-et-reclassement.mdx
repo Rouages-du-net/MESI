@@ -38,7 +38,7 @@ et l'astreinte**.
 
 <KeyConcept title="L'incident majeur est une procédure, pas une priorité de plus">
   L'**incident majeur**
-  ([chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/01-vocabulaire/)) n'est pas un
+  ([chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/03-declarer-et-organiser/)) n'est pas un
   « P0 » : c'est une **procédure** que l'on déclenche (responsable désigné, canal dédié,
   communication régulière, retour d'expérience obligatoire). On la déclenche pour les P1 et,
   selon les règles locales, pour certains P2.
@@ -107,7 +107,8 @@ c'est exactement ce que la règle 3 interdit.
 <ExerciseBlock title="Rechute" difficulty={2}>
   <Quiz
     client:visible
-    contexte={`10:30  P1 ouvert : portail client inaccessible
+    contexte={`Variante du fil rouge
+10:40  P1 déclaré : portail client inaccessible
 10:50  redémarrage des serveurs, le portail répond
 10:52  « on passe en P3, c'est réglé »
 10:55  le portail retombe`}
@@ -117,6 +118,6 @@ c'est exactement ce que la règle 3 interdit.
       { text: "Garder le P1, surveiller, et n'abaisser qu'après 30 minutes de stabilité (au plus tôt vers 11:20).", correct: true },
       { text: "Clore l'incident et ouvrir un problème.", correct: false },
     ]}
-    explanation="Deux minutes de fonctionnement ne sont pas une stabilité. En abaissant trop tôt, l'équipe démobilise les personnes et la communication au moment où le service va rechuter, et l'incident fil rouge l'a montré. Relever sans hésiter, abaisser avec prudence."
+    explanation="Deux minutes de fonctionnement ne sont pas une stabilité. En abaissant trop tôt, l'équipe démobilise les personnes et la communication au moment où le service va rechuter, comme dans l'incident fil rouge. Relever sans hésiter, abaisser avec prudence."
   />
 </ExerciseBlock>

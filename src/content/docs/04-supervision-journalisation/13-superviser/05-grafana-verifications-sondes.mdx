@@ -44,7 +44,7 @@ Quelques principes de construction :
 
 <CommonError title="Compter sur l'écran mural">
   Personne ne surveille un écran en continu. Ce qui doit déclencher une action déclenche une
-  **alerte** ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/)) ;
+  **alerte** ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/03-regles-d-alerte/)) ;
   le tableau de bord sert à comprendre une fois alerté.
 </CommonError>
 
@@ -128,8 +128,8 @@ Les outils de cette famille diffèrent par leur architecture :
   états, les dépendances entre hôtes et les notifications ;
 - **Centreon**, éditeur français, est né comme interface de Nagios ; il fournit son propre
   moteur compatible, de nombreux modèles et une interface web complète ;
-- **Zabbix** repose sur un serveur, une base et des agents (passifs ou actifs) ; il historise
-  des valeurs et évalue des **déclencheurs**, ce qui le rapproche d'un système de métriques.
+- **Zabbix** repose sur un serveur, une base et des agents, que le serveur interroge (mode passif)
+  ou qui envoient d'eux-mêmes leurs données (mode actif) ; il historise des valeurs et évalue des **déclencheurs**, ce qui le rapproche d'un système de métriques.
 
 Ils excellent pour un parc **hétérogène et stable** (Windows, Linux, équipements réseau,
 imprimantes, onduleurs). Ils sont moins à l'aise avec des conteneurs qui apparaissent et
@@ -140,8 +140,9 @@ Prometheus. Et un état n'est pas une tendance : « OK » ne dit pas qu'un disqu
 ## SNMP pour le réseau
 
 Commutateurs, routeurs, pare-feu, onduleurs et imprimantes n'acceptent pas d'agent : on les
-interroge en **SNMP**. L'équipement expose une arborescence de valeurs identifiées par des
-**OID**, décrites dans des **MIB**. Le gestionnaire interroge sur le port UDP 161 ;
+interroge en **SNMP** (*Simple Network Management Protocol*). L'équipement expose une arborescence de
+valeurs ; chacune est identifiée par une suite de nombres, son **OID** (*object identifier*), et
+décrite dans un fichier, la **MIB** (*management information base*). Le gestionnaire interroge sur le port UDP 161 ;
 l'équipement peut émettre des notifications (*traps*) vers le port UDP 162.
 
 | Version | Protection |
@@ -185,7 +186,7 @@ DNS, certificat, page d'accueil, temps de réponse.
 
 Un **parcours synthétique** rejoue régulièrement un scénario complet (accueil, recherche,
 ajout au panier). Il détecte ce qu'aucune vérification isolée ne voit, comme un panier qui ne
-s'enregistre plus alors que chaque page répond 200. Le script `parcours.py` du livre publie
+s'enregistre plus alors que chaque page répond 200. Un court script, `parcours.py`, publie par exemple
 le résultat et la durée de chaque étape au format Prometheus :
 
 ```text
@@ -228,8 +229,8 @@ c'est trois configurations à maintenir et trois endroits où chercher pendant u
 <TeacherNote title="Essais refaits et non refaits">
   <p>
     Le greffon <code>check_espace.sh</code> a été rejoué (sorties ci-dessus, validé par
-    shellcheck). Les sorties SNMP et celles de <code>parcours.py</code> sont reprises du
-    livre, sans nouvel essai. En TP, un agent <code>snmpd</code> local configuré en SNMPv3
+    shellcheck). Les sorties SNMP et celles de <code>parcours.py</code> viennent d'un essai
+    antérieur, non refait ici. En TP, un agent <code>snmpd</code> local configuré en SNMPv3
     suffit à reproduire la première.
   </p>
 </TeacherNote>
@@ -261,7 +262,7 @@ c'est trois configurations à maintenir et trois endroits où chercher pendant u
 <ExerciseBlock title="Quel outil pour quel besoin ?" difficulty={2}>
   <SelectionMultiple
     client:visible
-    question="Quelles situations demandent une sonde hébergée hors du centre de données ?"
+    question="Quelles vérifications confiez-vous de préférence à une sonde hébergée hors du centre de données ?"
     elements={[
       { text: "Détecter une coupure du lien internet du site", correct: true, pourquoi: "Une supervision interne continue de voir des serveurs sains." },
       { text: "Suivre la file d'entrées-sorties du disque de la base", correct: false, pourquoi: "Mesure interne : node exporter." },

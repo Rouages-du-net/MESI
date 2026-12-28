@@ -46,7 +46,7 @@ d'incident (les priorités sont celles du
 Les délais courent à partir de la **déclaration** de l'incident. Dans le fil rouge, l'incident
 majeur est déclaré à 10 h 40 : le premier message doit partir avant 10 h 55. Il part à
 10 h 45, annonce un point à 11 h 15, qui annonce lui-même 11 h 45 ; le service est rétabli à
-11 h 45, et le message de rétablissement remplace la troisième mise à jour. Trois messages en
+11 h 45, et le message de rétablissement remplace la mise à jour prévue. Trois messages en
 tout. Le rapport écrit est dû au plus tard 5 jours ouvrés après le lundi 16 février, soit le
 lundi 23 février ; TechCorp l'annonce pour le vendredi 20.
 
@@ -98,6 +98,6 @@ toutes les 90 minutes, il n'en faut plus que 8. Essayez dans le planificateur.
       { text: "Les 12 minutes de silence après l'heure annoncée", correct: true },
       { text: "Le message de fin envoyé à 13 h 10", correct: false },
     ]}
-    explanation="Les clients ignorent l'heure de déclaration, mais ils ont lu « prochain point à 11 h 30 ». À 11 h 31, ils rafraîchissent ; à 11 h 35, ils appellent. Le retard du premier message est aussi un défaut, mais il ne se voit que de l'intérieur. Le message de 12 h 42, sans prochain point, est le troisième défaut de la série."
+    explanation="Les clients ignorent l'heure de déclaration, mais ils ont lu « prochain point à 11 h 30 ». À 11 h 31, ils rafraîchissent ; à 11 h 35, ils appellent. Le retard du premier message est aussi un défaut, mais il ne se voit que de l'intérieur. Le contrôle relève deux autres défauts : à 11 h 42, un prochain point annoncé une heure plus tard sans explication ; à 12 h 42, aucun prochain point."
   />
 </ExerciseBlock>
