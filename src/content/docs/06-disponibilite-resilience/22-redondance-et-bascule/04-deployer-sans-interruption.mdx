@@ -1,6 +1,6 @@
 ---
 title: Déployer sans interruption
-description: Bleu-vert, canari et déploiement progressif pour mettre en production sans coupure, et migrations de schéma compatibles pour que l'ancienne et la nouvelle version cohabitent.
+description: "Bleu-vert, canari, déploiement progressif et migrations de base de données compatibles."
 sidebar:
   order: 4
 ---
@@ -24,7 +24,7 @@ Deux environnements complets coexistent. L'un (le **bleu**) sert la production ;
 la nouvelle version sur l'autre (le **vert**), on la teste, puis on bascule tout le trafic
 d'un coup. En cas de problème, on rebascule sur le bleu, resté intact.
 
-```nginx
+```nginx wrap
 # /etc/nginx/conf.d/app.conf
 upstream bleu {
     server 10.0.1.11:8080;
@@ -49,7 +49,7 @@ server {
 }
 ```
 
-```bash
+```bash wrap
 # Basculer sur le vert, après avoir testé le vert directement (sans passer par nginx)
 echo 'set $environnement_actif vert;' | sudo tee /etc/nginx/environnement_actif.conf
 sudo nginx -t && sudo systemctl reload nginx
@@ -69,7 +69,7 @@ partagée, l'ancienne doit encore savoir la lire (voir plus bas).
 Le **canari** envoie la nouvelle version à une petite fraction du trafic, observe ses taux
 d'erreur et ses temps de réponse, puis élargit par étapes : 5 %, 25 %, 50 %, 100 %.
 
-```nginx
+```nginx wrap
 upstream version_actuelle {
     server 10.0.1.11:8080;
     server 10.0.1.12:8080;
@@ -147,21 +147,23 @@ Exemple : remplacer la colonne `nom` par `nom_complet`.
 
 1. **Étendre** : ajouter `nom_complet`, sans contrainte `NOT NULL`. L'ancienne version
    l'ignore.
-2. **Écrire des deux côtés** : la nouvelle version écrit dans `nom` et `nom_complet`, et lit
-   `nom_complet` en se rabattant sur `nom` s'il est vide.
-3. **Recopier** l'historique, par lots, pour ne pas verrouiller la table longtemps.
+2. **Écrire des deux côtés** : la nouvelle version écrit dans `nom` et `nom_complet`, mais
+   continue de **lire `nom`**. Tant que l'ancienne version sert, elle modifie `nom` seul :
+   `nom_complet` n'est pas encore fiable.
+3. **Recopier**, une fois l'ancienne version retirée, toutes les lignes où les deux colonnes
+   diffèrent, par lots pour ne pas verrouiller la table longtemps.
 4. **Basculer** : une version suivante ne lit et n'écrit plus que `nom_complet`.
 5. **Contracter** : une fois le retour arrière vers les anciennes versions exclu, supprimer
    `nom`, et ajouter la contrainte `NOT NULL` si besoin.
 
-```sql
+```sql wrap
 -- Étape 1 (PostgreSQL) : ajout d'une colonne sans valeur par défaut, immédiat
 ALTER TABLE clients ADD COLUMN nom_complet text;
 
 -- Étape 3 : recopie par lots de 10 000 lignes, à relancer jusqu'à 0 ligne modifiée
 UPDATE clients SET nom_complet = nom
 WHERE id IN (
-  SELECT id FROM clients WHERE nom_complet IS NULL AND nom IS NOT NULL LIMIT 10000
+  SELECT id FROM clients WHERE nom_complet IS DISTINCT FROM nom LIMIT 10000
 );
 
 -- Un index sur une grosse table, sans bloquer les écritures

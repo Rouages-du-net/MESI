@@ -1,6 +1,6 @@
 ---
 title: Les pièges de la priorisation et l'outillage
-description: Tout est P1, la priorité selon le rang, le P4 éternel ; pourquoi un score pondéré sur 100 points classe mal une fuite de données, et un script qui applique la matrice en expliquant chaque décision.
+description: "Les pièges courants, les défauts d'un score sur 100 points, et un script qui explique ses décisions."
 sidebar:
   order: 4
 ---
@@ -42,7 +42,7 @@ service, etc. En voici une version condensée.
 <details>
   <summary>Le script score_pondere.py (à ne pas suivre aveuglément)</summary>
 
-  ```python
+  ```python wrap
   def score_pondere(inc):
       """Score additif sur 100 points (approche courante, à ne pas suivre aveuglément)."""
       score = 0
@@ -120,7 +120,7 @@ sous P2. La matrice interactive de la page 2 applique exactement la même logiqu
 <details>
   <summary>Le script priorisation.py</summary>
 
-  ```python
+  ```python wrap
   # priorisation.py : impact x urgence, avec justification
   from dataclasses import dataclass
   from typing import Optional
@@ -135,7 +135,7 @@ sous P2. La matrice interactive de la page 2 applique exactement la même logiqu
   class Incident:
       service_critique: bool             # le service figure dans la liste des services critiques
       part_utilisateurs: float           # part des utilisateurs du service touchés (0 à 1)
-      inutilisable: bool                 # True : bloqués ; False : dégradé (lent, partiel)
+      inutilisable: bool                 # True : bloqués maintenant ; False : dégradé
       donnees_ou_securite: bool = False  # données perdues, corrompues, exposées ; compromission
       reglementaire: bool = False        # conséquence réglementaire ou contractuelle directe
       contournement: str = "aucun"       # "aucun", "coûteux", "acceptable"
@@ -199,7 +199,7 @@ sous P2. La matrice interactive de la page 2 applique exactement la même logiqu
   ```
 </details>
 
-```console
+```console wrap
 $ python3 priorisation.py
 Site marchand arrêté -> P1
     impact élevé (service critique inutilisable pour la majorité)
@@ -228,7 +228,15 @@ fait, un contournement coûteux. Sans cette condition, la messagerie lente pour 
 utilisateurs passerait P2 au lieu de P3. Et l'ordre des tests suit l'ordre de gravité : le
 premier critère rempli l'emporte.
 
-Ce script reste un **outil d'aide**. Il propose une priorité au moment de la qualification ; la
+Ce script a des angles morts :
+
+- il ne sait pas qu'un service est arrêté à une heure où personne ne s'en sert : pour la
+  [panne du samedi soir](/05-gestion-incidents/18-classification-priorisation/03-gravite-et-reclassement/),
+  il propose P1 au lieu de P2 ;
+- il ne connaît ni les sites ni les services de l'entreprise, qui comptent pourtant dans
+  l'impact moyen.
+
+C'est un **outil d'aide**. Il propose une priorité au moment de la qualification ; la
 personne qui qualifie peut la modifier en notant pourquoi. Si les modifications manuelles sont
 fréquentes et vont toujours dans le même sens, ce sont **les critères qu'il faut revoir**.
 

@@ -1,6 +1,6 @@
 ---
 title: Injecter des pannes et s'en protéger
-description: Le catalogue des pannes à reproduire, les commandes pour les injecter sans se mettre en danger, et les mécanismes qui rendent une application résistante.
+description: "Les pannes à reproduire, comment les injecter sans danger, et les mécanismes qui protègent."
 sidebar:
   order: 2
 ---
@@ -29,11 +29,11 @@ réessayant trop.
 | Dépendance indisponible (base, API externe) | Mode dégradé, disjoncteur, messages d'erreur | Toxiproxy, `iptables`, arrêt du service |
 | Saturation (processeur, mémoire, disque) | Alertes, comportement quand la ressource manque | `stress-ng`, `fallocate` |
 | Panne de DNS, certificat expiré, horloge décalée | Pannes « bêtes » mais fréquentes | Résolveur modifié, certificat de test expiré, Chaos Mesh (horloge) |
-| Perte d'une zone entière | Architecture multi-zones (chapitre 21) | Outils des fournisseurs cloud, coupure réseau de la zone |
+| Perte d'une zone entière | Architecture multi-zones ([chapitre 21](/06-disponibilite-resilience/21-architectures-haute-disponibilite/03-replication-et-sites/)) | Outils des fournisseurs cloud, coupure réseau de la zone |
 
 ## Injecter sans se mettre en danger
 
-```bash
+```bash wrap
 # 1. Arrêter brutalement un processus (ce que fait une panne réelle)
 sudo pkill -9 -f gunicorn
 # Attendu : le répartiteur retire le serveur, le superviseur relance le processus.
@@ -41,11 +41,14 @@ sudo pkill -9 -f gunicorn
 # 2. Ajouter 500 ms de latence UNIQUEMENT vers PostgreSQL (port 5432)
 #    Programmer l'annulation AVANT d'injecter (commande at, paquet « at ») :
 #    si vous perdez la main, elle aura lieu quand même.
+#    La bande 4 est ajoutée pour ce seul trafic : les trois premières gardent le reste.
+#    Le filtre ne voit que l'IPv4.
 echo "tc qdisc del dev eth0 root" | sudo at now + 10 minutes
-sudo tc qdisc add dev eth0 root handle 1: prio
-sudo tc qdisc add dev eth0 parent 1:3 handle 30: netem delay 500ms
+sudo tc qdisc add dev eth0 root handle 1: prio bands 4 \
+     priomap 1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1
+sudo tc qdisc add dev eth0 parent 1:4 handle 40: netem delay 500ms
 sudo tc filter add dev eth0 protocol ip parent 1:0 prio 3 u32 \
-     match ip dport 5432 0xffff flowid 1:3
+     match ip dport 5432 0xffff flowid 1:4
 # Annulation manuelle :
 sudo tc qdisc del dev eth0 root
 

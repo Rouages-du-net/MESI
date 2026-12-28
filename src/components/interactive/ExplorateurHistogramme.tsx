@@ -9,7 +9,7 @@ interface Ligne {
 
 const SCENARIOS: { libelle: string; lignes: Ligne[] }[] = [
   {
-    libelle: 'Exposition du livre (/commande, 1 000 requêtes)',
+    libelle: 'Exposition d’exemple (/commande, 1 000 requêtes)',
     lignes: [
       { le: '0,1', cumul: '480' },
       { le: '0,25', cumul: '910' },

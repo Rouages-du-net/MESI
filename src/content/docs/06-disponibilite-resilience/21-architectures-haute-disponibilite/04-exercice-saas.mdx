@@ -16,7 +16,7 @@ import ReponseNumerique from '@/components/interactive/ReponseNumerique';
 Une entreprise édite un logiciel de gestion en ligne pour des entreprises (SaaS). Vous
 concevez son architecture d'hébergement.
 
-```
+```text wrap
 Application : web et API REST (Python), sessions dans Redis
 Données     : PostgreSQL, 200 Go
 Clients     : 500 entreprises, 10 000 utilisateurs actifs
@@ -110,6 +110,10 @@ soit 500 req/s. C'est en dessous du pic de 600 req/s : pour tenir la perte d'une
 au pic, il faudrait 3 serveurs par zone. On l'indique au client comme un choix à faire
 (coût contre service dégradé quelques heures par an).
 
+**Répartiteurs.** Un dans chaque zone, sinon la perte d'une zone pourrait tout arrêter.
+L'adresse virtuelle de keepalived suppose un même réseau local : entre zones, on utilise le plus
+souvent l'adresse flottante ou le répartiteur géré du fournisseur.
+
 **Base de données.** Primaire en zone A, réplique synchrone en zone B (RPO = 0 pour une
 salle, 0,5 ms de plus par écriture), bascule automatique gérée par un outil de gestion de
 groupe (par exemple Patroni avec un stockage de consensus sur trois emplacements). Une
@@ -147,24 +151,28 @@ Ordres de grandeur mensuels chez un hébergeur européen, à actualiser avec des
 | **Total infrastructure** | | **2 050 €** |
 | Exploitation | 10 h par mois de travail d'exploitation | 800 € |
 
+Ce total ne compte ni les trois petits serveurs du magasin de consensus, ni les serveurs
+d'application de Francfort. Ces derniers sont créés le jour du sinistre, à partir de
+l'infrastructure décrite en code : à tester.
+
 <KeyConcept title="Ce que vaut une architecture">
   Une architecture haute disponibilité ne vaut que ce que valent ses **tests** : bascule de
   la base, perte d'une zone, restauration d'une sauvegarde à un instant donné. Sans test
-  régulier, on ne connaît ni le RTO réel ni le RPO réel. C'est l'objet du chapitre 23.
+  régulier, on ne connaît ni le RTO réel ni le RPO réel. C'est l'objet du [chapitre 23](/06-disponibilite-resilience/23-tests-de-resilience/01-principes/).
 </KeyConcept>
 
 | Indicateur | Objectif | Comment le vérifier |
 |---|---|---|
-| Disponibilité | 99,9 % par mois | SLI mesuré au répartiteur (chapitre 24) |
+| Disponibilité | 99,9 % par mois | SLI mesuré au répartiteur ([chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/03-sli-slo-sla/)) |
 | RPO salle | 0 | Bascule de la base testée chaque trimestre, comparaison des dernières transactions |
 | RTO salle | 5 min | Durée mesurée de la bascule pendant le test |
 | RPO et RTO région | 1 min, 4 h | Exercice de reprise à Francfort chaque année |
 | Restauration à un instant | 8 h | Restauration complète chaque mois dans un environnement isolé |
 
 <CommonError title="Annoncer des résultats avant les tests">
-  La première version de ce corrigé annonçait une disponibilité « réalisée » de 99,95 % et
-  un RTO de « 8 à 12 minutes » pour une architecture pas encore construite. Ce sont des
-  **objectifs**, pas des mesures. Ne présentez jamais comme acquis un chiffre qui n'a pas été
+  « Disponibilité réalisée : 99,95 %, RTO de 8 à 12 minutes » : on lit cela dans des dossiers
+  dont l'architecture n'est pas encore construite. Ce sont des **objectifs**, pas des mesures.
+  Ne présentez jamais comme acquis un chiffre qui n'a pas été
   observé.
 </CommonError>
 

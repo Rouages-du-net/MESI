@@ -408,6 +408,8 @@
   background: var(--sl-color-gray-6);
   font-size: 0.85rem;
   overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .quiz-question,
 .reponse-numerique-question {
@@ -507,6 +509,7 @@
 /* Écrans étroits : champs chiffrés plus courts ; les tableaux défilent s'ils débordent encore */
 .outil-corps {
   overflow-x: auto;
+  position: relative; /* retient les textes « sr-only » des tableaux qui défilent */
 }
 @media (max-width: 40rem) {
   .outil-corps {
@@ -523,6 +526,7 @@
 
 /* Sélection multiple */
 .selection-multiple {
+  min-width: 0; /* un fieldset s'élargit sinon à son contenu */
   padding: 0;
   margin: 1.5rem 0;
 }

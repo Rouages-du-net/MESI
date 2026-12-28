@@ -1,6 +1,6 @@
 ---
 title: Actif-passif, actif-actif et capacité
-description: Les deux façons de doubler un service, ce qu'elles coûtent, comment le répartiteur détecte une panne, et pourquoi la redondance exige de la capacité en réserve.
+description: "Les deux façons de doubler un service, ce qu'elles coûtent et la réserve qu'elles exigent."
 sidebar:
   order: 2
 ---
@@ -59,8 +59,13 @@ La durée de la bascule additionne trois étapes :
    « chaude »), plusieurs dizaines de secondes s'il faut le démarrer, beaucoup plus s'il faut
    promouvoir une base de données et attendre qu'elle rattrape son retard.
 
-```bash
+```bash wrap
 # /etc/keepalived/keepalived.conf sur le primaire (exemple)
+global_defs {
+    enable_script_security            # refuser un script modifiable par un autre que root
+    script_user root
+}
+
 vrrp_script verifier_nginx {
     script "/usr/bin/pgrep -x nginx"   # le service tourne-t-il ?
     interval 2
@@ -86,7 +91,7 @@ vrrp_instance VI_1 {
 
 `nopreempt` évite une seconde coupure : quand le primaire revient, il ne reprend pas
 l'adresse tout de suite. On choisit le moment du retour, après avoir compris la panne.
-Évitez l'authentification VRRP par mot de passe, abandonnée par la version 3 du protocole et
+Évitez l'authentification VRRP par mot de passe, retirée du protocole depuis 2004 et
 qui ne protège rien : isolez plutôt le réseau sur lequel circulent les signaux.
 
 <CommonError title="Deux nœuds actifs en même temps (split-brain)">
@@ -140,7 +145,7 @@ Il y a deux familles de vérification :
 Ce que vérifie l'adresse de santé compte autant que sa fréquence. On distingue deux
 questions :
 
-```python
+```python wrap
 # Deux adresses de santé, deux questions différentes (exemple avec Flask)
 from flask import Flask, jsonify
 
@@ -162,13 +167,16 @@ def pret():
     return jsonify(statut="ok"), 200
 ```
 
+À l'arrêt, le serveur répond d'abord 503, puis attend que le répartiteur l'ait constaté (nombre
+d'échecs exigé × intervalle entre deux vérifications) avant de s'arrêter vraiment.
+
 <CommonError title="Tester la base de données dans la vérification de santé du répartiteur">
   Si chaque serveur répond « en panne » dès que la base de données est lente, une simple
   lenteur de la base fait retirer **tous** les serveurs du répartiteur en même temps : un
   ralentissement devient une panne totale. Et quand la base revient, tous les serveurs
   reviennent ensemble et la surchargent. La vérification du répartiteur ne teste que ce qui
   est propre au serveur ; l'état des dépendances partagées va dans la supervision et dans les
-  mécanismes de protection (chapitre 23 : délais d'attente, disjoncteurs, mode dégradé).
+  mécanismes de protection ([chapitre 23](/06-disponibilite-resilience/23-tests-de-resilience/02-injecter-et-se-proteger/) : délais d'attente, disjoncteurs, mode dégradé).
 </CommonError>
 
 <Quiz

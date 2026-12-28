@@ -1,6 +1,6 @@
 ---
 title: Des actions qui changent quelque chose, et le partage
-description: Classer les actions par efficacité, les écrire précises, portées, datées et vérifiables, les suivre chaque mois, puis partager les REX en interne, avec les clients et publiquement, à partir de cas célèbres.
+description: "Choisir des actions efficaces et vérifiables, les suivre chaque mois, partager les retours d'expérience."
 sidebar:
   order: 5
 ---
@@ -78,7 +78,7 @@ les 5 actions échues, seules 2 sont faites **et** vérifiées : 40 %.
 
 Le même calcul, en Python, pour l'automatiser dans un rapport mensuel :
 
-```python
+```python wrap
 # actions.py : suivi des actions issues des REX
 from datetime import date
 
@@ -160,16 +160,17 @@ Utilisateurs, durée, services, données.
 
 ### Quelques REX publics célèbres
 
-Les rapports publiés par les entreprises elles-mêmes sont faciles à retrouver ; ils valent
-d'être lus en entier.
+Ces rapports sont faciles à retrouver et valent d'être lus en entier. Ils sont écrits par les
+entreprises elles-mêmes, sauf pour OVHcloud : le rapport de référence (mai 2022) est celui du
+BEA-RI, le bureau public d'enquête sur les risques industriels.
 
 | Date | Entreprise | Ce qui s'est passé | Enseignement principal |
 |---|---|---|---|
 | 31 janvier 2017 | GitLab | En voulant rétablir une réplication, un administrateur supprime le répertoire de données de la base **principale** au lieu de celui de la réplique. Aucun des mécanismes de sauvegarde ne permet de restaurer des données récentes : la restauration part d'un instantané d'environ six heures plus tôt. | Une sauvegarde non testée n'est pas une sauvegarde ([chapitre 11](/03-sauvegarde-continuite/11-tests-de-restauration/01-pourquoi-les-restaurations-echouent/)). REX détaillé, sans reproche, restauration diffusée en direct. |
 | 28 février 2017 | Amazon Web Services (S3, us-east-1) | Lors d'une procédure documentée de retrait de quelques serveurs, un paramètre mal saisi en retire beaucoup plus, dont des sous-systèmes essentiels ; leur redémarrage prend plusieurs heures. | Un outil doit limiter l'effet d'une erreur de saisie : AWS l'a modifié pour retirer la capacité plus lentement et jamais sous un minimum. La page de statut dépendait elle-même de S3. |
 | 2 juillet 2019 | Cloudflare | Une règle du pare-feu applicatif (WAF), déployée partout à la fois, contient une expression régulière au retour arrière (*backtracking*) excessif : processeurs saturés, environ 27 minutes d'erreurs 502 dans le monde entier. | Un déploiement simultané partout empêche de voir le défaut sur une petite partie du trafic. Une protection contre la surconsommation de processeur avait été retirée quelques semaines plus tôt : une tranche de fromage en moins. |
-| 4 octobre 2021 | Facebook (Meta) | Pendant une maintenance, une commande destinée à évaluer la capacité du réseau dorsal déconnecte tous les centres de données ; l'outil d'audit censé la bloquer avait un défaut. Les serveurs DNS retirent leurs annonces BGP : Facebook, Instagram et WhatsApp sont injoignables environ six heures. | Les outils d'accès et de diagnostic ne doivent pas dépendre de l'infrastructure qu'ils servent à réparer. |
 | 10 mars 2021 | OVHcloud | Un incendie détruit le bâtiment SBG2 du site de Strasbourg et endommage un bâtiment voisin ; les autres sont arrêtés. Des clients dont les sauvegardes étaient sur le même site perdent leurs données. | Une copie des sauvegardes doit être sur un autre site (règle 3-2-1) ; le plan de reprise prévoit la perte d'un site entier ([chapitre 12](/03-sauvegarde-continuite/12-plans-de-continuite-et-de-reprise/01-vocabulaire-et-demarche/)). |
+| 4 octobre 2021 | Facebook (Meta) | Pendant une maintenance, une commande destinée à évaluer la capacité du réseau dorsal déconnecte tous les centres de données ; l'outil d'audit censé la bloquer avait un défaut. Les serveurs DNS retirent leurs annonces BGP : Facebook, Instagram et WhatsApp sont injoignables environ six heures. | Les outils d'accès et de diagnostic ne doivent pas dépendre de l'infrastructure qu'ils servent à réparer. |
 | 19 juillet 2024 | CrowdStrike | Une mise à jour de contenu du capteur Falcon pour Windows, diffusée vers 04:09 UTC et retirée vers 05:27 UTC, fait planter les machines qui l'ont reçue : environ 8,5 millions d'appareils selon Microsoft, dont beaucoup doivent être réparés à la main. | Une mise à jour de contenu ou de configuration est un changement comme un autre : tests et déploiement progressif. |
 
 Un dernier cas est souvent cité pour la qualité de son REX : le 21 octobre 2018, une coupure

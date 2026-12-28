@@ -1,6 +1,6 @@
 ---
 title: Impact, urgence et matrice de priorisation
-description: Évaluer séparément l'ampleur des dégâts et la vitesse à laquelle la situation s'aggrave, les définir par des faits vérifiables en quelques minutes, et les croiser dans une matrice 3 × 3.
+description: "Évaluer l'ampleur des dégâts et l'urgence sur des faits, puis les croiser dans une matrice."
 sidebar:
   order: 2
 ---
@@ -79,6 +79,10 @@ Une matrice ne sert à rien si chacun interprète « impact élevé » à sa fa�
 | **Élevée** | Des utilisateurs sont bloqués maintenant, sans contournement ; l'impact s'étend ; échéance métier dans les 4 heures |
 | **Moyenne** | Contournement possible mais coûteux (lent, manuel, partiel) ; service dégradé mais utilisable ; échéance dans les 2 jours |
 | **Faible** | Contournement acceptable, ou rien de bloquant avant plus de 2 jours |
+
+Un contournement ne compte que s'il sert à la **majorité** des personnes bloquées. Dans
+l'incident fil rouge, le téléphone ne couvre que les commandes urgentes : l'urgence reste
+élevée, et l'incident est bien un P1.
 
 <CommonError title="Sans liste des services critiques, tout est critique">
   Les critères reposent sur une **liste des services critiques** établie à l'avance et validée

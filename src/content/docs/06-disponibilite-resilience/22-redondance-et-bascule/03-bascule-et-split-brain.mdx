@@ -1,6 +1,6 @@
 ---
 title: Bascule, quorum et split-brain
-description: Détecter une panne sans se tromper, basculer automatiquement ou à la main, et empêcher que deux nœuds se croient actifs en même temps grâce au quorum, au témoin et à l'isolement (fencing).
+description: "Détecter une panne, basculer, et empêcher que deux nœuds se croient actifs en même temps."
 sidebar:
   order: 3
 ---
@@ -62,10 +62,11 @@ une adresse IP virtuelle se déplace en une seconde.
 
 <ChronologieBascule client:visible />
 
-Le contrôleur d'exemple du livre vérifie toutes les 5 s, bascule après 3 échecs avec un délai
-de 3 s, puis modifie un enregistrement DNS de TTL 60 s : au pire, plus de 80 s de coupure,
-bien au-delà des « 5 à 60 secondes » annoncées pour une bascule automatique. Réduire
-l'intervalle ou le seuil raccourcit la détection, mais rend la bascule nerveuse : une coupure
+Prenez un contrôleur qui vérifie toutes les 5 s, bascule après 3 échecs avec un délai de 3 s,
+puis modifie un enregistrement DNS de TTL 60 s. Au pire, la coupure dépasse 80 s : une bascule
+« automatique » n'est pas forcément rapide.
+
+Réduire l'intervalle ou le seuil raccourcit la détection, mais rend la bascule nerveuse : une coupure
 réseau de deux secondes suffit alors à la déclencher.
 
 <KeyConcept title="Pas de retour automatique">
@@ -73,7 +74,7 @@ réseau de deux secondes suffit alors à la déclencher.
   **décision humaine**, prise après avoir compris la panne et vérifié que les données du nœud
   d'origine sont à jour. Un retour automatique, déclenché dès que l'ancien actif répond, fait
   osciller le service entre deux nœuds (*flapping*) dès que la panne est intermittente :
-  c'est le rôle de l'option `nopreempt` de keepalived vue au chapitre 21.
+  c'est le rôle de l'option `nopreempt` de keepalived vue au [chapitre 21](/06-disponibilite-resilience/21-architectures-haute-disponibilite/02-actif-passif-actif-actif/).
 </KeyConcept>
 
 <CommonError title="Le contrôleur de bascule, nouveau point unique de défaillance">
@@ -147,7 +148,7 @@ un serveur figé quelques minutes (disque saturé, mémoire épuisée) peut repr
 coupe son port réseau ou son accès au stockage partagé. La forme la plus radicale porte un
 nom imagé : STONITH, *Shoot The Other Node In The Head*.
 
-```bash
+```bash wrap
 # Pacemaker : un agent d'isolement par nœud, qui pilote sa carte de gestion par IPMI
 sudo pcs stonith create isoler-noeud1 fence_ipmilan \
   ip=10.0.0.101 username=admin password_script=/root/bin/mdp-ipmi-noeud1 lanplus=1 \
@@ -166,6 +167,10 @@ sudo pcs stonith fence noeud2
 Les anciens noms de paramètres `ipaddr`, `login` et `passwd`, que l'on trouve dans beaucoup
 de documentations, sont encore acceptés mais dépréciés. `password_script` évite de laisser le
 mot de passe en clair dans l'historique du shell et dans la configuration affichée.
+
+Avec deux nœuds, une coupure du lien peut pousser chacun à éteindre l'autre au même instant. On
+donne une avance à l'un des deux : `pcmk_delay_base=5s` sur l'agent `isoler-noeud1` laisse au
+nœud 1 cinq secondes pour agir le premier.
 
 <CommonError title="Croire que la base de données s'en occupe">
   La réplication synchrone de PostgreSQL avec

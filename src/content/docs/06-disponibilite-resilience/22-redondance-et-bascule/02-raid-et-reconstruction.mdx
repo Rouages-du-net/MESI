@@ -33,7 +33,7 @@ Avec la parité, chaque ligne (*stripe*) contient des blocs de données et un bl
 calculé à partir d'eux. Le bloc de parité change de disque d'une ligne à l'autre, pour que
 les écritures ne se concentrent pas sur un seul disque :
 
-```text
+```text wrap
 RAID 5 sur 3 disques (p = parité de la ligne)
 
             Disque 1   Disque 2   Disque 3
@@ -74,7 +74,7 @@ RAID 6, ou le RAID 10.
 
 ## RAID logiciel sous Linux : mdadm
 
-```bash
+```bash wrap
 # Créer un miroir (RAID 1) avec deux disques
 sudo mdadm --create --verbose /dev/md0 --level=1 --raid-devices=2 /dev/sdb /dev/sdc
 sudo mkfs.ext4 /dev/md0
@@ -92,7 +92,7 @@ sudo mdadm --manage /dev/md0 --remove /dev/sdc
 sudo mdadm --manage /dev/md0 --add /dev/sdd    # la reconstruction démarre seule
 ```
 
-```text
+```text wrap
 $ cat /proc/mdstat
 Personalities : [raid1]
 md0 : active raid1 sdd[2] sdb[0]
@@ -105,10 +105,12 @@ md0 : active raid1 sdd[2] sdb[0]
 Une grappe dégradée ne se signale pas toute seule : le serveur continue de fonctionner
 normalement. Il faut une **alerte** :
 
-```bash
-# Adresse des alertes (Debian, Ubuntu ; /etc/mdadm.conf sur Red Hat et dérivés)
-echo "MAILADDR exploitation@exemple.fr" | sudo tee -a /etc/mdadm/mdadm.conf
-# Le service de surveillance (mdmonitor) doit être actif ; tester l'envoi d'une alerte :
+```bash wrap
+# Adresse des alertes. Debian et Ubuntu livrent déjà « MAILADDR root », et mdadm ne lit que
+# la première adresse : on remplace la ligne, en ajouter une seconde serait sans effet.
+sudo sed -i 's/^MAILADDR .*/MAILADDR exploitation@exemple.fr/' /etc/mdadm/mdadm.conf
+# (fichier /etc/mdadm.conf sur Red Hat et dérivés)
+# Il faut un serveur de messagerie local et le service mdmonitor actif. Tester l'envoi :
 sudo mdadm --monitor --scan --test --oneshot
 ```
 

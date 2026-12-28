@@ -95,8 +95,7 @@ indiqué.
 
 <CommonError title="Prendre le budget d'un mois moyen">
   Avec le budget d'un mois moyen (43,8 min), on trouverait 525 % au lieu de 570 %. Le
-  verdict ne change pas ici, mais il changerait pour un mois proche de la limite. Le
-  tableau de bord « Février » de la version imprimée du livre fait cette approximation.
+  verdict ne change pas ici, mais il changerait pour un mois proche de la limite.
 </CommonError>
 
 ## Analyser
@@ -139,19 +138,19 @@ modifiez les incidents pour répondre aux questions suivantes.
 
 ## Décider
 
-Le livre propose d'accompagner ce constat d'un plan d'action. En voici une version révisée.
+Ce constat appelle un plan d'action.
 
 | Priorité | Action | Effet attendu | Échéance |
 |---|---|---|---|
-| Immédiat | **Gel des déploiements non critiques** jusqu'au retour au vert (politique de budget, niveau rouge) | Éviter un incident comme celui du 12 | Dès maintenant |
+| Immédiat | **Gel de tous les déploiements**, sauf correctifs de sécurité et corrections des causes (politique de budget, niveau rouge), jusqu'à la mise en place des actions de priorité haute | Éviter un incident comme celui du 12 | Dès maintenant |
 | Haute | **Protection contre le déni de service** : service de filtrage en amont, limitation du débit par client | Supprimer ou réduire la principale cause (65 % des pannes du mois) | 2 semaines |
 | Haute | **Bascule automatique de la base de données** et alerte sur les symptômes | MTTR de la panne du 5 : de 45 min (10 de détection, 35 de bascule manuelle) à quelques minutes | 3 semaines |
 | Moyenne | **Déploiement progressif avec retour arrière automatique** | Limiter un déploiement raté à une fraction des utilisateurs et à quelques minutes | 1 mois |
 | Moyenne | **Retour d'expérience** sur chacun des quatre incidents | Trouver les causes communes, vérifier que les actions les traitent | 2 semaines |
 
 <KeyConcept title="On ne « rattrape » pas un mois raté">
-  La version imprimée du livre fixe pour mars un objectif de 99,95 % « pour rattraper
-  février ». C'est une fausse bonne idée. Avec une fenêtre calendaire, mars repart avec un
+  Fixer pour mars un objectif de 99,95 % « pour rattraper février » est tentant. C'est une
+  fausse bonne idée. Avec une fenêtre calendaire, mars repart avec un
   budget neuf : février ne peut plus être rattrapé. Avec une fenêtre glissante, les pannes
   de février sortiront d'elles-mêmes de la fenêtre. Dans les deux cas, durcir l'objectif
   après un échec ne fait que rendre le suivant plus probable. Ce qui doit changer, ce sont
@@ -184,11 +183,9 @@ Avant de passer à la suite, vérifiez que vous savez :
     <li>Analyse « et si » et SLA, avec la discussion sur l'ambiguïté du contrat : 4 points.</li>
     <li>Plan d'action : 6 points, dont 2 pour avoir vu que l'attaque n'explique pas tout le dépassement.</li>
   </ul>
-  <h4>Écarts avec la version imprimée du livre</h4>
+  <h4>Deux sujets de discussion</h4>
   <p>
-    Le livre calcule bien le budget de février sur 672 h dans la correction de l'exercice,
-    mais son tableau de bord d'exemple « Février » utilise 43,8 min (mois moyen) et son
-    plan d'action vise 99,95 % « pour rattraper ». Ces deux points sont corrigés ici ; ils
-    font de bons sujets de discussion.
+    Le budget d'un mois moyen (43,8 min) appliqué à février, et l'objectif durci « pour
+    rattraper » : deux erreurs que l'on rencontre dans de vrais rapports mensuels.
   </p>
 </TeacherNote>

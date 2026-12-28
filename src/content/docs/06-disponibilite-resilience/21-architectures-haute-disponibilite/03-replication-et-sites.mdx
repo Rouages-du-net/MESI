@@ -81,7 +81,7 @@ synchronous_commit = on`}
   explanation="Avec une seule réplique synchrone, chaque validation attend sa confirmation. Si elle ne répond plus, les validations attendent indéfiniment. La réplique censée améliorer la disponibilité est devenue un point de défaillance unique de plus. Parades : deux répliques avec un quorum (une seule confirmation suffit), ou un mécanisme qui repasse en asynchrone après un délai, en acceptant alors un RPO non nul pendant l'incident."
 />
 
-```bash
+```bash wrap
 # postgresql.conf du primaire : deux répliques, la confirmation d'une seule suffit
 synchronous_standby_names = 'ANY 1 (zone_b, zone_c)'
 synchronous_commit = on        # attendre l'écriture sur disque de la réplique
@@ -100,6 +100,9 @@ wal_level = replica
   écriture et le risque de blocage vu plus haut. Les exigences s'écrivent **par scénario** :
   « RPO = 0 pour la panne d'un équipement ou d'une salle, RPO inférieur à 1 minute pour un
   sinistre régional ».
+
+  Le « zéro perte » porte sur les transactions **confirmées**. Avec PostgreSQL, une transaction
+  annulée par le client pendant qu'elle attend la réplique reste écrite sur le primaire seul.
 </CommonError>
 
 ## Plusieurs sites
@@ -163,6 +166,6 @@ des **conflits** : deux sites modifient la même donnée au même moment.
   <ul>
     <li>Faire manipuler le calculateur avec Paris – New York : la limite physique surprend toujours.</li>
     <li>Le quiz sur la réplique synchrone unique est le point clé de la page : beaucoup d'architectures réelles ont ce défaut.</li>
-    <li>Distinguer <code>synchronous_commit = off</code> (pas d'attente du disque local) de la réplication asynchrone : confusion fréquente, présente dans la première version du livre.</li>
+    <li>Distinguer <code>synchronous_commit = off</code> (pas d'attente du disque local) de la réplication asynchrone : la confusion est fréquente.</li>
   </ul>
 </TeacherNote>

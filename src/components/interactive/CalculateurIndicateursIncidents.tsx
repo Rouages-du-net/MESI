@@ -11,7 +11,7 @@ import {
 } from '@/lib/cycle-incident';
 
 const JOURNAUX = [
-  { libelle: 'Mars 2026 (livre)', texte: JOURNAL_MARS },
+  { libelle: 'Mars 2026', texte: JOURNAL_MARS },
   { libelle: 'Mars, avec un incident encore ouvert', texte: JOURNAL_MARS_OUVERT },
 ];
 

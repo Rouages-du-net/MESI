@@ -43,7 +43,7 @@ Les niveaux de redondance s'expriment par rapport à lui.
 | **N+1** | 4 | Une panne, ou une maintenance | +33 % |
 | **N+2** | 5 | Deux pannes, ou une panne pendant une maintenance | +67 % |
 | **2N** | 6, en **deux ensembles indépendants** de 3 | La perte d'un ensemble entier (une voie électrique, une salle) | +100 % |
-| **2N+1** | 7 | La perte d'un ensemble, plus une panne dans l'autre | +133 % |
+| **2N+1** | 7 | La perte d'un ensemble, plus une panne dans l'autre (si le septième peut servir aux deux) | +133 % |
 
 Le calcul de capacité correspondant (combien de nœuds pour une charge donnée) se fait avec le
 [calculateur du chapitre 21](/06-disponibilite-resilience/21-architectures-haute-disponibilite/02-actif-passif-actif-actif/).

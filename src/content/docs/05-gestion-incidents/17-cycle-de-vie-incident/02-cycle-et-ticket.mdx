@@ -1,6 +1,6 @@
 ---
 title: Le cycle de vie et le ticket
-description: Les statuts d'un incident, les six activités qui le font avancer, le ticket du fil rouge et ses trois horaires, puis les questions et commandes d'un premier diagnostic.
+description: "Les statuts d'un incident, ses six activités, le ticket du fil rouge et le premier diagnostic."
 sidebar:
   order: 2
 ---
@@ -76,7 +76,7 @@ détecté.
 
 Voici le ticket de l'incident INC-2026-02-16-001 à sa clôture. Les données sont fictives.
 
-```markdown
+```markdown wrap
 # INCIDENT INC-2026-02-16-001
 
 ## Informations générales
@@ -156,7 +156,7 @@ l'écart entre eux est précisément ce que mesurent les
 
 Avant de taper la moindre commande, cinq questions orientent la recherche :
 
-```markdown
+```markdown wrap
 - [ ] Depuis quand exactement ? (horodatage du premier symptôme, pas de l'alerte)
 - [ ] Qui est touché ? Tout le monde, un site, un type de client, un navigateur ?
 - [ ] Qu'est-ce qui a changé ? Déploiement, configuration, certificat, fournisseur,
@@ -174,7 +174,7 @@ saturer, et c'est ce délai qui a masqué le lien.
 Sur un serveur Linux, quelques commandes non interactives donnent une première image ; leur
 sortie se copie dans le canal de l'incident.
 
-```bash
+```bash wrap
 # Charge, mémoire, disques
 uptime                                  # charge moyenne sur 1, 5 et 15 min
 free -m                                 # mémoire et swap, en Mo
@@ -193,7 +193,7 @@ curl -sS -o /dev/null -w "%{http_code} %{time_total}s\n" https://portail.exemple
 
 Côté PostgreSQL, les requêtes les plus coûteuses se lisent dans `psql` :
 
-```sql
+```sql wrap
 -- Extension pg_stat_statements ; la colonne s'appelle total_exec_time
 -- depuis PostgreSQL 13, total_time avant
 SELECT left(query, 60) AS requete, calls, round(total_exec_time) AS ms_total
@@ -211,7 +211,7 @@ LIMIT 10;
 </CommonError>
 
 Ces commandes ne remplacent pas une procédure écrite propre à chaque service (*runbook*,
-[chapitre 3](/01-fondamentaux/03-organisation-et-documentation/05-un-bon-runbook/)). Elles servent quand il n'y en a pas, ou quand la procédure ne
-correspond pas à ce qu'on observe. La
+[chapitre 3](/01-fondamentaux/03-organisation-et-documentation/05-un-bon-runbook/)). Elles
+servent quand il n'y en a pas, ou quand la procédure ne correspond pas à ce qu'on observe. La
 [méthode d'investigation](/04-supervision-journalisation/16-analyser-alerter-detecter/02-methode-d-investigation/)
 du chapitre 16 les replace dans une démarche complète.

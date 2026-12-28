@@ -16,7 +16,7 @@ const SCENARIOS: { libelle: string; v: Valeurs }[] = [
     v: { intervalle: '1', seuil: '3', delai: '0', promotion: '0', redirection: '1' },
   },
   {
-    libelle: 'Contrôleur du livre, bascule par le DNS',
+    libelle: 'Contrôleur toutes les 5 s, bascule par le DNS',
     v: { intervalle: '5', seuil: '3', delai: '3', promotion: '3', redirection: '60' },
   },
   {
