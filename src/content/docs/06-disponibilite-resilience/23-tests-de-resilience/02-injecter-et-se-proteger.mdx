@@ -1,6 +1,6 @@
 ---
 title: Injecter des pannes et s'en protéger
-description: Le catalogue des pannes à reproduire, les commandes pour les injecter sans se mettre en danger, et les mécanismes qui rendent une application résistante.
+description: "Les pannes à reproduire, comment les injecter sans danger, et les mécanismes qui protègent."
 sidebar:
   order: 2
 ---
@@ -29,7 +29,7 @@ réessayant trop.
 | Dépendance indisponible (base, API externe) | Mode dégradé, disjoncteur, messages d'erreur | Toxiproxy, `iptables`, arrêt du service |
 | Saturation (processeur, mémoire, disque) | Alertes, comportement quand la ressource manque | `stress-ng`, `fallocate` |
 | Panne de DNS, certificat expiré, horloge décalée | Pannes « bêtes » mais fréquentes | Résolveur modifié, certificat de test expiré, Chaos Mesh (horloge) |
-| Perte d'une zone entière | Architecture multi-zones (chapitre 21) | Outils des fournisseurs cloud, coupure réseau de la zone |
+| Perte d'une zone entière | Architecture multi-zones ([chapitre 21](/06-disponibilite-resilience/21-architectures-haute-disponibilite/03-replication-et-sites/)) | Outils des fournisseurs cloud, coupure réseau de la zone |
 
 ## Injecter sans se mettre en danger
 

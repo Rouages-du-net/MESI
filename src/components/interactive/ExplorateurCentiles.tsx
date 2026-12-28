@@ -5,7 +5,7 @@ import { centile, dureesSimulees, moyenne } from '@/lib/supervision';
 const PRESETS = [
   { libelle: 'Aucune requête bloquée', part: 0 },
   { libelle: '2 % bloquées', part: 2 },
-  { libelle: '5 % bloquées (exemple du livre)', part: 5 },
+  { libelle: '5 % bloquées', part: 5 },
   { libelle: '15 % bloquées', part: 15 },
 ];
 

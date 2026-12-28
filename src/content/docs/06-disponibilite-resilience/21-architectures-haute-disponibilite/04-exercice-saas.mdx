@@ -150,21 +150,21 @@ Ordres de grandeur mensuels chez un hébergeur européen, à actualiser avec des
 <KeyConcept title="Ce que vaut une architecture">
   Une architecture haute disponibilité ne vaut que ce que valent ses **tests** : bascule de
   la base, perte d'une zone, restauration d'une sauvegarde à un instant donné. Sans test
-  régulier, on ne connaît ni le RTO réel ni le RPO réel. C'est l'objet du chapitre 23.
+  régulier, on ne connaît ni le RTO réel ni le RPO réel. C'est l'objet du [chapitre 23](/06-disponibilite-resilience/23-tests-de-resilience/01-principes/).
 </KeyConcept>
 
 | Indicateur | Objectif | Comment le vérifier |
 |---|---|---|
-| Disponibilité | 99,9 % par mois | SLI mesuré au répartiteur (chapitre 24) |
+| Disponibilité | 99,9 % par mois | SLI mesuré au répartiteur ([chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/03-sli-slo-sla/)) |
 | RPO salle | 0 | Bascule de la base testée chaque trimestre, comparaison des dernières transactions |
 | RTO salle | 5 min | Durée mesurée de la bascule pendant le test |
 | RPO et RTO région | 1 min, 4 h | Exercice de reprise à Francfort chaque année |
 | Restauration à un instant | 8 h | Restauration complète chaque mois dans un environnement isolé |
 
 <CommonError title="Annoncer des résultats avant les tests">
-  La première version de ce corrigé annonçait une disponibilité « réalisée » de 99,95 % et
-  un RTO de « 8 à 12 minutes » pour une architecture pas encore construite. Ce sont des
-  **objectifs**, pas des mesures. Ne présentez jamais comme acquis un chiffre qui n'a pas été
+  « Disponibilité réalisée : 99,95 %, RTO de 8 à 12 minutes » : on lit cela dans des dossiers
+  dont l'architecture n'est pas encore construite. Ce sont des **objectifs**, pas des mesures.
+  Ne présentez jamais comme acquis un chiffre qui n'a pas été
   observé.
 </CommonError>
 

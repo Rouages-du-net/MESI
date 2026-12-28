@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { lireTraceparent } from '@/lib/centralisation';
 
 const EXEMPLES = [
-  { libelle: 'Exemple du livre', valeur: '00-76aa74c9be15f962218d3b57c81a930a-181aa075751cc7df-03' },
+  { libelle: 'Exemple complet', valeur: '00-76aa74c9be15f962218d3b57c81a930a-181aa075751cc7df-03' },
   { libelle: 'Trace non échantillonnée', valeur: '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00' },
   { libelle: 'En-tête invalide', valeur: '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7' },
 ];

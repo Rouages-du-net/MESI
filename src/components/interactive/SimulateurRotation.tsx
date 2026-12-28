@@ -107,7 +107,7 @@ export default function SimulateurRotation() {
         <p className="outil-note">
           Modèle simplifié : l’âge d’une archive est compté depuis l’écriture de son contenu, et le <code>find</code>{' '}
           tourne juste après la rotation. <code>find -mtime +n</code> arrondit l’âge à des jours entiers et ne retient
-          que ce qui dépasse strictement n. La simulation reproduit le résultat de logrotate 3.21 sur le cas du livre
+          que ce qui dépasse strictement n. La simulation reproduit le résultat de logrotate 3.21 sur ce cas
           (rotate 3, cinq rotations).
         </p>
       </div>

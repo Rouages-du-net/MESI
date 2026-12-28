@@ -1,6 +1,6 @@
 ---
 title: Actif-passif, actif-actif et capacité
-description: Les deux façons de doubler un service, ce qu'elles coûtent, comment le répartiteur détecte une panne, et pourquoi la redondance exige de la capacité en réserve.
+description: "Les deux façons de doubler un service, ce qu'elles coûtent et la réserve qu'elles exigent."
 sidebar:
   order: 2
 ---
@@ -168,7 +168,7 @@ def pret():
   ralentissement devient une panne totale. Et quand la base revient, tous les serveurs
   reviennent ensemble et la surchargent. La vérification du répartiteur ne teste que ce qui
   est propre au serveur ; l'état des dépendances partagées va dans la supervision et dans les
-  mécanismes de protection (chapitre 23 : délais d'attente, disjoncteurs, mode dégradé).
+  mécanismes de protection ([chapitre 23](/06-disponibilite-resilience/23-tests-de-resilience/02-injecter-et-se-proteger/) : délais d'attente, disjoncteurs, mode dégradé).
 </CommonError>
 
 <Quiz

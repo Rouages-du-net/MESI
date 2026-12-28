@@ -19,7 +19,7 @@ interface Valeurs {
 
 const SCENARIOS: { libelle: string; valeurs: Valeurs }[] = [
   {
-    libelle: 'Exemple du livre : 2 To depuis un stockage distant',
+    libelle: '2 To depuis un stockage distant',
     valeurs: {
       rpo: '24', rto: '4', intervalle: '24', duree: '2', copie: '1',
       detection: '0,5', decision: '1', preparation: '2', volume: '2000', gbit: '1',

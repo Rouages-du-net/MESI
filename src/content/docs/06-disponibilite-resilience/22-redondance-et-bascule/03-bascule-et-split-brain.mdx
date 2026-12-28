@@ -1,6 +1,6 @@
 ---
 title: Bascule, quorum et split-brain
-description: Détecter une panne sans se tromper, basculer automatiquement ou à la main, et empêcher que deux nœuds se croient actifs en même temps grâce au quorum, au témoin et à l'isolement (fencing).
+description: "Détecter une panne, basculer, et empêcher que deux nœuds se croient actifs en même temps."
 sidebar:
   order: 3
 ---
@@ -62,10 +62,11 @@ une adresse IP virtuelle se déplace en une seconde.
 
 <ChronologieBascule client:visible />
 
-Le contrôleur d'exemple du livre vérifie toutes les 5 s, bascule après 3 échecs avec un délai
-de 3 s, puis modifie un enregistrement DNS de TTL 60 s : au pire, plus de 80 s de coupure,
-bien au-delà des « 5 à 60 secondes » annoncées pour une bascule automatique. Réduire
-l'intervalle ou le seuil raccourcit la détection, mais rend la bascule nerveuse : une coupure
+Prenez un contrôleur qui vérifie toutes les 5 s, bascule après 3 échecs avec un délai de 3 s,
+puis modifie un enregistrement DNS de TTL 60 s. Au pire, la coupure dépasse 80 s : une bascule
+« automatique » n'est pas forcément rapide.
+
+Réduire l'intervalle ou le seuil raccourcit la détection, mais rend la bascule nerveuse : une coupure
 réseau de deux secondes suffit alors à la déclencher.
 
 <KeyConcept title="Pas de retour automatique">
@@ -73,7 +74,7 @@ réseau de deux secondes suffit alors à la déclencher.
   **décision humaine**, prise après avoir compris la panne et vérifié que les données du nœud
   d'origine sont à jour. Un retour automatique, déclenché dès que l'ancien actif répond, fait
   osciller le service entre deux nœuds (*flapping*) dès que la panne est intermittente :
-  c'est le rôle de l'option `nopreempt` de keepalived vue au chapitre 21.
+  c'est le rôle de l'option `nopreempt` de keepalived vue au [chapitre 21](/06-disponibilite-resilience/21-architectures-haute-disponibilite/02-actif-passif-actif-actif/).
 </KeyConcept>
 
 <CommonError title="Le contrôleur de bascule, nouveau point unique de défaillance">
