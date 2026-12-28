@@ -1,6 +1,6 @@
 ---
 title: "Le plan : la conformité"
-description: Phase 4 du plan de Maison Lainière ; journaux minimisés et durée de conservation, livrables RGPD d'une PME, paiement par carte sans numéro de carte, et accessibilité du commerce électronique depuis juin 2025.
+description: "Journaux, RGPD, paiement par carte et accessibilité d'une boutique en ligne."
 sidebar:
   order: 4
 ---
@@ -14,58 +14,46 @@ import SelectionMultiple from '@/components/interactive/SelectionMultiple';
 
 ## Phase 4 : la conformité (mai à septembre)
 
-Les textes cités sont ceux en vigueur au 7 décembre 2026. Le
-[chapitre 25](/07-conformite-accessibilite/25-rgpd-et-exploitation/01-donnees-et-principes/) (RGPD), le
-[chapitre 26](/07-conformite-accessibilite/26-accessibilite-numerique/01-l-exploitant-est-concerne/) (accessibilité), le
-[chapitre 27](/07-conformite-accessibilite/27-normes-certifications-reglementations/01-loi-contrat-ou-choix/) (normes et réglementations) et le
-[chapitre 28](/07-conformite-accessibilite/28-tracabilite-et-audit/01-la-piste-d-audit/) (traçabilité) restent la référence pour le
-droit : le cas en fait l'application, il ne le redéveloppe pas.
+Le droit est expliqué dans la [partie VII](/07-conformite-accessibilite/). Ici, on l'applique. Les textes
+sont ceux en vigueur en décembre 2026.
 
-<TeacherNote title="Références à vérifier avant usage en cours">
-  Les textes européens et français cités sur cette page ont été vérifiés sur les textes en
-  vigueur en décembre 2026, ainsi que les durées recommandées par la CNIL (délibération
-  n° 2021-131 pour la prospection). Il reste à vérifier les critères d'éligibilité du
-  questionnaire PCI DSS, dans sa version en vigueur.
+<TeacherNote title="Références">
+  Les textes français et européens ont été vérifiés en décembre 2026, ainsi que les durées de la CNIL
+  (délibération n° 2021-131 pour la prospection). Pour PCI DSS, la page s'appuie sur la foire aux
+  questions du PCI SSC (questions 1588 et 1604), pas sur le texte du questionnaire : relisez-le avant de
+  citer un numéro d'exigence.
 </TeacherNote>
 
 ### Les journaux
 
-La [page sur le cadre et la protection des journaux](/04-supervision-journalisation/14-journalisation/05-cadre-et-protection/)
-fixe la marche à suivre :
+Quatre décisions, selon le
+[chapitre 14](/04-supervision-journalisation/14-journalisation/05-cadre-et-protection/) :
 
-- les journaux applicatifs passent au [format structuré](/04-supervision-journalisation/14-journalisation/03-journalisation-structuree/)
-  (JSON) ; les adresses de courriel n'y figurent plus ;
-- les adresses IP sont tronquées au bout de 7 jours dans les journaux d'accès conservés pour
-  l'analyse de trafic : c'est une **pseudonymisation**, pas une anonymisation, et les données
-  restent personnelles ;
-- la [rotation](/04-supervision-journalisation/14-journalisation/04-heure-et-rotation/) suit la
-  configuration du chapitre 14 (`rotate 14`, `dateext`, `compress`), ce qui règle le disque
-  rempli à 78 % ;
-- les journaux partent en continu vers un collecteur central dans la deuxième région, où ils
-  sont conservés **six mois** : c'est la durée basse de la recommandation de la CNIL sur la
-  journalisation (délibération n° 2021-122 du 14 octobre 2021 : de six mois à un an dans le
-  cas général, davantage sur justification).
+- **moins de données** : journaux [structurés](/04-supervision-journalisation/14-journalisation/03-journalisation-structuree/),
+  sans adresse de courriel ;
+- **adresses IP tronquées** après 7 jours dans les journaux de trafic. C'est une pseudonymisation, pas une
+  anonymisation : ces données restent personnelles ;
+- **[rotation](/04-supervision-journalisation/14-journalisation/04-heure-et-rotation/)**
+  (`rotate 14`, `dateext`, `compress`) : le disque rempli à 78 % respire ;
+- **copie centrale** dans la deuxième région, gardée **six mois**. La CNIL recommande de six mois à un an,
+  plus sur justification (délibération n° 2021-122).
 
-La boutique n'est ni fournisseur d'accès ni hébergeur de contenus de tiers : les obligations
-de conservation propres à ces acteurs ne la visent pas. Une réserve toutefois : si elle publie
-un jour des **avis de clients**, son statut pour ces contenus devra être examiné avec un
-juriste.
+La boutique n'est ni fournisseur d'accès ni hébergeur de contenus : leurs durées légales ne la visent pas.
+Si elle publie un jour des **avis de clients**, la question se reposera.
 
 ### Le RGPD
 
-Maison Lainière n'a pas l'obligation de désigner un délégué à la protection des données : ce
-n'est pas un organisme public, et ses activités de base ne consistent ni en un suivi régulier
-et systématique à grande échelle des personnes, ni en un traitement à grande échelle de
-données sensibles (article 37 du RGPD). Le délégué reste recommandé ; la gérante est désignée
-**référente**.
+Faut-il un délégué à la protection des données ? Non : la boutique n'est pas un organisme public, ne suit
+pas des personnes à grande échelle et ne traite pas de données sensibles (article 37). La gérante est
+désignée **référente**.
 
 | Livrable | Contenu | Fondement |
 |---|---|---|
-| Registre des activités de traitement | Gestion des commandes et de la relation client, prospection par courriel, journaux de sécurité, recrutement | Article 30 ; l'exemption prévue pour les entreprises de moins de 250 employés ne joue pas pour des traitements qui ne sont pas occasionnels, comme les commandes |
-| Durées de conservation | Données de commande : durée de la relation, puis archivage des pièces comptables 10 ans ; prospection : 3 ans après le dernier contact du client ; journaux : 6 mois | Article 5, paragraphe 1, point e) ; code de commerce pour les pièces comptables ; recommandations de la CNIL |
-| Contrats de sous-traitance | Hébergeur, prestataire d'envoi de courriels, prestataire d'infogérance ; prestataire de paiement pour la part où il agit comme sous-traitant | Article 28 |
-| Procédure de violation et registre des violations | Fiche réflexe reliée à la procédure d'incident ; registre tenu même pour les violations non notifiées | Articles 33 et 34 ; l'article 33, paragraphe 5, impose de documenter **toute** violation |
-| Liste des effacements à rejouer après restauration | Demandes d'effacement tracées, rejouées après toute restauration de sauvegarde | Article 17 ; [sauvegardes et données personnelles](/03-sauvegarde-continuite/09-strategies-de-sauvegarde/04-retention/) |
+| Registre des traitements | Commandes, prospection, journaux de sécurité, recrutement | Article 30 ; l'exemption des moins de 250 salariés ne joue pas pour des traitements réguliers |
+| Durées de conservation | Commandes : durée de la relation, puis pièces comptables 10 ans ; prospection : 3 ans après le dernier contact ; journaux : 6 mois | Article 5 ; code de commerce ; CNIL |
+| Contrats de sous-traitance | Hébergeur, envoi de courriels, infogérance, et paiement pour la part sous-traitée | Article 28 |
+| Registre des violations | **Toute** violation y figure, même non notifiée ; une fiche réflexe la relie à la procédure d'incident | Articles 33 et 34 |
+| Liste des effacements | Les demandes sont [rejouées après toute restauration](/03-sauvegarde-continuite/09-strategies-de-sauvegarde/04-retention/) | Article 17 |
 
 <Quiz
   client:visible
@@ -80,30 +68,30 @@ données sensibles (article 37 du RGPD). Le délégué reste recommandé ; la g�
 
 ### Le paiement par carte
 
-Aucun numéro de carte ne transite par les serveurs de Maison Lainière : la page de paiement
-est entièrement fournie par le prestataire. Elle relève donc du questionnaire d'auto-évaluation
-le plus léger de la norme **PCI DSS** (version 4.0.1, *Self-Assessment Questionnaire A*). Ce
-questionnaire a été révisé début 2025 : il demande désormais au commerçant de confirmer que son
-site n'est pas exposé aux attaques par scripts qui pourraient compromettre le paiement. Elle
-doit surtout protéger la page qui **redirige** vers le paiement : un attaquant qui modifierait
-cette page pourrait envoyer les clients vers une fausse page de paiement. Les changements de
-cette page passent donc par le circuit normal des changements ([chapitre 7](/02-operations-de-maintenance/07-changements-et-configurations/01-changer-sans-casser/)), et une
-sonde vérifie chaque jour l'adresse de redirection.
+Aucun numéro de carte ne passe par la boutique : le client est redirigé vers la page du prestataire. Elle
+relève donc du questionnaire le plus court de **PCI DSS** 4.0.1, le *Self-Assessment Questionnaire A*
+([chapitre 27](/07-conformite-accessibilite/27-normes-certifications-reglementations/04-soc-2-et-pci-dss/)).
+
+Il reste trois choses à faire :
+
+- remplir ce questionnaire chaque année ;
+- faire analyser le site, de l'extérieur, par un prestataire agréé (*Approved Scanning Vendor*) ;
+- protéger la page qui **redirige**. Un attaquant qui la modifie envoie les clients vers une fausse page
+  de paiement. Tout changement de cette page suit donc le circuit normal, et une sonde vérifie chaque jour
+  l'adresse de redirection.
+
+Et si le formulaire de paiement était **intégré** à la page de la boutique ? Depuis 2025, il faudrait en
+plus confirmer que le site résiste aux scripts malveillants. Rediriger dispense de ce point.
 
 ### L'accessibilité
 
-C'est le point que la direction croyait ne pas concerner une PME. Depuis le **28 juin 2025**,
-la directive (UE) 2019/882 relative aux exigences en matière d'accessibilité des produits et
-services impose que les **services de commerce électronique** fournis aux consommateurs
-respectent des exigences d'accessibilité. En France, elle est transposée par l'article
-L. 412-13 du code de la consommation et par le décret n° 2023-931 du 9 octobre 2023, et la
-DGCCRF contrôle l'accessibilité des services.
+« Cela ne concerne pas une PME » : la direction se trompait. Depuis le **28 juin 2025**, les services de
+**commerce électronique** vendus aux consommateurs doivent être accessibles (directive (UE) 2019/882,
+article L. 412-13 du code de la consommation). La DGCCRF contrôle.
 
-Seules les **microentreprises** qui fournissent des services en sont exonérées (article 4,
-paragraphe 5, de la directive). La directive les définit (article 3, point 23) comme les
-entreprises qui occupent **moins de 10 personnes** et dont le chiffre d'affaires annuel
-**ou** le total du bilan annuel n'excède pas **2 M€**. Avec 12 salariés, Maison Lainière n'est
-pas une microentreprise, quel que soit son bilan : elle est concernée.
+Seules les **microentreprises** de services y échappent : **moins de 10 personnes**, et un chiffre
+d'affaires **ou** un total de bilan de **2 M€** au plus. Avec 12 salariés, Maison Lainière est concernée
+([chapitre 26](/07-conformite-accessibilite/26-accessibilite-numerique/02-deux-regimes/)).
 
 <ExerciseBlock title="Qui est exonéré ?" difficulty={2}>
   <SelectionMultiple
@@ -119,34 +107,24 @@ pas une microentreprise, quel que soit son bilan : elle est concernée.
   />
 </ExerciseBlock>
 
-Le plan d'accessibilité est mené comme un projet, puis intégré à l'exploitation :
+Le plan commence comme un projet, puis entre dans l'exploitation :
 
-1. **Audit du parcours d'achat** (accueil, recherche, fiche produit, panier, création de
-   compte, commande, redirection vers le paiement, confirmation) par un prestataire
-   spécialisé, au regard de la norme européenne **EN 301 549** et des critères **WCAG** de
-   niveaux A et AA qu'elle intègre. Résultat : 31 non-conformités, dont 9 **bloquantes**
-   (panier inutilisable au clavier, captcha uniquement visuel, messages d'erreur du formulaire
-   non associés aux champs, contraste insuffisant des boutons, focus invisible).
-2. **Corrections**, traitées comme des anomalies (maintenance **corrective** au sens du
-   [chapitre 2](/01-fondamentaux/02-types-de-maintenance/01-deux-normes/)) : les 9 bloquantes en priorité, les autres planifiées.
-3. **Information** : les conditions générales décrivent désormais la façon dont le service
-   répond aux exigences d'accessibilité, comme le prévoit l'annexe V de la directive.
-4. **Non-régression** : des tests automatiques d'accessibilité sont ajoutés à la chaîne de
-   déploiement, et toute demande de changement qui touche une page du parcours d'achat
-   comprend une vérification au clavier et au lecteur d'écran. Les outils automatiques ne
-   détectent qu'une partie des défauts : ils complètent les vérifications manuelles, ils ne
-   les remplacent pas.
-5. **Exploitation** : la page d'attente servie en cas de panne, la page d'état et les messages
-   d'incident sont eux aussi accessibles (structure, contraste, texte et non image).
+1. **Audit** du parcours d'achat par un spécialiste, selon la norme **EN 301 549** et les critères
+   **WCAG** A et AA. Résultat : 31 défauts, dont 9 **bloquants** : panier inutilisable au clavier,
+   captcha visuel, erreurs de formulaire non reliées aux champs, contraste insuffisant, focus invisible.
+2. **Corrections**, les 9 bloquants d'abord. Un défaut constaté se répare : c'est de la
+   [maintenance corrective](/01-fondamentaux/02-types-de-maintenance/03-logiciel/).
+3. **Information** : les conditions générales disent comment le service répond aux exigences.
+4. **Non-régression** : tests automatiques à chaque déploiement, et vérification au clavier et au lecteur
+   d'écran pour tout changement du parcours d'achat. Les outils ne voient qu'une partie des défauts.
+5. **Exploitation** : page d'attente, page d'état et messages d'incident sont accessibles eux aussi.
 
 <CommonError title="La page de maintenance en image">
-  Une page « Boutique momentanément indisponible » faite d'une seule image est illisible pour
-  un client aveugle, exactement au moment où il a besoin de savoir ce qui se passe. Une page
-  d'attente est une page comme une autre : titre, texte, langue déclarée.
+  Une page « Boutique momentanément indisponible » faite d'une seule image ne dit rien à un client
+  aveugle, au moment où il a besoin de savoir. Il faut un titre, du texte et une langue déclarée.
 </CommonError>
 
 <KeyConcept title="L'accessibilité est un sujet d'exploitation">
-  Une mise à jour d'une bibliothèque d'interface ou d'un module de paiement peut casser l'accès
-  au clavier sans qu'aucun test fonctionnel ne le voie. C'est pourquoi l'accessibilité entre
-  dans la définition du changement réussi, pas seulement dans un audit annuel.
+  Une mise à jour d'un module de paiement peut casser l'accès au clavier sans qu'aucun test fonctionnel
+  ne le voie. L'accessibilité fait donc partie d'un changement réussi, pas seulement d'un audit annuel.
 </KeyConcept>

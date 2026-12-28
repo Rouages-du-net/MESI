@@ -1,6 +1,6 @@
 ---
 title: Les résultats mesurés
-description: Le bilan de Maison Lainière en décembre 2026, avant et après le plan ; restauration, RPO et RTO, incidents et MTTR, SLI et budget d'erreur, le Black Friday, ce qui n'a pas marché et ce que la PME a choisi de ne pas faire.
+description: "Le bilan de Maison Lainière : avant et après, Black Friday, échecs et choix assumés."
 sidebar:
   order: 6
 ---
@@ -11,14 +11,13 @@ import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import Quiz from '@/components/interactive/Quiz';
 import BilanAvantApres from '@/components/interactive/BilanAvantApres';
 
-Le bilan est fait début décembre 2026. Les mesures « avant » sont reconstituées à partir des
-tickets et des journaux du répartiteur de septembre 2025 à janvier 2026 ; les mesures
-« après » couvrent juin à novembre 2026.
+Début décembre 2026, on compare deux périodes : septembre 2025 à janvier 2026 (reconstituée à partir des
+tickets et des journaux), et juin à novembre 2026.
 
 | Indicateur | Avant | Après | Méthode |
 |---|---|---|---|
 | Restauration prouvée | Jamais | Chaque semaine (niveau 2), chaque trimestre (niveau 3) | Métriques et fiche de suivi du [chapitre 11](/03-sauvegarde-continuite/11-tests-de-restauration/03-restauration-complete-et-suivi/) |
-| Perte de données au pire (RPO réel) | **Inconnue** si `bdd1` est perdu : l'export est sur le serveur lui-même, et la dernière copie manuelle a un âge quelconque ; 24 h 15 si le serveur survit (erreur humaine) | Environ 6 min (journaux archivés au plus toutes les 5 min) | Calcul (page 2), vérifié par une restauration à un instant donné |
+| Perte de données au pire (RPO réel) | **Inconnue** si `bdd1` est perdu ; 24 h 15 si le serveur survit | Environ 6 min | Calcul (page 2), puis restauration à un instant donné |
 | RTO mesuré | Inconnu | 2 h 15 (test de septembre) pour un objectif de 4 h | Test de niveau 3 chronométré |
 | Incidents P1-P2 | 5 incidents, 9 h 40 d'interruption cumulée | 4 incidents, 2 h 06 cumulées | Tickets d'incident |
 | MTTR | 116 min | 31,5 min | Durée cumulée ÷ nombre d'incidents, depuis le début de l'impact ([mesurer](/05-gestion-incidents/17-cycle-de-vie-incident/07-mesurer/)) |
@@ -26,9 +25,8 @@ tickets et des journaux du répartiteur de septembre 2025 à janvier 2026 ; les 
 | SLI de validation de commande (28 jours au 30 novembre) | Non mesuré | **99,87 %** (58 échecs sur 45 000 requêtes) | Requêtes vers `/commande` non 5xx et servies en moins de 2 s, mesurées au répartiteur |
 | Non-conformités d'accessibilité bloquantes | 9 | 0 (6 non bloquantes restantes, planifiées) | Audit puis contre-audit |
 
-Les 45 000 requêtes comptent toutes celles du tunnel de commande (adresse, livraison,
-récapitulatif, validation), paniers abandonnés compris : chaque commande passée en génère
-plusieurs, et la période inclut le Black Friday.
+Pourquoi 45 000 requêtes pour 110 commandes par jour ? On compte tout le tunnel de commande (adresse,
+livraison, récapitulatif, validation), paniers abandonnés et Black Friday compris.
 
 <ExerciseBlock title="Vérifier le bilan" difficulty={2}>
   <p>
@@ -47,20 +45,19 @@ plusieurs, et la période inclut le Black Friday.
 </details>
 
 <CommonError title="Comparer deux périodes qui ne se ressemblent pas">
-  La période « avant » compte cinq mois, la période « après » six, et l'une contient le Black
-  Friday raté, l'autre le Black Friday réussi. Le MTTR, moyenne par incident, supporte cette
-  différence ; un nombre d'incidents brut, non. Sur quatre ou cinq incidents, une moyenne reste
-  d'ailleurs fragile : on la présente avec la liste des incidents, pas seule.
+  Cinq mois d'un côté, six de l'autre, et un Black Friday dans chacune. Le nombre d'incidents brut ne se
+  compare donc pas. Le MTTR, une moyenne, se compare mieux, mais reste fragile sur quatre ou cinq
+  incidents : présentez-le avec la liste.
 </CommonError>
 
 ## Le Black Friday 2026
 
-Le vendredi 27 novembre s'est déroulé sans panne : pic mesuré de **41 requêtes dynamiques par
-seconde** entre 20 h et 21 h, 12 % au-dessus de l'estimation de 37, absorbé par les trois
-serveurs ; 95ᵉ centile de la validation de commande à 380 ms. Un incident P2 a eu lieu : le
-prestataire de paiement a répondu lentement pendant 12 minutes ; la page d'état l'a signalé, et
-le retour d'expérience a conduit à afficher un message d'attente explicite sur la page de
-redirection.
+Vendredi 27 novembre : aucune panne.
+
+- **Pic** : **41 requêtes par seconde** entre 20 h et 21 h, 12 % de plus que les 37 estimées.
+- **Rapidité** : 95ᵉ centile de la commande à 380 ms.
+- **Un incident P2** : le prestataire de paiement a répondu lentement pendant 12 minutes. La page d'état
+  l'a signalé. Depuis, un message d'attente s'affiche avant la redirection.
 
 <Quiz
   client:visible
@@ -75,25 +72,20 @@ redirection.
 
 ## Le budget d'erreur
 
-L'objectif interne est de 99,5 % de validations réussies sur 28 jours glissants. Sur 45 000
-requêtes, le budget est de 0,5 % × 45 000 = **225 échecs** ; 58 ont été consommés, soit
-**25,8 %**. Selon la [politique de budget d'erreur](/06-disponibilite-resilience/24-mesurer-la-disponibilite/04-budget-d-erreur/),
-l'équipe est au niveau **vert**. Ce chiffre est aussi un argument pour la direction : la
-fiabilité obtenue laisse de la marge pour livrer les évolutions du site.
+L'objectif est de 99,5 % sur 28 jours. Sur 45 000 requêtes, cela autorise 0,5 % × 45 000 =
+**225 échecs**. Il y en a eu 58, soit **25,8 %** du budget : niveau **vert** dans la
+[politique de budget d'erreur](/06-disponibilite-resilience/24-mesurer-la-disponibilite/04-budget-d-erreur/).
+L'équipe peut donc livrer des évolutions.
 
 ## Ce qui n'a pas marché
 
-- Le premier test de restauration complète a dépassé l'estimation : un secret manquait dans le
-  coffre.
-- L'audit d'accessibilité a montré que deux modules achetés à un éditeur tiers (avis clients,
-  recommandations) ne pouvaient pas être corrigés en interne : leur remplacement est inscrit au
-  plan 2027, et une clause d'accessibilité figure désormais dans tout nouveau contrat de
-  logiciel.
+- Le premier test de restauration complète a dépassé l'estimation : un secret manquait dans le coffre.
+- Deux modules achetés (discussion en ligne, recommandations) sont inaccessibles, et l'équipe ne peut pas les
+  corriger. Ils seront remplacés en 2027. Tout nouveau contrat de logiciel contient désormais une clause
+  d'accessibilité.
 
 <KeyConcept title="Ce que la PME n'a pas fait, et pourquoi">
-  Pas de base de données en actif-actif, pas de bascule automatique, pas d'astreinte
-  permanente, pas de SIEM. Chacune de ces solutions aurait coûté plus qu'elle n'aurait
-  rapporté, ou ajouté une complexité qu'une équipe d'une personne et demie ne peut pas
-  maîtriser. Un plan d'exploitation se juge à la **réduction du risque obtenue pour les moyens
-  disponibles**, pas au nombre de technologies déployées.
+  Pas d'actif-actif, pas de bascule automatique, pas d'astreinte permanente, pas de SIEM : trop cher, ou
+  trop complexe pour une personne et demie. Un plan se juge à la **réduction du risque obtenue avec les
+  moyens disponibles**, pas au nombre de technologies déployées.
 </KeyConcept>

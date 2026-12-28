@@ -1,6 +1,6 @@
 ---
 title: "Mise en situation (2/2) : supervision, conformité et plan d'action"
-description: "Suite de l'exercice intégral Savoirs en ligne : indicateurs et SLO, règles d'alerte de saturation testées avec promtool, obligations du RGPD pour un public de lycéens, conservation des journaux, plan sur six mois, indicateurs de réussite et retour sur investissement."
+description: "Suite de la plateforme de cours en ligne : indicateurs, alertes, RGPD, plan sur six mois et retour sur investissement."
 sidebar:
   order: 6
 ---
@@ -13,8 +13,9 @@ import SelectionMultiple from '@/components/interactive/SelectionMultiple';
 import ReponseNumerique from '@/components/interactive/ReponseNumerique';
 import CalculateurJustification from '@/components/interactive/CalculateurJustification';
 
-Suite de l'exercice commencé à la [page précédente](/08-cas-pratiques/32-exercices-de-synthese/05-mise-en-situation-analyse/)
-(contexte, analyse et architecture). Même méthode : répondez d'abord, ouvrez le corrigé ensuite.
+Suite de l'exercice commencé à la
+[page précédente](/08-cas-pratiques/32-exercices-de-synthese/05-mise-en-situation-analyse/). Même méthode :
+répondez d'abord, ouvrez le corrigé ensuite.
 
 ## C. Supervision
 
@@ -84,7 +85,7 @@ Suite de l'exercice commencé à la [page précédente](/08-cas-pratiques/32-exe
 <details>
   <summary>Corrigé de C9 : deux règles et leur test</summary>
 
-  ```yaml
+  ```yaml wrap
   # edtech.yml
   groups:
     - name: edtech-saturation
@@ -112,7 +113,7 @@ Suite de l'exercice commencé à la [page précédente](/08-cas-pratiques/32-exe
   Le test simule une machine de deux cœurs dont le processeur passe de 50 % à 95 % d'occupation
   au bout de 30 minutes, et dont la charge moyenne passe de 1 à 3 :
 
-  ```yaml
+  ```yaml wrap
   # edtech_test.yml
   rule_files: [edtech.yml]
   evaluation_interval: 1m
@@ -157,19 +158,21 @@ Suite de l'exercice commencé à la [page précédente](/08-cas-pratiques/32-exe
     SUCCESS
   ```
 
-  (promtool 2.45.) En déplaçant l'instant d'évaluation, on trouve que `ProcesseurSature` se
-  déclenche à 50 min (5 minutes pour que la fenêtre de `rate` ne contienne plus que la période
-  saturée, puis les 15 minutes de `for`) et `ChargeSuperieureAuxCoeurs` à 46 min. Ce sont des
-  **avertissements**, acheminés vers un ticket ou le canal de l'équipe en heures ouvrées
+  (promtool 2.45.) Quand partent les alertes, pour une saturation qui commence à 30 min ?
+
+  - `ProcesseurSature` à 50 min : 5 minutes pour que la fenêtre de `rate` ne voie plus que la saturation, puis
+    les 15 minutes du `for` ;
+  - `ChargeSuperieureAuxCoeurs` à 46 min.
+
+  Ce sont des **avertissements** : un ticket ou le canal de l'équipe, en heures ouvrées
   ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/04-alertmanager-et-fatigue/)).
 </details>
 
 ## D. Conformité
 
-Le [chapitre 25](/07-conformite-accessibilite/25-rgpd-et-exploitation/01-donnees-et-principes/) traite du RGPD, le
-[chapitre 26](/07-conformite-accessibilite/26-accessibilite-numerique/01-l-exploitant-est-concerne/) de l'accessibilité, le
-[chapitre 27](/07-conformite-accessibilite/27-normes-certifications-reglementations/01-loi-contrat-ou-choix/) des normes, le
-[chapitre 28](/07-conformite-accessibilite/28-tracabilite-et-audit/01-la-piste-d-audit/) de la traçabilité. Les références qui suivent sont à vérifier dans leur version en vigueur.
+Pour vous aider : le [chapitre 25](/07-conformite-accessibilite/25-rgpd-et-exploitation/01-donnees-et-principes/)
+(RGPD) et le [chapitre 26](/07-conformite-accessibilite/26-accessibilite-numerique/02-deux-regimes/)
+(accessibilité).
 
 ### D10. Le RGPD avec un public de lycéens
 
@@ -190,28 +193,19 @@ Le [chapitre 25](/07-conformite-accessibilite/25-rgpd-et-exploitation/01-donnees
 <details>
   <summary>Corrigé de D10</summary>
 
-  - **Les mineurs** : ils restent mineurs même au-delà de 15 ans. L'information doit être
-    rédigée en termes clairs et simples, « en particulier pour toute information destinée
-    spécifiquement à un enfant » (article 12 du RGPD), donc compréhensible par un adolescent.
-    Pour les traitements fondés sur le consentement (mesure d'audience non exemptée,
-    prospection), un mineur peut consentir seul à partir de 15 ans en France ; en dessous, son
-    consentement et celui du titulaire de l'autorité parentale sont requis (article 8 du RGPD,
-    article 45 de la loi Informatique et libertés). L'abonnement lui-même repose sur le contrat,
-    pas sur le consentement.
-  - **Les sous-traitants hors UE** (mesure d'audience, envoi de courriels) : contrat conforme à
-    l'article 28, analyse des transferts (chapitre V du RGPD : décision d'adéquation ou garanties
-    appropriées), ou remplacement par des prestataires établis dans l'Union.
-  - **Les traceurs** non strictement nécessaires exigent le consentement préalable (article 82
-    de la loi Informatique et libertés).
-  - **Une analyse d'impact** (article 35) est à envisager : données de mineurs, suivi de la
-    progression, volume important.
-  - **Le délégué à la protection des données** : obligatoire si les activités de base exigent un
-    suivi régulier et systématique des personnes **à grande échelle** (article 37,
-    paragraphe 1, point b). Le suivi détaillé de la progression de 50 000 élèves peut entrer dans
-    ce cas ; l'analyse doit être faite et documentée, et la désignation est de toute façon
-    recommandée. Le seuil de 250 salariés n'a rien à voir avec le délégué.
-  - **Registre, durées, droits, violations** : comme dans le
-    [cas de la PME de commerce en ligne](/08-cas-pratiques/29-pme-commerce-en-ligne/01-contexte-et-diagnostic/).
+  - **Informer des adolescents** : en termes clairs et simples, qu'un lycéen comprend (article 12 du RGPD).
+  - **Le consentement des mineurs** : seuls à partir de 15 ans ; avant, il faut leur accord **et** celui d'un
+    parent (article 8 du RGPD, article 45 de la loi Informatique et libertés). L'abonnement, lui, repose sur
+    le contrat, pas sur le consentement.
+  - **Les prestataires hors de l'Union** : contrat (article 28) et analyse des transferts (chapitre V), ou
+    remplacement par des prestataires européens.
+  - **Les traceurs** non nécessaires : consentement préalable (article 82 de la loi Informatique et libertés).
+  - **Une analyse d'impact** est à envisager : mineurs, suivi de la progression, grand volume (article 35).
+  - **Un délégué à la protection des données** : obligatoire si l'activité de base exige un suivi régulier et
+    systématique **à grande échelle** (article 37). Suivre 50 000 élèves peut y répondre : faites l'analyse,
+    gardez-en la trace. Le nombre de salariés ne compte pas.
+  - **Registre, durées, droits, violations** : comme pour la
+    [PME de commerce en ligne](/08-cas-pratiques/29-pme-commerce-en-ligne/04-conformite/).
 </details>
 
 ### D11. Combien de temps garder les journaux de connexion ?
@@ -236,22 +230,19 @@ Le [chapitre 25](/07-conformite-accessibilite/25-rgpd-et-exploitation/01-donnees
 <details>
   <summary>Corrigé de D11</summary>
 
-  - **Pour la plateforme en général**, aucune loi n'impose de durée minimale : la référence est
-    la recommandation de la CNIL (délibération n° 2021-122), **six mois à un an**, une durée plus
-    longue devant être justifiée ([chapitre 14](/04-supervision-journalisation/14-journalisation/05-cadre-et-protection/)).
-  - **Le forum** publie des contenus écrits par les élèves : pour cette fonction, Savoirs en
-    ligne est **hébergeur** au sens de la LCEN, et doit conserver les données permettant
-    d'identifier l'auteur d'un contenu. Le décret n° 2021-1362 fixe les durées, pour les
-    données que la plateforme collecte effectivement : identité civile, **cinq ans** après la fin
-    du contrat ; informations du compte (identifiant, pseudonyme), **un an** après sa clôture ;
-    identifiant de la connexion à l'origine de chaque publication, **un an**. La date, l'heure et
-    la nature de chaque publication se conservent aussi **un an**, mais sur injonction du Premier
-    ministre ; celle-ci est renouvelée chaque année par décret (décret n° 2026-920, en vigueur
-    depuis le 21 octobre 2026) : vérifiez le décret de l'année.
-  - **Le paiement** relève d'un autre raisonnement : les pièces comptables (factures) se
-    conservent dix ans, ce qui ne fait pas des journaux techniques de paiement des pièces
-    comptables.
-  - **Les journaux applicatifs de diagnostic** n'ont besoin que de quelques semaines.
+  | Données | Durée | Fondement |
+  |---|---|---|
+  | Journaux de la plateforme | **6 mois à 1 an**, plus sur justification | Recommandation de la CNIL (délibération n° 2021-122) |
+  | Forum : identité civile | **5 ans** après la fin du contrat | LCEN et décret n° 2021-1362 |
+  | Forum : informations du compte | **1 an** après sa clôture | Idem |
+  | Forum : identifiant de connexion de chaque publication | **1 an** | Idem |
+  | Forum : date, heure et nature de chaque publication | **1 an**, sur injonction | Décret n° 2026-920, en vigueur depuis le 21 octobre 2026, renouvelé chaque année |
+  | Factures | **10 ans** | Code de commerce ; cela ne vise pas les journaux techniques |
+  | Journaux de diagnostic | Quelques semaines | Besoin réel |
+
+  Pourquoi le **forum** à part ? Il publie des contenus écrits par les élèves : Savoirs en ligne en est
+  l'**hébergeur** au sens de la LCEN. Il doit pouvoir identifier l'auteur d'un contenu, avec les données qu'il
+  collecte déjà ([chapitre 14](/04-supervision-journalisation/14-journalisation/05-cadre-et-protection/)).
 </details>
 
 ### D12. Encadrer l'accès des administrateurs aux journaux
@@ -275,8 +266,8 @@ Le [chapitre 25](/07-conformite-accessibilite/25-rgpd-et-exploitation/01-donnees
   > nécessaires, rattachée à un ticket, et supprimée à la clôture de celui-ci. Les manquements
   > constituent une faute susceptible de sanction disciplinaire. »
 
-  Les salariés sont informés de la journalisation de leurs actions, et le comité social et
-  économique est consulté sur les moyens de contrôle de l'activité
+  Les salariés sont informés de la journalisation. À partir de 50 salariés, le comité social et
+  économique est aussi consulté sur les moyens de contrôle
   ([chapitre 14](/04-supervision-journalisation/14-journalisation/05-cadre-et-protection/)).
 </details>
 
@@ -307,21 +298,19 @@ Le [chapitre 25](/07-conformite-accessibilite/25-rgpd-et-exploitation/01-donnees
   |------|---------|-------------|-----------|
   | 1 | Sauvegarde hors région chiffrée et immuable, archivage des journaux de transactions, premier test de restauration ; sonde externe et alertes sur les symptômes ; page d'état | Vous, avec un développeur | 9 à 11, 13, 16, 19 |
   | 2 | Vidéos vers le stockage objet et le réseau de diffusion ; second serveur d'application ; procédure d'incident et matrice de priorités | Développeurs ; vous | 17, 18, 21 |
-  | 3 | Réplique de la base dans une seconde zone, fiche de bascule exercée ; gestion des changements et des correctifs | Vous | 7 et 8 (livre), 12, 22 |
-  | 4 | RGPD : registre, contrats, transferts, âge et consentement, analyse d'impact, durées ; journaux centralisés et purgés | Vous avec la direction et un conseil | 14, 15, 25 (livre) |
-  | 5 | Accessibilité du lecteur vidéo, du parcours d'abonnement et des exercices (sous-titres, clavier) | Designer, développeurs | 26 (livre) |
+  | 3 | Réplique de la base dans une seconde zone, fiche de bascule exercée ; gestion des changements et des correctifs | Vous | 7, 8, 12, 22 |
+  | 4 | RGPD : registre, contrats, transferts, âge et consentement, analyse d'impact, durées ; journaux centralisés et purgés | Vous avec la direction et un conseil | 14, 15, 25 |
+  | 5 | Accessibilité du lecteur vidéo, du parcours d'abonnement et des exercices (sous-titres, clavier) | Designer, développeurs | 26 |
   | 6 | Objectifs de service et budget d'erreur ; exercice de reprise complet ; bilan | Toute l'équipe | 12, 24 |
 
-  **Sur le mois 5**, la directive (UE) 2019/882 s'applique aux services de commerce
-  électronique fournis aux consommateurs, mais exonère les **microentreprises** qui fournissent
-  des services : moins de dix personnes **et** un chiffre d'affaires annuel ou un total de bilan
-  annuel n'excédant pas 2 M€ (article 3, point 23). Avec cinq personnes et 2,5 M€ de chiffre
-  d'affaires, Savoirs en ligne n'est une microentreprise que si son total de bilan reste sous
-  2 M€ : la question doit être instruite, pas supposée. La directive exclut par ailleurs les
-  médias temporels préenregistrés publiés avant le 28 juin 2025 (article 2, paragraphe 4) : les
-  sous-titres du fonds existant ne seraient pas exigés par ce texte, ceux des nouveaux cours le
-  seraient, si le service entre dans le champ. Quelle que soit la réponse, les élèves en
-  situation de handicap sont des clients : l'accessibilité se justifie aussi sans obligation.
+  **Le mois 5 est-il obligatoire ?** Les services de commerce électronique doivent être accessibles, sauf
+  ceux des **microentreprises** : moins de dix personnes, **et** un chiffre d'affaires **ou** un bilan de 2 M€
+  au plus (directive (UE) 2019/882). Avec cinq personnes et 2,5 M€ de chiffre d'affaires, tout dépend du
+  bilan : à vérifier, pas à supposer.
+
+  Si le service est concerné, les vidéos publiées avant le 28 juin 2025 sont exclues (article 2,
+  paragraphe 4) ; les nouvelles doivent être sous-titrées. Et même sans obligation, les élèves handicapés sont
+  des clients.
 </details>
 
 ### E14. Les indicateurs de réussite
@@ -342,9 +331,12 @@ valeur initiale (mesurée ou non) et l'objectif.
   | Part des démarrages de vidéo en moins de 2 s | Inconnue (aucune mesure) | 99 % (le SLO de C8) |
   | Conformité RGPD | Non évaluée | Livrables : registre, contrats, analyse des transferts, analyse d'impact, durées appliquées (pas de pourcentage, qui ne mesurerait rien) |
 
-  Deux pièges : annoncer une valeur initiale que l'on n'a jamais mesurée (sans supervision, le
-  temps de démarrage des vidéos est **inconnu**), et comparer deux mesures de nature différente
-  (96,2 % en temps sur un an, 99,5 % en requêtes sur 28 jours) sans le dire.
+  Deux pièges :
+
+  - annoncer une valeur initiale jamais mesurée : sans supervision, le temps de démarrage des vidéos est
+    **inconnu** ;
+  - comparer sans le dire deux mesures différentes : 96,2 % en temps sur un an, 99,5 % en requêtes sur
+    28 jours.
 </details>
 
 ### E15. Le retour sur investissement
@@ -371,7 +363,7 @@ valeur initiale (mesurée ou non) et l'objectif.
 <details>
   <summary>Corrigé de E15</summary>
 
-  ```text
+  ```text wrap
   Indisponibilité actuelle : 333 h/an ; objectif 99,5 % : 43,8 h/an ; gain : 289 h/an
   Gain annuel : 289 h × 1 085 €/h ≈ 314 000 €
   Coût du plan (hypothèse) : 60 000 €
@@ -379,28 +371,25 @@ valeur initiale (mesurée ou non) et l'objectif.
   Délai de retour : 60 000 ÷ (314 000 ÷ 12) ≈ 2,3 mois
   ```
 
-  Ces chiffres sont cohérents entre eux, mais ils reposent entièrement sur des
-  **hypothèses** : le coût horaire de A3, qui surestime la perte directe dans un modèle par
-  abonnement ; l'atteinte de l'objectif de 99,5 % ; un coût du plan estimé. Présentez-les comme
-  un ordre de grandeur, avec une fourchette : en divisant le coût horaire par trois (bouton
-  « 3 » du calculateur), le gain reste supérieur à 100 000 € par an et le plan est remboursé en
-  moins de sept mois.
+  Le calcul est juste, mais tout repose sur des **hypothèses** : le coût horaire de A3 (un maximum), l'objectif
+  atteint, le coût du plan. Donnez une fourchette : avec un coût horaire divisé par trois (bouton « 3 »), le
+  gain dépasse encore 100 000 € par an, et le plan est remboursé en moins de sept mois.
 
-  L'argument le plus solide n'est d'ailleurs pas financier : avec 74 incidents par an et une
-  sauvegarde jamais testée, l'entreprise peut perdre en une nuit les données de progression de
-  50 000 élèves.
+  L'argument le plus solide n'est pas financier : avec une sauvegarde jamais testée, l'entreprise peut perdre
+  en une nuit la progression de 50 000 élèves.
 </details>
 
 <CommonError title="Présenter un retour sur investissement comme une certitude">
-  Un « 423 % » affiché seul invite la direction à demander d'où il sort, et le premier contrôleur
-  de gestion venu fera remarquer que les abonnés ont déjà payé. Montrez la fourchette et
-  l'hypothèse la plus fragile ; gardez l'argument du risque irréversible pour conclure.
+  Devant « 423 % », le contrôleur de gestion remarquera que les abonnés ont déjà payé. Montrez la fourchette
+  et l'hypothèse la plus fragile, puis concluez par le risque irréversible.
 </CommonError>
 
 <KeyConcept title="Ce que l'exercice intégral doit montrer">
-  Un diagnostic chiffré et honnête sur ses mesures, des priorités justifiées par le risque, une
-  architecture à la portée de l'équipe, des obligations identifiées avec leur source, et un plan
-  dont on sait dire, dans six mois, s'il a réussi.
+  - un diagnostic chiffré, honnête sur ses mesures ;
+  - des priorités justifiées par le risque ;
+  - une architecture à la portée de l'équipe ;
+  - des obligations avec leur source ;
+  - un plan dont on saura dire, dans six mois, s'il a réussi.
 </KeyConcept>
 
 Pour finir : la [synthèse du cours et les ressources](/08-cas-pratiques/32-exercices-de-synthese/07-synthese-et-ressources/).

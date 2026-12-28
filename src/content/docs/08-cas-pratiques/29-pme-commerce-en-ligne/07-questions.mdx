@@ -1,6 +1,6 @@
 ---
 title: "Questions sur le cas"
-description: Six questions sur le cas de Maison Lainière, avec leur corrigé ; ordre des priorités, réplique et sauvegarde, budget d'erreur et absence d'astreinte, microentreprise, capacité N+1, incident pendant le Black Friday.
+description: "Six questions corrigées sur le cas Maison Lainière."
 sidebar:
   order: 7
 ---
@@ -28,15 +28,15 @@ import ReponseNumerique from '@/components/interactive/ReponseNumerique';
 <details>
   <summary>Corrigé de la question 1</summary>
 
-  Le classement combine la gravité, la probabilité **et l'échéance**, ainsi que le coût de la
-  correction. Le certificat expire dans 23 jours : la panne est certaine si l'on ne fait rien,
-  et la correction prend une heure. Le port PostgreSQL ouvert sur Internet peut être exploité à
-  tout moment, et sa fermeture prend quelques heures avec les précautions nécessaires. La
-  réplique demande plusieurs semaines de préparation (montée de version, tests). On traite
-  d'abord les risques **imminents et peu coûteux à réduire**, puis les risques graves qui
-  demandent du temps. Pendant ce délai, une copie quotidienne de l'export hors de `bdd1`, puis
-  la sauvegarde hors site (phase 2, mars) couvrent déjà la perte de la base, avec un RTO plus
-  long.
+  Le classement tient compte de l'**échéance** et du **coût de la correction**, pas seulement de la
+  gravité.
+
+  - Certificat : panne certaine dans 23 jours, une heure de travail.
+  - Port ouvert : attaque possible à tout moment, quelques heures de travail.
+  - Réplique : plusieurs semaines de préparation.
+
+  On traite d'abord ce qui est **imminent et peu coûteux**. Pendant ce temps, la copie quotidienne de
+  l'export, puis la sauvegarde hors site, couvrent déjà la perte de la base, avec un RTO plus long.
 </details>
 
 ## 2. La réplique suffit-elle ?
@@ -44,29 +44,15 @@ import ReponseNumerique from '@/components/interactive/ReponseNumerique';
 <ExerciseBlock title="Question 2" difficulty={1}>
   <Quiz
     client:visible
-    contexte="La direction propose de supprimer la sauvegarde, puisque la réplique en zone B « contient déjà toutes les données »."
-    question="Que répondez-vous ?"
+    question="La direction propose de supprimer la sauvegarde, puisque la réplique en zone B « contient déjà toutes les données ». Que répondez-vous ?"
     options={[
       { text: "D'accord : la réplique est à jour à quelques secondes près, c'est mieux qu'une sauvegarde de la nuit.", correct: false },
       { text: "Non : la réplique recopie aussi les erreurs et les attaques, et elle est dans la même région, administrée par les mêmes comptes.", correct: true },
       { text: "D'accord, à condition de passer la réplique en mode synchrone.", correct: false },
     ]}
-    explanation="Voir le corrigé détaillé ci-dessous."
+    explanation="Une réplique recopie en quelques secondes une suppression ou un chiffrement par rançongiciel : elle ne permet pas de revenir à hier. Elle protège contre la perte d'un serveur ou d'une zone. La copie immuable de la deuxième région protège contre les erreurs, les attaques et la perte de la région. En mode synchrone, le problème serait le même, et la réplique bloquerait les écritures en tombant (chapitres 9 et 21)."
   />
 </ExerciseBlock>
-
-<details>
-  <summary>Corrigé de la question 2</summary>
-
-  Une réplique n'est pas une sauvegarde (chapitres 9 et 10). Elle recopie en quelques secondes
-  une suppression accidentelle, une corruption logicielle ou un chiffrement par rançongiciel ;
-  elle ne permet pas de revenir à hier. Elle protège contre la **panne matérielle ou la perte
-  d'une zone** ; la sauvegarde, contre les **erreurs et les attaques**. Il faut les deux. En
-  outre, la réplique est dans la même région et administrée par les mêmes comptes : elle ne
-  protège ni contre la perte de la région, ni contre un administrateur compromis, contrairement
-  à la copie immuable dans la deuxième région. Une réplique synchrone n'y changerait rien, et
-  bloquerait les écritures si elle tombait.
-</details>
 
 ## 3. Pas d'astreinte la nuit
 
@@ -85,15 +71,15 @@ import ReponseNumerique from '@/components/interactive/ReponseNumerique';
 <details>
   <summary>Corrigé de la question 3</summary>
 
-  0,5 % × 30 × 24 × 60 = **216 minutes**, soit 3 h 36 par mois de 30 jours. Une panne
-  survenant à 23 h et traitée à 8 h dure 9 heures : mesurée en temps, elle consomme à elle seule
-  deux mois et demi de budget. Le choix de ne pas avoir d'astreinte n'est donc pas justifié par
-  le budget en temps, mais par un **arbitrage écrit** : la nuit, le trafic est faible, et la
-  mesure en requêtes (chapitre 24) pèse moins une panne nocturne que la mesure en temps ; une
-  astreinte légale et soutenable coûte cher pour une équipe d'une personne et demie ; les
-  pannes de nuit ont été rares. La direction accepte ce risque **par écrit**, et la décision est
-  revue si les pannes nocturnes se multiplient. Pendant les pics, où le coût d'une heure est
-  multiplié, l'astreinte est achetée au prestataire.
+  Une panne de 23 h à 8 h dure 540 minutes : **deux mois et demi** de budget, s'il est mesuré en temps. Le
+  budget ne justifie donc pas ce choix. Trois arguments le justifient :
+
+  - la nuit, le trafic est faible, et la boutique mesure en requêtes ;
+  - une astreinte légale et supportable demande quatre ou cinq personnes ;
+  - les pannes de nuit ont été rares.
+
+  La direction accepte ce risque **par écrit**, et revoit sa décision si les pannes se multiplient.
+  Pendant les pics, elle achète l'astreinte au prestataire.
 </details>
 
 ## 4. Microentreprise ?
@@ -109,17 +95,15 @@ import ReponseNumerique from '@/components/interactive/ReponseNumerique';
 <details>
   <summary>Corrigé de la question 4</summary>
 
-  Le concurrent occupe moins de 10 personnes et réalise moins de 2 M€ de chiffre d'affaires :
-  c'est une **microentreprise** au sens de la directive (UE) 2019/882, exonérée pour ses
-  services. Il reste libre, et avisé, de rendre son site accessible.
+  **Le concurrent** a moins de 10 personnes et moins de 2 M€ de chiffre d'affaires : c'est une
+  microentreprise, exonérée.
 
-  Maison Lainière à 9 salariés remplirait le critère d'effectif. Son chiffre d'affaires de
-  3 M€ dépasse le seuil, mais la directive admet le chiffre d'affaires **ou** le total du
-  bilan : si son bilan n'excède pas 2 M€, elle **serait** une microentreprise, donc exonérée ;
-  s'il les dépasse aussi, elle ne le serait pas. Il faut vérifier les trois chiffres et
-  documenter la conclusion, en s'appuyant sur le texte de transposition en vigueur ([chapitre
-  26](/07-conformite-accessibilite/26-accessibilite-numerique/02-deux-regimes/)). Une entreprise qui réduit son effectif pour échapper à l'obligation garde
-  d'ailleurs ses clients handicapés : l'exonération ne les fait pas disparaître.
+  **Maison Lainière à 9 salariés** remplirait le critère d'effectif. Son chiffre d'affaires dépasse 2 M€,
+  mais le texte admet le chiffre d'affaires **ou** le bilan. Tout dépend donc du bilan : à 2 M€ ou moins,
+  elle est exonérée ; au-delà, non. Vérifiez les trois chiffres et gardez-en la trace
+  ([chapitre 26](/07-conformite-accessibilite/26-accessibilite-numerique/02-deux-regimes/)).
+
+  Dans les deux cas, les clients handicapés existent toujours.
 </details>
 
 ## 5. Pourquoi un troisième serveur ?
@@ -138,12 +122,14 @@ import ReponseNumerique from '@/components/interactive/ReponseNumerique';
 <details>
   <summary>Corrigé de la question 5</summary>
 
-  La capacité se calcule **en perdant un serveur** (chapitre 21). Avec deux serveurs, la perte
-  de l'un laisse 40 requêtes par seconde pour un pic estimé à 37 : 92 % d'utilisation, sans
-  marge pour une estimation fausse. Le pic réel a été de 41 requêtes par seconde : il aurait
-  saturé le serveur restant. Avec trois serveurs, la perte de l'un laisse 80 requêtes par
-  seconde : 46 % d'utilisation pour l'estimation, 51 % pour le pic réel, sous le seuil de 70 à
-  80 % visé au chapitre 21.
+  La capacité se calcule **en perdant un serveur** (chapitre 21).
+
+  | | Pic estimé (37) | Pic réel (41) |
+  |---|---|---|
+  | 2 serveurs, un perdu | 92 % | 102,5 % : saturé |
+  | 3 serveurs, un perdu | 46 % | 51 % |
+
+  Le chapitre 21 vise 70 à 80 % au plus.
 </details>
 
 ## 6. L'alerte de 20 h 15
@@ -169,22 +155,21 @@ import ReponseNumerique from '@/components/interactive/ReponseNumerique';
 <details>
   <summary>Corrigé de la question 6</summary>
 
-  L'alerte est cohérente : avec un objectif de 99,5 %, le seuil de consommation rapide est de
-  14,4 × 0,5 % = 7,2 % d'erreurs ; 8 % le dépasse. Avec 3 % d'erreurs seulement, ni cette
-  alerte ni celle de consommation lente (seuil de 6 × 0,5 % = 3 %, comparaison stricte) ne se
-  déclencherait à coup sûr : un seuil se vérifie avant de bâtir un scénario dessus.
+  **L'alerte est juste** : le seuil est de 14,4 × 0,5 % = 7,2 % d'erreurs, et 8 % le dépasse. À 3 %, elle
+  serait restée muette.
 
-  C'est un **P1** : service critique (validation de commande), impact élevé (8 % des
-  commandes échouent au moment le plus important de l'année), urgence élevée. On déclare un
-  incident majeur : un responsable (l'astreinte du prestataire), le canal dédié, la gérante
-  prévenue, un premier message sur la page d'état dans les 15 minutes (chapitres 17 et 19).
+  **Priorité P1** : service critique, impact élevé, urgence élevée. On déclare un incident majeur : un
+  responsable (l'astreinte du prestataire), un canal, la gérante prévenue, un message sur la page d'état
+  dans les 15 minutes.
 
-  Premières actions : vérifier ce qui a changé (aucun changement autorisé pendant le gel :
-  regarder les dépendances, en particulier le prestataire de paiement), lire les métriques par
-  serveur pour savoir si un seul est en cause (le retirer du répartiteur), vérifier la base.
-  On **atténue d'abord** (retirer un serveur malade, désactiver une fonction non essentielle
-  comme les recommandations) et l'on cherche la cause ensuite. Un retour d'expérience suit,
-  même si l'incident ne dure que dix minutes.
+  **Premières actions** :
+
+  1. chercher ce qui a changé. Le gel interdit tout changement : on soupçonne donc les dépendances, à
+     commencer par le prestataire de paiement ;
+  2. lire les métriques par serveur ; si un seul est en cause, le retirer du répartiteur ;
+  3. couper une fonction non essentielle, comme les recommandations.
+
+  La cause se cherche ensuite, dans un retour d'expérience, même si l'incident n'a duré que dix minutes.
 </details>
 
 Pour aller plus loin, le cas suivant change d'échelle et de contraintes :

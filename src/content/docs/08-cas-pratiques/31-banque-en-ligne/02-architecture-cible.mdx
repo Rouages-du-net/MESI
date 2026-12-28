@@ -16,13 +16,9 @@ import CalculateurIndisponibilite from '@/components/interactive/CalculateurIndi
 
 ## Des objectifs par scénario
 
-L'analyse d'impact ([chapitre 10](/03-sauvegarde-continuite/10-objectifs-de-reprise/01-rpo-rto-et-analyse-d-impact/))
-a fixé les objectifs des fonctions critiques : autorisations de paiement par carte,
-virements, consultation des comptes. DORA demande de déterminer des objectifs de délai et de
-point de rétablissement pour chaque fonction, en tenant compte de sa criticité (article 12,
-paragraphe 6), et confie à l'organe de direction l'approbation de la politique de continuité
-et des plans de réponse et de rétablissement (article 5, paragraphe 2, point e) : le conseil
-d'administration a donc validé ces objectifs avec les plans qui les mettent en œuvre.
+L'[analyse d'impact](/03-sauvegarde-continuite/10-objectifs-de-reprise/01-rpo-rto-et-analyse-d-impact/) porte
+sur trois fonctions critiques : paiement par carte, virements, consultation des comptes. DORA demande des
+objectifs de reprise par fonction (article 12) et leur approbation par la direction (article 5).
 
 | Scénario | RPO | RTO |
 |---|---|---|
@@ -30,21 +26,32 @@ d'administration a donc validé ces objectifs avec les plans qui les mettent en 
 | Perte de toute la région A | 10 secondes au plus | 1 heure, bascule **décidée** par la cellule de crise |
 | Corruption logique, erreur humaine, rançongiciel | Retour à un instant antérieur à l'événement | 24 heures (scénario cyber : plus long, chapitre 12) |
 
-Ces objectifs s'écrivent **par scénario** : un RPO nul contre la perte d'un site n'implique
-pas un RPO nul contre la perte d'une région.
+Un RPO nul pour la perte d'un site ne dit rien de la perte d'une région : on écrit toujours le scénario.
 
 ## Trois options pour la base de tenue de comptes
 
-| Option | Principe | Avantages | Inconvénients |
-|---|---|---|---|
-| **A. PostgreSQL : répliques synchrones dans la région, asynchrone à distance** | Un primaire en A1 ; deux répliques synchrones candidates en A2 et A3, dont une seule confirmation suffit (`ANY 1`) ; une réplique asynchrone en région B ; un outil de haute disponibilité (de type Patroni) qui s'appuie sur un consensus (etcd sur les trois sites) pour élire le primaire | Technologie maîtrisée par l'équipe et prise en charge par l'éditeur du logiciel de tenue de comptes ; RPO nul pour la perte d'un site ; écritures rapides (aller-retour de 0,26 à 0,52 ms au minimum entre sites distants de 20 à 40 km) | RPO de quelques secondes pour la perte de la région ; bascule régionale manuelle ; complexité de l'outil de bascule |
-| **B. Réplique synchrone à distance** | Comme A, avec en plus une réplique synchrone en région B | RPO nul même pour la perte de la région | Chaque validation attend au moins 5,9 ms ; si le lien vers B se dégrade, toutes les écritures ralentissent, et une coupure les bloque jusqu'à ce que le primaire la constate : la protection contre un sinistre rare dégrade le service tous les jours |
-| **C. Base SQL distribuée par consensus** | Chaque donnée est copiée sur trois sites ou plus ; une écriture est validée quand une **majorité** l'a enregistrée (protocole de type Raft) | Bascule automatique sans outil externe ; pas de *split-brain* par construction ; RPO nul pour la perte d'un site | Pour survivre à la perte d'une région, la majorité doit inclure un site hors de cette région, donc chaque écriture paie l'aller-retour, **et il faut une troisième région** ; compatibilité partielle avec PostgreSQL ; logiciel de tenue de comptes non certifié par son éditeur sur ces bases ; compétences rares dans l'équipe |
+**A. Réplication synchrone dans la région, asynchrone à distance**
 
-Le dernier point de l'option C est souvent oublié. Avec deux régions seulement, l'une des deux
-détient forcément la majorité des copies : si c'est elle qui disparaît, la minorité restante
-ne peut plus valider aucune écriture. Une bascule régionale automatique et sans perte exige
-au moins trois régions, dont aucune ne détient seule la majorité.
+- Primaire en A1, deux répliques synchrones en A2 et A3 ; une seule confirmation suffit (`ANY 1`). Une
+  réplique asynchrone en région B. Un outil de type Patroni élit le primaire.
+- ✅ Aucune perte si un site tombe ; écritures rapides (0,26 à 0,52 ms au minimum) ; technologie connue.
+- ⚠️ Quelques secondes perdues si la région tombe ; bascule régionale manuelle.
+
+**B. Une réplique synchrone à distance en plus**
+
+- ✅ Aucune perte, même si la région tombe.
+- ⚠️ Chaque écriture attend au moins 5,9 ms. Si le lien vers B ralentit, tout ralentit ; s'il coupe, tout
+  se bloque un moment. On dégrade chaque journée pour se protéger d'un sinistre rare.
+
+**C. Base distribuée par consensus**
+
+- Chaque écriture est validée quand une **majorité** de copies l'a enregistrée.
+- ✅ Bascule automatique, sans *split-brain*.
+- ⚠️ Compatibilité partielle avec PostgreSQL ; éditeur du logiciel de comptes absent ; compétences rares. Et
+  il faut **trois régions**.
+
+Pourquoi trois ? Avec deux régions, l'une détient forcément la majorité des copies. Si c'est elle qui
+disparaît, l'autre ne peut plus rien valider.
 
 <ComparateurArchitectures client:visible />
 
@@ -63,17 +70,12 @@ au moins trois régions, dont aucune ne détient seule la majorité.
 
 ### Le choix : l'option A, et un risque accepté
 
-La banque a retenu l'**option A** et l'a documentée comme un **risque accepté** : en cas de
-destruction complète de la région A, les opérations validées dans les dernières secondes
-peuvent être perdues. Deux mesures réduisent ce risque :
+La banque choisit l'**option A**. Elle écrit aussi le **risque accepté** : si toute la région A disparaît,
+les dernières secondes d'opérations peuvent être perdues. Deux mesures le réduisent :
 
-- le retard de la réplique de la région B est supervisé, avec une alerte au-delà de
-  5 secondes (l'objectif est de 10 secondes au plus) ;
-- les systèmes en amont (processeur de cartes, chambre de compensation des virements)
-  conservent leur propre trace des opérations, ce qui permet de **rapprocher** les données et
-  de rejouer les opérations perdues après une bascule régionale. DORA l'exige d'ailleurs lors
-  de tout rétablissement : contrôles multiples et rapprochements, y compris avec les données
-  de parties prenantes externes, pour garantir l'intégrité des données (article 12,
+- une alerte quand le retard de la région B dépasse 5 secondes (objectif : 10 au plus) ;
+- un **rapprochement** après bascule. Le processeur de cartes et la chambre de compensation gardent leur
+  propre trace des opérations : on compare, puis on rejoue ce qui manque. DORA l'exige (article 12,
   paragraphe 7).
 
 <Diagramme
@@ -101,36 +103,31 @@ peuvent être perdues. Deux mesures réduisent ce risque :
 Le paramétrage du primaire reprend celui du
 [chapitre 21](/06-disponibilite-resilience/21-architectures-haute-disponibilite/03-replication-et-sites/) :
 
-```ini
+```ini wrap
 # postgresql.conf (primaire) : une confirmation parmi deux candidates suffit
 synchronous_standby_names = 'ANY 1 (a2, a3)'
 synchronous_commit = on
 ```
 
-Avec deux candidates, la perte d'un site ne bloque pas les écritures : c'est la parade au
-piège de la réplique synchrone unique. Avec les arbitres répartis sur les **trois** sites, le
-site qui perd le contact avec les deux autres ne peut pas se déclarer primaire : c'est la
-parade au *split-brain* ([chapitre 22](/06-disponibilite-resilience/22-redondance-et-bascule/03-bascule-et-split-brain/)).
-Dans la pratique, c'est l'outil de haute disponibilité qui tient `synchronous_standby_names`
-à jour au fil des bascules ; on ne le modifie pas à la main.
+- **Deux candidates** : perdre un site ne bloque pas les écritures.
+- **Un arbitre sur chacun des trois sites** : un site isolé ne peut pas se déclarer primaire. C'est la
+  parade au [split-brain](/06-disponibilite-resilience/22-redondance-et-bascule/03-bascule-et-split-brain/).
+
+En pratique, l'outil de haute disponibilité tient lui-même `synchronous_standby_names` à jour.
 
 <CommonError title="Mettre l'arbitre dans la région B pour « faire un troisième site »">
-  Un arbitre en région B paraît élégant : il départage A et B. Mais la bascule régionale a été
-  voulue **manuelle**, pour qu'une coupure du lien entre régions ne promeuve jamais B pendant
-  que A fonctionne encore. Un arbitre en B rendrait cette promotion possible ; c'est la
-  cellule de crise, informée, qui décide.
+  La bascule régionale est **manuelle** exprès : une simple coupure du lien ne doit pas activer B pendant
+  que A fonctionne encore. Un arbitre en B rendrait cela possible. C'est la cellule de crise qui décide.
 </CommonError>
 
 ### Les sauvegardes
 
-Elles respectent la règle 3-2-1-1-0
-([chapitre 9](/03-sauvegarde-continuite/09-strategies-de-sauvegarde/03-regle-3-2-1-et-rancongiciels/))
-et l'article 12 de DORA : sauvegarde physique quotidienne et archivage continu des journaux
-de transactions vers un stockage objet **immuable** en région B, administré par des comptes
-distincts de ceux de la production (constat n° 3). Les restaurations de test se font sur une
-**plateforme isolée** de la région B : lorsqu'elle restaure des données sur ses propres
-systèmes, l'entité utilise des systèmes séparés physiquement et logiquement du système source
-(article 12, paragraphe 3).
+Elles suivent la [règle 3-2-1-1-0](/03-sauvegarde-continuite/09-strategies-de-sauvegarde/03-regle-3-2-1-et-rancongiciels/)
+et l'article 12 de DORA :
+
+- sauvegarde physique quotidienne et archivage continu, vers un stockage **immuable** en région B ;
+- des **comptes d'administration distincts** de ceux de la production ;
+- des restaurations sur une **plateforme isolée** : DORA demande des systèmes séparés de la source.
 
 ## Le budget d'erreur face aux bascules
 
@@ -139,14 +136,17 @@ soit un budget de 0,05 % × 28 × 24 × 60 ≈ **20,2 minutes**.
 
 <CalculateurIndisponibilite client:visible initial="99,95" />
 
-Une bascule régionale qui dure 52 minutes (le résultat de l'exercice d'octobre 2026, page 6)
-consomme à elle seule **258 %** de ce budget. C'est cohérent : une bascule régionale est un
-événement exceptionnel, et l'objectif annuel de 99,95 % (263 minutes) l'absorbe. À l'inverse,
-un objectif de **99,99 %** sur l'année ne laisse que 52,6 minutes : une seule bascule
-régionale de 52 minutes en consommerait **99 %**. Un tel objectif n'est réaliste qu'avec une
-bascule régionale automatique et des écritures réparties sur plusieurs régions, donc
-l'option C′ et ses coûts. Les objectifs de disponibilité et l'architecture se choisissent
-ensemble ([chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/04-budget-d-erreur/)).
+Une bascule régionale dure 52 minutes (mesure de la page 6). Est-ce trop ?
+
+| Objectif | Budget | Part consommée |
+|---|---|---|
+| 99,95 % sur 28 jours | 20,2 min | **258 %** |
+| 99,95 % sur un an | 263 min | 20 % |
+| 99,99 % sur un an | 52,6 min | **99 %** |
+
+Un événement aussi rare se juge sur l'année : 99,95 % l'absorbe. Pour promettre 99,99 %, il faudrait une
+bascule automatique et trois régions (l'option C′ de l'outil), avec plus de latence et de coûts. L'objectif et
+l'architecture [se choisissent ensemble](/06-disponibilite-resilience/24-mesurer-la-disponibilite/04-budget-d-erreur/).
 
 <ExerciseBlock title="À vous" difficulty={1}>
   <ReponseNumerique
@@ -161,8 +161,6 @@ ensemble ([chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite
 </ExerciseBlock>
 
 <KeyConcept title="Un risque accepté est une décision écrite">
-  Accepter quelques secondes de RPO en cas de sinistre régional n'est pas une négligence :
-  c'est un choix documenté, approuvé par la direction, assorti de mesures qui le réduisent
-  (supervision du retard, rapprochement) et réexaminé quand le contexte change. Ce qui serait
-  une faute, c'est de croire ce risque nul parce que le dossier le dit.
+  Accepter quelques secondes de perte n'est pas une négligence, si la direction l'approuve, si des mesures
+  réduisent le risque et si l'on y revient. La faute serait de le croire nul parce que le dossier le dit.
 </KeyConcept>

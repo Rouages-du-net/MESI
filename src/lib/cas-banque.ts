@@ -625,7 +625,7 @@ export const SCENARIOS: Scenario[] = [
       },
       {
         id: 'livre',
-        libelle: 'Fonction du livre (clé fournie par le client)',
+        libelle: 'Fonction du cours (clé fournie par le client)',
         creer: () =>
           nouvelleSimulation(
             COMPTES(),
@@ -663,7 +663,7 @@ export const SCENARIOS: Scenario[] = [
       },
       {
         id: 'livre',
-        libelle: 'Fonction du livre : clé vérifiée après le verrouillage',
+        libelle: 'Fonction du cours : clé vérifiée après le verrouillage',
         creer: () => rejeuConcurrent('apres', true),
       },
     ],
@@ -701,7 +701,7 @@ export const SCENARIOS: Scenario[] = [
       },
       {
         id: 'livre',
-        libelle: 'Fonction du livre : une transaction et une clé',
+        libelle: 'Fonction du cours : une transaction et une clé',
         creer: () =>
           nouvelleSimulation(
             COMPTES(),
@@ -735,7 +735,7 @@ export const SCENARIOS: Scenario[] = [
       },
       {
         id: 'livre',
-        libelle: 'Fonction du livre : plus petit identifiant verrouillé d’abord',
+        libelle: 'Fonction du cours : plus petit identifiant verrouillé d’abord',
         creer: () =>
           nouvelleSimulation(
             COMPTES(),

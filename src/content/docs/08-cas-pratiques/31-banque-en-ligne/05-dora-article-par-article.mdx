@@ -1,6 +1,6 @@
 ---
 title: DORA, article par article
-description: Ce que demandent les articles du règlement DORA et ce qu'en a fait la banque, la classification d'un incident majeur, les délais de déclaration, puis NIS 2 et le RGPD.
+description: "Ce que demande DORA et ce qu'en fait la banque : incidents majeurs, délais de déclaration, NIS 2 et RGPD."
 sidebar:
   order: 5
 ---
@@ -12,68 +12,91 @@ import Quiz from '@/components/interactive/Quiz';
 import SelectionMultiple from '@/components/interactive/SelectionMultiple';
 import ClassificateurDora from '@/components/interactive/ClassificateurDora';
 
-Le règlement (UE) 2022/2554 sur la résilience opérationnelle numérique du secteur financier,
-dit **DORA**, s'applique directement depuis le 17 janvier 2025 (article 64) ; en France,
-l'ACPR en contrôle l'application pour les banques. Un règlement n'a pas besoin de loi de
-transposition : ses articles s'appliquent tels quels. Le tableau relie les principaux
-articles aux pratiques du cours et aux actions de Banque Exemple. Les intitulés en gras sont
-ceux du texte.
+Le règlement (UE) 2022/2554, dit **DORA**, s'applique directement aux banques depuis le 17 janvier 2025. En
+France, l'ACPR le contrôle. Le
+[chapitre 27](/07-conformite-accessibilite/27-normes-certifications-reglementations/07-dora-et-cyber-resilience-act/)
+le présente ; ici, on regarde ce que Banque Exemple en a fait. DORA parle de « TIC » : les technologies de
+l'information et de la communication.
 
-| Articles | Ce qu'ils demandent | Ce qu'a fait Banque Exemple | Dans le cours |
-|---|---|---|---|
-| **5** Gouvernance et organisation ; **6** Cadre de gestion du risque lié aux TIC | L'organe de direction définit, approuve et supervise le cadre de gestion du risque lié aux technologies de l'information et de la communication (TIC), dont il assume la responsabilité ultime ; il approuve notamment la politique de continuité et les plans de réponse et de rétablissement (art. 5.2). La gestion du risque TIC est confiée à une fonction de contrôle suffisamment indépendante (art. 6.4) ; le cadre est réexaminé au moins une fois par an (art. 6.5) | Le conseil d'administration approuve la politique de risque TIC, les objectifs de reprise et les plans ; une fonction de contrôle du risque TIC, distincte de la DSI | [Chapitre 3](/01-fondamentaux/03-organisation-et-documentation/01-qui-fait-quoi/) |
-| **8** Identification ; **9** Protection et prévention ; **10** Détection | Recenser fonctions, actifs et dépendances ; protéger ; détecter rapidement les activités anormales | Cartographie des fonctions critiques et de leurs dépendances dans la CMDB ; politique de correctifs ; supervision et détection (SIEM) | [Chapitres 13 à 16](/04-supervision-journalisation/13-superviser/01-superviser-et-observer/) |
-| **11** Réponse et rétablissement | Politique de continuité des activités de TIC ; plans de réponse et de rétablissement ; **tests au moins une fois par an**, avec des scénarios de cyberattaque et de **basculement** vers la capacité redondante (art. 11.6) ; fonction de gestion de crise (art. 11.7) ; registre des activités pendant les perturbations (art. 11.8) | Plans par fonction critique ; exercice annuel de bascule régionale ; cellule de crise avec suppléants ; main courante horodatée | [Chapitre 12](/03-sauvegarde-continuite/12-plans-de-continuite-et-de-reprise/04-exercer-les-plans/) |
-| **12** Politiques et procédures de sauvegarde, procédures et méthodes de restauration et de rétablissement | Sauvegardes et tests périodiques (art. 12.2) ; restauration sur des systèmes séparés physiquement et logiquement du système source (art. 12.3) ; capacités redondantes (art. 12.4) ; objectifs de délai et de point de rétablissement par fonction (art. 12.6) ; contrôles et **rapprochements** lors du rétablissement (art. 12.7) | Stockage immuable en région B avec comptes séparés ; restauration hebdomadaire automatique et restauration complète trimestrielle sur la plateforme isolée ; objectifs par scénario ; rapprochement avec les systèmes amont après bascule | [Chapitres 9 à 11](/03-sauvegarde-continuite/11-tests-de-restauration/03-restauration-complete-et-suivi/) |
-| **13** Apprentissage et évolution ; **14** Communication | Examen post-incident après tout incident majeur (art. 13.2) ; plans de communication de crise (art. 14.1) | Retour d'expérience après chaque incident majeur et chaque exercice ; plan de communication de crise | [Chapitres 19 et 20](/05-gestion-incidents/20-retours-experience/01-culture-sans-reproche/) |
-| **17** Processus de gestion des incidents liés aux TIC | Détecter, enregistrer **tous** les incidents, les classer selon les critères de l'article 18, attribuer les rôles, communiquer, informer la direction des incidents majeurs | Procédure du chapitre 17, enrichie d'une étape de classification DORA | [Chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/02-cycle-et-ticket/) |
-| **18** Classification des incidents liés aux TIC et des cybermenaces | Six critères : clients, contreparties et transactions touchés (et atteinte à la réputation) ; durée ; répartition géographique ; pertes de données ; criticité des services ; conséquences économiques. Les seuils sont fixés par le règlement délégué (UE) 2024/1772 | Grille de classification intégrée à l'outil de tickets ; décision par le responsable de l'incident et la fonction de contrôle du risque TIC | [Chapitre 18](/05-gestion-incidents/18-classification-priorisation/03-gravite-et-reclassement/) |
-| **19** Déclaration des incidents majeurs liés aux TIC et notification volontaire des cybermenaces importantes | Notification initiale, rapport intermédiaire, rapport final à l'autorité compétente (art. 19.4), dans les délais du règlement délégué (UE) 2025/301 ; information des clients sans retard injustifié si leurs intérêts financiers sont touchés (art. 19.3) | Modèles de notification préparés ; astreinte « conformité » joignable 24 h sur 24 | [Chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/06-securite-et-notifications/) |
-| **23** Incidents liés au paiement | Les mêmes règles s'appliquent aux incidents opérationnels ou de sécurité liés au paiement des établissements de crédit | Les incidents de la chaîne carte et virement suivent la même procédure | — |
-| **24** Exigences générales des tests ; **25** Test des outils et systèmes de TIC | Programme de tests de résilience fondé sur les risques, tests par des parties indépendantes (art. 24.4), **tous les systèmes soutenant des fonctions critiques testés au moins une fois par an** (art. 24.6) ; exemples de tests : analyses de vulnérabilité, tests de performance, tests fondés sur des scénarios, tests de bout en bout, tests de pénétration (art. 25.1) | Programme annuel : analyses de vulnérabilités hebdomadaires, tests de charge avant chaque version majeure, exercices de bascule, journées d'ingénierie du chaos en préproduction, tests d'intrusion | [Chapitre 23](/06-disponibilite-resilience/23-tests-de-resilience/01-principes/) |
-| **26** Tests avancés (tests de pénétration fondés sur la menace, TLPT) ; **27** Exigences applicables aux testeurs | Au moins tous les trois ans, pour les entités **désignées** par l'autorité compétente (art. 26.1 et 26.8), sur les systèmes de production qui soutiennent les fonctions critiques | Banque Exemple n'a pas été désignée à ce jour ; elle s'y prépare (cartographie des fonctions critiques, budget, sélection de testeurs) | [Chapitre 27](/07-conformite-accessibilite/27-normes-certifications-reglementations/01-loi-contrat-ou-choix/) |
-| **28** Principes généraux ; **29** Risque de concentration ; **30** Principales dispositions contractuelles | **Registre d'informations** sur tous les contrats de services TIC (art. 28.3), communiqué à l'autorité à sa demande ; évaluation avant contrat (art. 28.4) ; **stratégies de sortie** testées pour les services qui soutiennent des fonctions critiques (art. 28.8) ; évaluation du risque de concentration (art. 29) ; clauses obligatoires (art. 30) : localisation des données, niveaux de service, assistance en cas d'incident, droits d'audit, participation aux tests de pénétration fondés sur la menace, période de transition en cas de sortie | Registre transmis à l'ACPR ; avenant au contrat de la plateforme reprenant les clauses de l'article 30 ; stratégie de sortie documentée et chiffrée | [Chapitre 27](/07-conformite-accessibilite/27-normes-certifications-reglementations/01-loi-contrat-ou-choix/) |
+### Gouverner et protéger
+
+| Article | Ce qui est demandé | Banque Exemple |
+|---|---|---|
+| **5**, **6** | La direction approuve et supervise la gestion du risque, dont elle est responsable. Une fonction de contrôle indépendante le suit. Revue annuelle | Le conseil d'administration approuve politique, objectifs et plans. Contrôle du risque séparé de la DSI |
+| **8**, **9**, **10** | Recenser fonctions et dépendances, protéger, détecter | [CMDB](/02-operations-de-maintenance/07-changements-et-configurations/05-cmdb-et-impact/), politique de correctifs, supervision |
+
+### Continuer et restaurer
+
+| Article | Ce qui est demandé | Banque Exemple |
+|---|---|---|
+| **11** | Plans de continuité, **testés chaque année** avec cyberattaque et **basculement** ; gestion de crise ; registre des activités pendant la crise | Exercice annuel de bascule régionale, cellule de crise avec suppléants, main courante |
+| **12** | Sauvegardes testées, restauration sur des systèmes séparés, objectifs par fonction, **rapprochement** des données | Stockage immuable, plateforme isolée, restauration automatique chaque semaine et complète chaque trimestre |
+| **13**, **14** | Examen après chaque incident majeur ; plan de communication de crise | [Retour d'expérience](/05-gestion-incidents/20-retours-experience/01-culture-sans-reproche/) après chaque incident majeur et chaque exercice |
+
+### Gérer les incidents
+
+| Article | Ce qui est demandé | Banque Exemple |
+|---|---|---|
+| **17** | Enregistrer **tous** les incidents, les classer, informer la direction des majeurs | Procédure du [chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/02-cycle-et-ticket/), avec une étape DORA |
+| **18** | Classer selon six critères : clients et transactions, durée, zones, données perdues, criticité, coût | Grille dans l'outil de tickets |
+| **19** | Déclarer les incidents majeurs ; informer les clients dont l'argent est en jeu | Modèles prêts ; astreinte « conformité » jour et nuit |
+| **23** | Les mêmes règles pour les incidents de paiement | Procédure unique |
+
+### Tester
+
+| Article | Ce qui est demandé | Banque Exemple |
+|---|---|---|
+| **24**, **25** | Programme de tests indépendant ; systèmes critiques testés **chaque année** | Analyses hebdomadaires, tests de charge, exercices de bascule, [chaos en préproduction](/06-disponibilite-resilience/23-tests-de-resilience/01-principes/), tests d'intrusion |
+| **26**, **27** | Tests d'intrusion fondés sur la menace, au moins tous les trois ans, pour les entités **désignées** | Pas désignée à ce jour ; elle s'y prépare |
+
+### Maîtriser ses prestataires
+
+| Article | Ce qui est demandé | Banque Exemple |
+|---|---|---|
+| **28**, **29** | **Registre** des contrats informatiques, évaluation avant signature, **stratégies de sortie**, risque de concentration | Registre transmis à l'ACPR ; sortie de la plateforme étudiée et chiffrée |
+| **30** | Clauses obligatoires : lieu des données, niveaux de service, aide en cas d'incident, audits, transition en fin de contrat | Avenant au contrat de la plateforme |
+
+Ce sont les [questions du chapitre 3](/01-fondamentaux/03-organisation-et-documentation/03-confier-a-un-prestataire/)
+avant de signer un contrat, devenues obligatoires.
 
 <CommonError title="Croire que DORA impose une architecture">
-  DORA fixe des obligations de moyens et de preuves : des objectifs par fonction, des
-  capacités redondantes, des tests, des rapprochements. Il n'impose ni distance minimale entre
-  sites, ni RPO nul, ni technologie. Le choix de l'option A, avec son risque accepté, est
-  conforme s'il est justifié, approuvé et testé.
+  DORA n'impose ni distance entre sites, ni RPO nul, ni technologie. Il demande des objectifs, des tests et
+  des preuves. L'option A et son risque accepté conviennent, s'ils sont justifiés, approuvés et testés.
 </CommonError>
 
 ## Classer l'incident : majeur ou non ?
 
-Le règlement délégué (UE) 2024/1772 précise les critères de l'article 18 et fixe des seuils.
-Un incident est **majeur** s'il a touché un **service critique** et si, en plus (article 8) :
+Le règlement délégué (UE) 2024/1772 fixe les seuils. Un incident est **majeur** s'il touche un **service
+critique** et si, en plus :
 
-- soit il s'agit d'un accès réussi, malveillant et non autorisé aux systèmes, susceptible
-  d'entraîner des pertes de données ;
-- soit **au moins deux** des autres seuils sont atteints : plus de 10 % des clients du service
-  ou plus de 100 000 clients touchés, ou plus de 10 % des transactions journalières ;
-  atteinte à la réputation (médias, plaintes répétées…) ; incident de plus de 24 heures ou
-  interruption de plus de 2 heures d'un service critique ; deux États membres ou plus ;
-  pertes de données graves ; plus de 100 000 € de coûts et pertes (article 9).
+- un intrus a accédé aux systèmes et des données risquent d'être perdues ;
+- **ou au moins deux** de ces seuils sont atteints :
 
-Des incidents récurrents, de même cause apparente, peuvent aussi être collectivement majeurs
-(article 8, paragraphe 2) : la banque fait cette revue chaque mois, comme le prévoit le texte.
+| Critère | Seuil |
+|---|---|
+| Clients | Plus de 10 % des clients du service, ou plus de 100 000 |
+| Transactions | Plus de 10 % du volume journalier |
+| Réputation | Médias, plaintes répétées… |
+| Durée | Incident de plus de 24 h, ou interruption de plus de 2 h d'un service critique |
+| Géographie | Deux États membres ou plus |
+| Données | Pertes graves |
+| Coût | Plus de 100 000 € |
+
+De petits incidents répétés, de même cause, peuvent aussi être majeurs ensemble : la banque fait cette revue
+chaque mois.
 
 ## Les délais de déclaration
 
-Le règlement délégué (UE) 2025/301 (article 5) fixe les délais, avec des **points de départ**
-à ne pas confondre :
+Trois délais, trois **points de départ** différents (règlement délégué (UE) 2025/301, article 5) :
 
 | Étape | Délai | Point de départ |
 |---|---|---|
-| Notification initiale | Le plus tôt possible, au plus tard **4 heures** | À compter de la **classification** comme majeur, et au plus tard **24 heures** après la prise de connaissance. Si la classification intervient après ces 24 heures : 4 heures après la classification |
-| Rapport intermédiaire | **72 heures** au plus tard | À compter de la **soumission de la notification initiale**, même si la situation n'a pas changé ; un rapport actualisé suit sans retard injustifié, et en tout cas quand l'activité a repris |
-| Rapport final | **Un mois** au plus tard | À compter du rapport intermédiaire ou de sa dernière mise à jour |
+| Notification initiale | **4 heures** | Le **classement** en incident majeur ; et 24 heures au plus après la prise de connaissance. Classé après ces 24 heures : 4 heures après le classement |
+| Rapport intermédiaire | **72 heures** | L'**envoi** de la notification initiale, même si rien n'a changé ; un autre suit quand l'activité reprend |
+| Rapport final | **Un mois** | Le dernier rapport intermédiaire |
 
-Quand une échéance tombe un samedi, un dimanche ou un jour férié, une entité peut en général
-déclarer jusqu'à midi le jour ouvrable suivant (article 5, paragraphe 4). **Pas une banque**
-pour la notification initiale et le rapport intermédiaire : ce report ne s'applique pas aux
-établissements de crédit, aux contreparties centrales, aux opérateurs de plates-formes de
-négociation ni aux entités essentielles ou importantes au sens de NIS 2 (paragraphe 5). Il
-reste possible pour leur rapport final.
+Et le week-end ? D'autres entités peuvent attendre midi le jour ouvrable suivant. **Pas une banque**, sauf
+pour le rapport final.
 
 <ClassificateurDora client:visible />
 
@@ -91,46 +114,40 @@ reste possible pour leur rapport final.
 </ExerciseBlock>
 
 <KeyConcept title="Classer pendant l'incident, pas après">
-  Les délais courent à partir de la classification, mais celle-ci ne peut pas être retardée à
-  volonté : la borne des 24 heures après la prise de connaissance s'applique tant que la
-  classification intervient dans ce délai. Banque Exemple a donc placé la classification
-  **dans** la qualification de l'incident
-  ([chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/03-declarer-et-organiser/)),
-  par une personne d'astreinte habilitée, et non après coup.
+  Le délai part du classement, mais on ne peut pas le retarder à volonté. Banque Exemple classe donc
+  **pendant** la [qualification](/05-gestion-incidents/17-cycle-de-vie-incident/03-declarer-et-organiser/),
+  par une personne d'astreinte habilitée.
 </KeyConcept>
 
 ## Les autres notifications
 
-Elles peuvent se cumuler pour un même incident : une fuite de données touchant les clients est
-aussi une violation au sens du RGPD (CNIL dans les 72 heures, si possible), et une
-cyberattaque peut justifier une plainte, notamment pour être indemnisé par l'assurance
-([chapitre 12](/03-sauvegarde-continuite/12-plans-de-continuite-et-de-reprise/03-notifications-et-plan-de-reprise/)).
-Le modèle de main courante pose les trois questions dès l'ouverture de l'incident.
+Une fuite de données de clients se notifie aussi à la CNIL, sous 72 heures. Une cyberattaque peut demander
+une plainte, notamment pour être
+[indemnisé par l'assurance](/03-sauvegarde-continuite/12-plans-de-continuite-et-de-reprise/03-notifications-et-plan-de-reprise/).
+La main courante pose ces trois questions dès l'ouverture : DORA, CNIL, plainte ?
 
 ### DORA et NIS 2
 
-Les établissements de crédit figurent parmi les secteurs de la directive (UE) 2022/2555, dite
-NIS 2 (annexe I). Mais celle-ci prévoit que, lorsqu'un acte juridique sectoriel de l'Union
-impose des mesures de gestion des risques ou de notification des incidents d'effet au moins
-équivalent, ses propres dispositions ne s'appliquent pas aux entités concernées (article 4).
-DORA est cet acte pour le secteur financier : pour la gestion du risque informatique et la
-déclaration des incidents, Banque Exemple applique DORA.
+Les banques figurent dans la directive NIS 2. Mais quand un texte propre à un secteur est au moins aussi
+exigeant, c'est lui qui s'applique (article 4). Pour la gestion du risque informatique et la déclaration des
+incidents, Banque Exemple suit donc DORA.
 
-En France, NIS 2 est transposée par la loi n° 2026-1234 du 23 décembre 2026 relative à la
-résilience des infrastructures critiques et au renforcement de la cybersécurité, qui contient
-aussi des dispositions d'adaptation à DORA ([chapitre 27](/07-conformite-accessibilite/27-normes-certifications-reglementations/06-nis-2/)).
+La [loi du 23 décembre 2026](/07-conformite-accessibilite/27-normes-certifications-reglementations/06-nis-2/),
+qui transpose NIS 2, adapte aussi le droit français à DORA, dans son titre III.
 
 ### Le RGPD bancaire
 
-La tenue de compte repose sur l'**exécution du contrat** (article 6, paragraphe 1, point b,
-du RGPD) et sur des **obligations légales** (point c), notamment en matière de lutte contre le
-blanchiment de capitaux et le financement du terrorisme, qui imposent de conserver certaines
-données plusieurs années après la fin de la relation. La détection de la fraude repose en
-général sur l'**intérêt légitime** (point f). Le **consentement** n'est pas la base adaptée :
-un client ne peut pas « retirer son consentement » à la conservation de ses opérations exigée
-par la loi. Les durées de conservation, les journaux et les sauvegardes suivent ces
-fondements ([chapitre 14](/04-supervision-journalisation/14-journalisation/05-cadre-et-protection/)
-et [chapitre 25](/07-conformite-accessibilite/25-rgpd-et-exploitation/05-durees-de-conservation/)).
+Pour ses traitements, la banque s'appuie sur trois bases légales
+([chapitre 25](/07-conformite-accessibilite/25-rgpd-et-exploitation/01-donnees-et-principes/)) :
+
+- le **contrat**, pour tenir le compte ;
+- une **obligation légale**, pour la lutte contre le blanchiment : cinq ans de conservation après la fin de
+  la relation ;
+- en général, l'**intérêt légitime**, pour détecter la fraude.
+
+Pas le **consentement** : un client ne peut pas le retirer pour faire effacer ce que la loi impose de garder.
+Les [durées](/07-conformite-accessibilite/25-rgpd-et-exploitation/05-durees-de-conservation/) des journaux et
+des sauvegardes suivent ces bases.
 
 <ExerciseBlock title="Récapituler" difficulty={2}>
   <SelectionMultiple

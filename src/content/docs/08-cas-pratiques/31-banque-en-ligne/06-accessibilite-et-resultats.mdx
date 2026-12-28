@@ -1,6 +1,6 @@
 ---
 title: Accessibilité et résultats mesurés
-description: L'accessibilité des services bancaires depuis juin 2025, une authentification forte qui n'exclut personne, puis les mesures de 2026 et un incident majeur suivi heure par heure.
+description: "Des services bancaires accessibles, les mesures de 2026 et un incident majeur heure par heure."
 sidebar:
   order: 6
 ---
@@ -13,46 +13,35 @@ import ReponseNumerique from '@/components/interactive/ReponseNumerique';
 
 ## L'accessibilité des services bancaires
 
-La directive (UE) 2019/882 relative aux exigences en matière d'accessibilité des produits et
-services cite explicitement les **services bancaires aux consommateurs** (article 2,
-paragraphe 2, point d) ; elle s'applique aux services fournis aux consommateurs après le
-**28 juin 2025**. Pour Banque Exemple, cela couvre le site, l'application mobile, les moyens
-d'identification et d'authentification et les informations remises aux clients. Pour ces
-services, l'annexe I (section IV, point e) demande en plus :
+Depuis le **28 juin 2025**, les **services bancaires aux consommateurs** doivent être accessibles (directive
+(UE) 2019/882). Cela couvre le site, l'application, l'authentification et les documents remis aux clients.
+Deux exigences propres aux banques :
 
-- des méthodes d'identification, des signatures électroniques et des services de sécurité et
-  de paiement **perceptibles, utilisables, compréhensibles et robustes** ;
-- des informations **compréhensibles**, sans dépasser le niveau **B2** du cadre européen
-  commun de référence pour les langues.
+- s'identifier, signer et payer doit être possible pour tous ;
+- les informations doivent rester **compréhensibles** : niveau **B2** au plus.
 
-En France, la directive est transposée par l'article L. 412-13 du code de la consommation.
-L'article L. 511-25-1 répartit le contrôle : la DGCCRF pour l'ensemble des services et, pour la
-banque, l'ACPR et l'AMF (caractère compréhensible des informations) et la Banque de France
-(méthodes d'identification, services de sécurité et de paiement).
+Quatre autorités se partagent le contrôle (code de la consommation, art. L. 511-25-1) :
 
-S'y ajoutent les obligations des entreprises qui réalisent en France plus de **250 M€** de
-chiffre d'affaires, en moyenne sur trois exercices : article 47 de la loi n° 2005-102 et
-article 2 du décret n° 2019-768 (déclaration d'accessibilité selon le référentiel RGAA). Banque
-Exemple n'atteint pas ce seuil. Le [chapitre 26](/07-conformite-accessibilite/26-accessibilite-numerique/02-deux-regimes/) détaille ces deux régimes.
+| Autorité | Ce qu'elle regarde |
+|---|---|
+| DGCCRF | L'ensemble des services |
+| ACPR, AMF | Les informations : sont-elles compréhensibles ? |
+| Banque de France | L'authentification et le paiement |
+
+Au-delà de **250 M€** de chiffre d'affaires en France, un second régime s'ajoute, avec déclaration et RGAA.
+Banque Exemple est en dessous ([chapitre 26](/07-conformite-accessibilite/26-accessibilite-numerique/02-deux-regimes/)).
 
 Les actions menées :
 
-- **audit** du site et de l'application mobile au regard de la norme EN 301 549 (critères
-  WCAG de niveaux A et AA pour le web, exigences propres aux applications mobiles) ;
-- **authentification forte** : la reconnaissance faciale et le clavier dont les touches
-  changent de place excluaient des clients aveugles ou ayant des troubles moteurs. Une
-  alternative est désormais proposée : validation dans l'application avec un code saisi sur
-  un clavier standard, compatible avec les lecteurs d'écran. L'authentification forte exigée
-  par la directive (UE) 2015/2366 sur les services de paiement (deux éléments indépendants
-  parmi connaissance, possession et inhérence) reste respectée : accessibilité et sécurité se
-  conçoivent ensemble ;
-- **délais de session** : une expiration sans avertissement, au milieu d'un virement,
-  pénalise les personnes qui saisissent lentement ; un avertissement avec possibilité de
-  prolonger a été ajouté (critère WCAG 2.2.1, « Réglage du délai ») ;
-- **exploitation** : les tests d'accessibilité automatisés entrent dans la chaîne de
-  livraison de l'application, et les **messages d'incident** (bandeau dans l'application, page
-  d'état, SMS) suivent des modèles accessibles et compréhensibles
-  ([chapitre 19](/05-gestion-incidents/19-communication/03-ecrire-les-messages/)).
+- **Audit** du site et de l'application, selon la norme EN 301 549.
+- **Authentification** : reconnaissance faciale et touches mobiles excluaient des clients aveugles ou ayant
+  des troubles moteurs. On ajoute un code saisi sur un clavier standard, compatible avec les lecteurs
+  d'écran. Il reste deux facteurs indépendants : la sécurité ne baisse pas.
+- **Délai de session** : un avertissement permet de prolonger, au lieu de couper au milieu d'un virement
+  (critère WCAG 2.2.1).
+- **Exploitation** : tests automatiques à chaque livraison, et
+  [messages d'incident](/05-gestion-incidents/19-communication/03-ecrire-les-messages/) accessibles et
+  compréhensibles.
 
 <Quiz
   client:visible
@@ -69,30 +58,29 @@ Les actions menées :
 
 | Indicateur | Avant (2024) | Après (2026) |
 |---|---|---|
-| Bascule automatique sur perte d'un site de la région A | Inexistante | Exercice de mars 2026 : arrêt brutal du site A1, nouveau primaire en A2 en **41 secondes**, aucune opération confirmée perdue (RPO nul vérifié par rapprochement) |
-| Bascule régionale | Jamais exercée | Exercice du dimanche 11 octobre 2026, de 6 h à 9 h : service rétabli en région B en **52 minutes** (objectif : 1 heure) ; retard de la réplique au moment de la coupure : **3,4 secondes** ; 2 virements instantanés rejoués après rapprochement avec la chambre de compensation |
+| Bascule automatique, perte d'un site | Inexistante | Mars 2026 : arrêt brutal de A1, reprise par A2 en **41 secondes**, aucune opération perdue |
+| Bascule régionale | Jamais exercée | Dimanche 11 octobre 2026 : reprise en région B en **52 minutes** (objectif : 1 heure) ; retard de la réplique : **3,4 secondes** ; 2 virements rejoués après rapprochement |
 | Virements débités deux fois | 17 en 2024 | 0 depuis la mise en production de la fonction idempotente (avril 2025) |
 | Échecs par interblocage sous charge | Environ 1 exécution sur 5 au test de charge | 0 |
 | Restauration complète sur la plateforme isolée | Jamais | Chaque trimestre ; dernière durée mesurée : 5 h 40, pour un objectif de 24 h |
-| Registre d'informations sur les prestataires | Inexistant | Tenu à jour, à la disposition de l'ACPR ; 64 contrats, dont 9 soutenant des fonctions critiques |
+| Registre des prestataires | Inexistant | 64 contrats, dont 9 pour des fonctions critiques |
 
-L'exercice régional a été placé deux semaines avant le passage à l'heure d'hiver (dimanche
-25 octobre 2026) : un exercice chronométré la nuit du changement d'heure fausse les mesures et
-les horodatages de la main courante.
+Pourquoi le 11 octobre et pas le 25 ? Cette nuit-là, on passe à l'heure d'hiver : les durées et les
+horodatages auraient été faussés.
 
 ## L'incident majeur de 2026
 
-Le **jeudi 18 juin 2026 à 19 h 42**, les autorisations de paiement par carte échouent pour tous
-les clients. La cause : un certificat expiré sur le lien avec le processeur de paiements,
-renouvelé à la main par un prestataire qui avait oublié l'échéance (le même défaut que le
-constat n° 4 de la [PME du chapitre 29](/08-cas-pratiques/29-pme-commerce-en-ligne/01-contexte-et-diagnostic/),
-à une autre échelle). Le service est rétabli à 20 h 29, soit **47 minutes** d'interruption.
+**Jeudi 18 juin 2026, 19 h 42.** Plus aucun paiement par carte ne passe. Un certificat a expiré sur le lien
+avec le processeur de paiements. Un prestataire le renouvelait à la main et a oublié la date : le même
+défaut que chez la [PME du chapitre 29](/08-cas-pratiques/29-pme-commerce-en-ligne/01-contexte-et-diagnostic/).
+Le service revient à 20 h 29, après **47 minutes**.
 
-À 20 h 55, la classification est faite : un service critique est touché, et deux seuils sont
-franchis. Les 320 000 clients ne pouvaient plus payer par carte (plus de 100 000 clients), et
-l'incident a été relayé par la presse en ligne et les réseaux sociaux, tandis que le centre de
-relation clients recevait des centaines d'appels (atteinte à la réputation). La durée, elle,
-reste sous le seuil de 2 heures.
+**20 h 55 : incident majeur.** Un service critique est touché et deux seuils sont franchis :
+
+- les 320 000 clients ne pouvaient plus payer (plus de 100 000) ;
+- la presse en ligne en parle, et le centre d'appels est submergé (réputation).
+
+La durée, elle, reste sous le seuil de 2 heures.
 
 | Date et heure | Étape | Délai |
 |---|---|---|
@@ -104,24 +92,16 @@ reste sous le seuil de 2 heures.
 
 Rejouez cette chronologie avec l'exemple « Incident carte » du
 [classificateur](/08-cas-pratiques/31-banque-en-ligne/05-dora-article-par-article/#les-délais-de-déclaration).
-Les délais ont été tenus. Les clients ont aussi été informés, sans retard, par le bandeau de
-l'application et la page d'état, comme le demande l'article 19, paragraphe 3, de DORA quand
-leurs intérêts financiers sont touchés.
+Les délais ont été tenus, et les clients informés par l'application et la page d'état.
 
-Le retour d'expérience ([chapitre 20](/05-gestion-incidents/20-retours-experience/01-culture-sans-reproche/))
-a cependant relevé que la classification avait pris plus d'une heure, parce que la personne
-habilitée à la décider n'était pas joignable : un suppléant est désormais désigné chaque
-semaine.
+Le [retour d'expérience](/05-gestion-incidents/20-retours-experience/01-culture-sans-reproche/) a pourtant
+trouvé un défaut : le classement a pris plus d'une heure, car la seule personne habilitée était injoignable.
+Un suppléant est maintenant désigné chaque semaine.
 
-**Côté budget d'erreur**, les 47 minutes représentent **233 %** du budget de 28 jours de
-l'objectif de 99,95 % (20,2 minutes). La politique du
-[chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/04-budget-d-erreur/)
-gèle alors tous les déploiements tant que le budget n'est pas reconstitué ; en fenêtre
-glissante, l'incident en sort le 16 juillet. Les deux premières semaines du gel ont été
-consacrées à l'inventaire et à la supervision de **tous** les certificats, y compris ceux que
-gèrent les prestataires : l'alerte d'expiration du
-[chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/03-regles-d-alerte/)
-couvre désormais les points de terminaison des partenaires.
+**Budget d'erreur** : 47 minutes, c'est **233 %** du budget de 28 jours (20,2 minutes à 99,95 %). La
+[politique du chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/04-budget-d-erreur/) gèle
+les déploiements jusqu'au 16 juillet, quand l'incident sort de la fenêtre. L'équipe en profite pour
+inventorier et superviser **tous** les certificats, y compris ceux des prestataires.
 
 <ExerciseBlock title="À vous" difficulty={1}>
   <ReponseNumerique
@@ -143,16 +123,12 @@ couvre désormais les points de terminaison des partenaires.
 </ExerciseBlock>
 
 <CommonError title="Superviser ses certificats, pas ceux des autres">
-  L'alerte d'expiration surveillait les certificats de la banque. Celui qui a expiré était
-  géré par un prestataire, sur un lien critique. La supervision doit suivre les
-  **dépendances** des fonctions critiques, quel qu'en soit le gestionnaire : c'est aussi ce que
-  demande DORA quand il fait recenser les dépendances (article 8) et gérer le risque lié aux
-  prestataires (article 28).
+  L'alerte d'expiration surveillait les certificats de la banque, pas celui du prestataire. Supervisez les
+  **dépendances** de vos fonctions critiques, quel que soit celui qui les gère. DORA le demande aussi.
 </CommonError>
 
 <KeyConcept title="Des preuves, pas des promesses">
-  En deux ans, le dossier d'architecture est passé d'affirmations invérifiables (« RPO nul,
-  RTO nul ») à des mesures datées : 41 secondes, 52 minutes, 3,4 secondes de retard, 5 h 40 de
-  restauration, zéro double débit. C'est ce que l'ACPR peut contrôler, et ce sur quoi la
-  direction peut décider.
+  Le dossier promettait « RPO nul, RTO nul ». Il contient maintenant des mesures datées : 41 secondes,
+  52 minutes, 3,4 secondes, 5 h 40, zéro double débit. Un contrôleur peut les vérifier, et la direction peut
+  décider.
 </KeyConcept>

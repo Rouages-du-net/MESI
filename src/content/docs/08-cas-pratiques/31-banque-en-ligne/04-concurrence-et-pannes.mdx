@@ -12,10 +12,9 @@ import Quiz from '@/components/interactive/Quiz';
 import ReponseNumerique from '@/components/interactive/ReponseNumerique';
 import SimulateurVirement from '@/components/interactive/SimulateurVirement';
 
-Une fonction correcte quand elle s'exécute seule peut être fausse dès que deux exécutions se
-croisent, ou qu'une connexion se coupe au mauvais moment. Le simulateur ci-dessous exécute
-deux sessions pas à pas, avec les règles de PostgreSQL au niveau d'isolation par défaut ;
-chaque comportement a ensuite été reproduit sur une vraie instance PostgreSQL 16.
+Une fonction juste quand elle est seule peut être fausse quand deux exécutions se croisent, ou quand la
+connexion coupe au mauvais moment. Jouez deux sessions pas à pas. (Chaque comportement a été reproduit sur
+PostgreSQL 16.)
 
 <SimulateurVirement client:visible />
 
@@ -54,7 +53,7 @@ Une première session appelle la fonction dans une transaction qu'elle garde ouv
 secondes ; une demi-seconde plus tard, une seconde session envoie la même requête avec la
 même clé (sorties abrégées) :
 
-```console
+```console wrap
 session 1 : BEGIN ; effectuer_virement('2222…', 1, 2, 10) → 4 ; pg_sleep(2) ; COMMIT
 session 2 : effectuer_virement('2222…', 1, 2, 10) → 4   (après avoir attendu la session 1)
 SELECT count(*) FROM virements WHERE cle_idempotence = '2222…';  →  1
@@ -63,7 +62,7 @@ solde du compte 1 : 315.00 → 305.00  (débité une seule fois)
 
 Avec une variante qui cherche la clé **avant** de verrouiller, la même expérience donne :
 
-```console
+```console wrap
 session 1 : … → 5 ; COMMIT
 session 2 : ERROR:  duplicate key value violates unique constraint "virements_cle_idempotence_key"
             DETAIL:  Key (cle_idempotence)=(3333…) already exists.
@@ -93,7 +92,7 @@ crédit, deux comptes partant de 100 € :
 Pour mesurer l'effet de l'ordre de verrouillage, on compare la fonction à une version naïve
 qui met à jour le compte débité, puis le compte crédité :
 
-```sql
+```sql wrap
 CREATE FUNCTION virement_naif(p_debit bigint, p_credit bigint, p_montant numeric)
 RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
@@ -102,11 +101,9 @@ BEGIN
 END $$;
 ```
 
-L'outil `pgbench` lance 8 clients qui exécutent chacun 100 fois le scénario suivant : un
-virement d'un compte tiré au hasard parmi 10 vers son voisin, puis le virement inverse.
-Chaque compte part de 1 000 000 € pour qu'aucun virement ne soit refusé faute de provision :
-on mesure la concurrence, pas les contrôles. Pour accélérer les essais, `deadlock_timeout`
-a été abaissé à 50 ms (il vaut 1 s par défaut).
+L'outil `pgbench` lance 8 clients. Chacun fait 100 fois un virement entre deux comptes voisins, puis le
+virement inverse. Les comptes sont très approvisionnés, pour ne mesurer que la concurrence, et
+`deadlock_timeout` est abaissé à 50 ms pour aller plus vite.
 
 ```text
 \set a random(1, 10)
@@ -119,7 +116,7 @@ SELECT effectuer_virement(gen_random_uuid(), :b, :a, :m);
 Le scénario `bench_naif.pgb` est identique, avec `virement_naif(:a, :b, :m)`. Pour `pgbench`,
 une « transaction » est une exécution complète du scénario, soit deux virements :
 
-```console
+```console wrap
 $ pgbench -n -c 8 -j 4 -t 100 --max-tries=1 -f bench_naif.pgb banque
 number of transactions actually processed: 629/800
 number of failed transactions: 171 (21.375%)
@@ -132,16 +129,14 @@ number of failed transactions: 0 (0.000%)
 Avec la version naïve, environ une exécution sur cinq échoue (trois essais : 21,4 %, 18,5 %
 et 19,5 %). Le journal du serveur donne la cause :
 
-```text
+```text wrap
 ERROR:  deadlock detected
 DETAIL:  Process 7458 waits for ShareLock on transaction 795; blocked by process 7453.
          Process 7453 waits for ShareLock on transaction 801; blocked by process 7459.
 ```
 
-Avec le verrouillage ordonné, aucun échec. Après les 800 exécutions, soit 1 600 virements, la
-somme des soldes est inchangée (10 000 000,00 €), le journal d'audit compte 1 600 lignes, et
-le solde de chaque compte est exactement égal à son solde initial plus les virements reçus
-moins les virements émis (écart total : 0,00 €).
+Avec le verrouillage ordonné : aucun échec. Après 1 600 virements, la somme des soldes n'a pas bougé
+(10 000 000,00 €), le journal compte 1 600 lignes, et chaque solde est exact au centime.
 
 <ExerciseBlock title="À vous" difficulty={1}>
   <ReponseNumerique
@@ -155,11 +150,9 @@ moins les virements émis (écart total : 0,00 €).
 </ExerciseBlock>
 
 <KeyConcept title="Deux faces du même défaut">
-  PostgreSQL détecte les interblocages et annule une victime : la base reste cohérente, mais
-  le virement échoue et doit être rejoué. Un taux d'échec de 20 % sous charge, c'est autant
-  d'erreurs pour les clients et de nouvelles tentatives qui aggravent la charge. Et une
-  nouvelle tentative sans idempotence, c'est un double débit : les deux symptômes du constat
-  n° 4 avaient la même origine.
+  PostgreSQL annule une des deux transactions bloquées : la base reste juste, mais le virement échoue. Le
+  client recommence. Et recommencer sans idempotence, c'est débiter deux fois. Les deux symptômes du constat
+  n° 4 s'enchaînaient.
 </KeyConcept>
 
 <Quiz
@@ -173,9 +166,7 @@ moins les virements émis (écart total : 0,00 €).
 />
 
 <CommonError title="Rejouer automatiquement toute erreur">
-  Une bibliothèque cliente qui renvoie automatiquement toute requête en échec transforme un
-  délai dépassé en double débit, si l'opération n'est pas idempotente. Les nouvelles
-  tentatives ne sont sûres que pour des opérations idempotentes, avec un recul exponentiel et
-  un nombre limité d'essais (chapitre 23 :
-  [amplification des tentatives](/06-disponibilite-resilience/23-tests-de-resilience/02-injecter-et-se-proteger/)).
+  Renvoyer une requête en échec n'est sûr que si elle est idempotente. Il faut aussi des délais croissants et
+  un nombre limité d'essais (voir
+  l'[amplification des tentatives](/06-disponibilite-resilience/23-tests-de-resilience/02-injecter-et-se-proteger/)).
 </CommonError>

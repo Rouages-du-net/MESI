@@ -1,6 +1,6 @@
 ---
 title: "Questionnaire de révision : fondamentaux et opérations"
-description: Le questionnaire de synthèse du cours, questions 1 à 7 sur les parties I et II du livre (vocabulaire de la maintenance, disponibilité, astreinte, changements, correctifs, CMDB), avec un corrigé expliqué après chaque réponse.
+description: "Questions 1 à 7 : maintenance, disponibilité, astreinte, changements et correctifs (parties I et II)."
 sidebar:
   order: 1
 ---
@@ -12,27 +12,23 @@ import Quiz from '@/components/interactive/Quiz';
 import SelectionMultiple from '@/components/interactive/SelectionMultiple';
 import ReponseNumerique from '@/components/interactive/ReponseNumerique';
 
-Ce dernier chapitre sert à vérifier ce qui a été acquis. Il comprend :
+Ce dernier chapitre vérifie vos acquis, en trois temps :
 
-- un **questionnaire de révision** de trente questions qui parcourt les huit parties du livre,
-  sur quatre pages (celle-ci, puis
-  [sauvegarde et supervision](/08-cas-pratiques/32-exercices-de-synthese/02-sauvegarde-et-supervision/),
-  [incidents et disponibilité](/08-cas-pratiques/32-exercices-de-synthese/03-incidents-et-disponibilite/),
-  [conformité et cas pratiques](/08-cas-pratiques/32-exercices-de-synthese/04-conformite-et-cas-pratiques/)),
-  avec un bilan à la fin ;
-- un **exercice intégral de mise en situation**, guidé étape par étape : la plateforme de cours
-  en ligne « Savoirs en ligne » ([analyse et architecture](/08-cas-pratiques/32-exercices-de-synthese/05-mise-en-situation-analyse/),
-  puis [supervision, conformité et plan d'action](/08-cas-pratiques/32-exercices-de-synthese/06-mise-en-situation-plan/)) ;
-- une [synthèse finale et des ressources](/08-cas-pratiques/32-exercices-de-synthese/07-synthese-et-ressources/)
-  pour continuer.
+1. un **questionnaire de révision** de trente questions, sur quatre pages : celle-ci, puis
+   [sauvegarde et supervision](/08-cas-pratiques/32-exercices-de-synthese/02-sauvegarde-et-supervision/),
+   [incidents et disponibilité](/08-cas-pratiques/32-exercices-de-synthese/03-incidents-et-disponibilite/),
+   [conformité et cas pratiques](/08-cas-pratiques/32-exercices-de-synthese/04-conformite-et-cas-pratiques/) ;
+2. une **mise en situation** complète, la plateforme de cours « Savoirs en ligne » :
+   [analyse et architecture](/08-cas-pratiques/32-exercices-de-synthese/05-mise-en-situation-analyse/), puis
+   [supervision, conformité et plan](/08-cas-pratiques/32-exercices-de-synthese/06-mise-en-situation-plan/) ;
+3. une [synthèse et des ressources](/08-cas-pratiques/32-exercices-de-synthese/07-synthese-et-ressources/).
 
 <TeacherNote title="Organisation du chapitre (environ 8 h)">
   <ul>
     <li>Questionnaire : 1 h en autonomie, puis 30 min de reprise collective des questions les plus
     manquées (le bilan de la page 4 donne les chapitres à relire).</li>
-    <li>Exercice intégral : une journée de travail dans le livre ; en cours, compter 5 h en binômes
-    ou trinômes (analyse et architecture le matin, supervision, conformité et plan l'après-midi),
-    puis une restitution de 10 min par groupe devant une « direction » jouée par l'enseignant.</li>
+    <li>Mise en situation : 5 h en binômes ou trinômes (analyse et architecture, puis supervision,
+    conformité et plan), puis 10 min par groupe devant une « direction » jouée par l'enseignant.</li>
     <li>Synthèse finale : 30 min, à partir de la liste de contrôle de l'exploitant.</li>
   </ul>
   Les valeurs chiffrées des corrigés sont recalculées par les tests du cours (tests/synthese.test.ts).
@@ -40,17 +36,15 @@ Ce dernier chapitre sert à vérifier ce qui a été acquis. Il comprend :
 
 ## Mode d'emploi
 
-Pour les questions à choix unique, une seule réponse est correcte. Répondez **avant** de lire le
-corrigé : il s'affiche après votre choix, explique la bonne réponse et dit pourquoi les autres
-sont fausses. Relisez-le même pour les questions réussies, car les mauvaises réponses proposées
-sont souvent des erreurs courantes. Notez les numéros des questions manquées : le
-[bilan](/08-cas-pratiques/32-exercices-de-synthese/04-conformite-et-cas-pratiques/#bilan) en
-tient compte.
+- Répondez **avant** de lire le corrigé : il s'affiche après votre choix.
+- Lisez-le même après une bonne réponse : les mauvaises réponses proposées sont des erreurs courantes.
+- Notez les numéros des questions manquées pour le
+  [bilan](/08-cas-pratiques/32-exercices-de-synthese/04-conformite-et-cas-pratiques/#bilan).
 
 <KeyConcept title="Barème indicatif (sur 30)">
-  26 bonnes réponses ou plus : les notions sont acquises. De 20 à 25 : relisez les chapitres des
-  questions manquées. En dessous de 20 : reprenez les synthèses de fin de partie avant de refaire
-  le questionnaire.
+  - **26 ou plus** : les notions sont acquises.
+  - **De 20 à 25** : relisez les chapitres des questions manquées.
+  - **Moins de 20** : reprenez les synthèses de fin de partie, puis refaites le questionnaire.
 </KeyConcept>
 
 ## Partie I : fondamentaux
@@ -96,7 +90,7 @@ tient compte.
       { text: "La période d'astreinte interrompt toujours le repos quotidien, même sans intervention.", correct: false, pourquoi: "Hors intervention, elle est au contraire prise en compte dans le calcul du repos quotidien et hebdomadaire (article L. 3121-10)." },
       { text: "Un délai d'intervention de cinq minutes, jour et nuit, est sans risque juridique.", correct: false, pourquoi: "Des contraintes qui empêchent le salarié de vaquer librement à ses occupations exposent à une requalification de l'astreinte en temps de travail effectif." },
     ]}
-    explanation="Dans le livre, Q4 est une question à choix unique dont la bonne réponse est « le temps d'intervention est du temps de travail effectif ». Chapitres 3 et 17 du cours (page Astreinte)."
+    explanation="Une seule est exacte : l'intervention est du temps de travail effectif, et l'attente donne droit à une contrepartie. Chapitres 3 et 17."
   />
 </ExerciseBlock>
 

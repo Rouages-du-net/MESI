@@ -1,6 +1,6 @@
 ---
 title: "Cas : une PME de commerce en ligne"
-description: Maison Lainière, boutique en ligne de douze personnes sans équipe d'exploitation, son architecture de départ, les douze constats du diagnostic, et un exercice pour établir vous-même les priorités avant de lire le plan.
+description: "Maison Lainière, boutique en ligne de douze personnes : son architecture, douze constats, et vos priorités avant de lire le plan."
 sidebar:
   order: 1
 ---
@@ -15,22 +15,19 @@ import ExerciceChantiersPme from '@/components/interactive/ExerciceChantiersPme'
 
 > Une petite entreprise a les mêmes risques qu'une grande, sans les mêmes moyens.
 
-Une PME n'a ni équipe d'exploitation, ni astreinte, ni responsable de la sécurité. Elle peut
-pourtant perdre ses données, être indisponible le jour où elle fait son chiffre, ou se faire
-voler les données de ses clients. Ce cas montre comment fixer les priorités quand on ne peut
-pas tout faire, et comment les pratiques du cours se réduisent à l'essentiel sans perdre leur
-sens. L'entreprise, les personnes et les incidents sont **fictifs** ; les domaines utilisent
-`exemple.fr`.
+Une PME n'a ni équipe d'exploitation, ni astreinte. Elle peut pourtant perdre ses données, tomber
+en panne le jour où elle fait son chiffre, ou se faire voler ses fichiers clients. Que faire en
+premier quand on ne peut pas tout faire ?
+
+L'entreprise, les personnes et les incidents sont **fictifs**.
 
 **Objectifs du cas**
 
-- établir un diagnostic d'exploitation et le classer par risque ;
-- construire un plan d'action réaliste pour une équipe d'une personne et demie ;
-- réutiliser les scripts de sauvegarde, de test de restauration et de supervision des parties
-  III et IV ;
-- préparer un pic de charge annuel (soldes, Black Friday) ;
-- traiter les obligations d'une PME : RGPD, accessibilité du commerce électronique, paiement
-  par carte.
+- classer les constats d'un diagnostic par risque ;
+- construire un plan réaliste pour une personne et demie ;
+- réutiliser les scripts des parties III et IV ;
+- préparer un pic de charge ;
+- appliquer le RGPD, les règles d'accessibilité et celles du paiement par carte.
 
 <TeacherNote title="Organisation du cas (environ 4 h)">
   <ul>
@@ -56,13 +53,13 @@ sens. L'entreprise, les personnes et les incidents sont **fictifs** ; les domain
 
 | Critère | Valeur |
 |---|---|
-| Effectif | 12 salariés, dont **un développeur** à temps plein et **une administratrice systèmes** à mi-temps (l'autre moitié de son temps va au support et à la logistique) |
+| Effectif | 12 salariés, dont **un développeur** et **une administratrice systèmes** à mi-temps |
 | Chiffre d'affaires | 3,0 M€ en 2025, entièrement en ligne |
 | Activité courante | Environ 5 500 visites et 110 commandes par jour, panier moyen de 75 € |
 | Pics | Soldes d'hiver (janvier) et d'été (juin-juillet), **Black Friday** (fin novembre) : jusqu'à 8 fois le trafic habituel |
 | Catalogue | 5 000 références, 40 000 photos |
 | Base de données | PostgreSQL 15, 60 Go |
-| Paiement | Prestataire de services de paiement externe : le client est **redirigé** vers la page de paiement du prestataire ; aucun numéro de carte ne transite par les serveurs de Maison Lainière |
+| Paiement | Prestataire externe : le client est **redirigé** vers sa page de paiement ; aucun numéro de carte ne passe par les serveurs de la boutique |
 | Courriels | Prestataire d'envoi de courriels transactionnels |
 
 <ExerciseBlock title="Les chiffres sont-ils cohérents ?" difficulty={1}>
@@ -77,13 +74,12 @@ sens. L'entreprise, les personnes et les incidents sont **fictifs** ; les domain
   />
 </ExerciseBlock>
 
-**L'hébergement** est confié à une seule plateforme de nuage, décrite par ses caractéristiques
-plutôt que par une marque. Elle propose en France une **région** de **trois zones** (trois
-centres de données indépendants, à quelques dizaines de kilomètres les uns des autres : voir
-[les sites et la réplication](/06-disponibilite-resilience/21-architectures-haute-disponibilite/03-replication-et-sites/)),
-des machines virtuelles, un stockage objet avec verrouillage des objets et un service DNS. Une
-deuxième région, à plusieurs centaines de kilomètres, est disponible chez le même fournisseur.
-Aucun prix n'est donné : les tarifs changent trop vite et ne changent rien au raisonnement.
+**L'hébergement** est confié à une seule plateforme de nuage :
+
+- une **région** en France, faite de **trois zones** indépendantes
+  ([sites et réplication](/06-disponibilite-resilience/21-architectures-haute-disponibilite/03-replication-et-sites/)) ;
+- une deuxième région, à plusieurs centaines de kilomètres ;
+- des machines virtuelles, un stockage objet verrouillable et un service DNS.
 
 **L'architecture de départ** est simple :
 
@@ -100,9 +96,8 @@ web1  (nginx : TLS, répartition)          zone A
          bdd1 (PostgreSQL 15, 60 Go)      zone A
 ```
 
-Tout est dans la même zone. La sauvegarde est un `pg_dump` lancé chaque nuit par cron sur
-`bdd1`, écrit sur le disque de `bdd1`, et copié « quand on y pense » sur l'ordinateur portable
-de l'administratrice.
+Tout est dans la même zone. Chaque nuit, un `pg_dump` écrit la sauvegarde sur le disque de `bdd1`.
+« Quand on y pense », on la copie sur le portable de l'administratrice.
 
 <Quiz
   client:visible
@@ -117,11 +112,11 @@ de l'administratrice.
 
 ## Le diagnostic initial
 
-En février 2026, après le Black Friday raté de novembre 2025 (le site est resté inaccessible
-3 h 10 le vendredi 28 novembre au soir), la direction demande un état des lieux.
-L'administratrice et un consultant passent deux jours à interroger, lire les configurations et
-tester. Les constats sont classés selon la grille de risque du [chapitre 7](/02-operations-de-maintenance/07-changements-et-configurations/02-demande-et-risque/) : gravité
-si le risque se réalise × probabilité.
+Le vendredi 28 novembre 2025, soir du Black Friday, le site est resté inaccessible 3 h 10. En
+février 2026, la direction demande un état des lieux. L'administratrice et un consultant y passent
+deux jours. Ils classent les constats avec la grille du
+[chapitre 7](/02-operations-de-maintenance/07-changements-et-configurations/02-demande-et-risque/) :
+gravité × probabilité.
 
 | N° | Constat | Gravité | Probabilité | Risque | Chapitres |
 |---|---|---|---|---|---|
@@ -139,48 +134,39 @@ si le risque se réalise × probabilité.
 | 12 | Une seule personne sait remettre le site en route ; rien n'est écrit | Élevée | Moyenne | **Élevé** | 3 |
 
 <CommonError title="Onze priorités « élevées », c'est zéro priorité">
-  Presque tout est classé « élevé » : c'est fréquent lors d'un premier diagnostic, et c'est un
-  piège. Une équipe d'une personne et demie ne peut pas mener onze chantiers à la fois. La
-  grille gravité × probabilité ne suffit plus : il faut un second critère.
+  C'est fréquent lors d'un premier diagnostic. Une équipe d'une personne et demie ne peut pas mener
+  onze chantiers à la fois : la grille ne suffit plus, il faut un second critère.
 </CommonError>
 
 <KeyConcept title="Le diagnostic n'est pas un audit de conformité">
-  Il cherche les risques pour le service et pour les données, pas les écarts à une norme. Il se
-  fait **avec** les personnes qui exploitent, sans chercher de coupable
-  ([culture sans reproche](/05-gestion-incidents/20-retours-experience/01-culture-sans-reproche/)) :
-  l'administratrice à mi-temps a fait ce qu'elle a pu avec le temps dont elle disposait, et
-  c'est elle qui connaît le système.
+  Il cherche les risques, pas les écarts à une norme. Il se fait **avec** les personnes qui
+  exploitent, et [sans chercher de coupable](/05-gestion-incidents/20-retours-experience/01-culture-sans-reproche/) :
+  ce sont elles qui connaissent le système.
 </KeyConcept>
 
 ## À vous : établir les priorités
 
-Avant de lire le plan d'action, placez chaque chantier dans le temps. Les moyens : environ
-deux jours par semaine de l'administratrice, un jour par semaine du développeur, et un
-prestataire d'infogérance que la direction accepte de payer pour **trois** tâches précises.
-L'échéance qui ne se négocie pas : le Black Friday du **vendredi 27 novembre 2026**. Notez pour
-vous-même le critère qui vous fait placer chaque chantier : c'est lui qui compte, plus que le
-résultat.
+Placez chaque chantier dans le temps **avant** de lire le plan. Vous disposez de :
+
+- deux jours par semaine de l'administratrice, un jour du développeur ;
+- un prestataire d'infogérance, pour **trois** tâches seulement ;
+- une échéance fixe : le Black Friday du **vendredi 27 novembre 2026**.
+
+Notez le critère qui vous guide : il compte plus que le résultat.
 
 <ExerciceChantiersPme client:visible />
 
 <details>
   <summary>Le second critère retenu par le plan</summary>
 
-  **Ce qui peut arriver dans les jours qui viennent et se corrige vite passe en premier ; ce
-  qui serait irréparable vient tout de suite après, même si cela demande des semaines ; le
-  reste se planifie à rebours de son échéance.**
+  **D'abord ce qui est imminent et vite corrigé. Puis ce qui serait irréparable, même si c'est long.
+  Le reste se planifie à rebours de son échéance.**
 
-  - Le certificat (n° 4) expire dans trois semaines : la panne est certaine si l'on ne fait
-    rien, et la correction prend une heure.
-  - Le port PostgreSQL ouvert (n° 5) peut être exploité demain ; le fermer prend quelques
-    heures avec les précautions nécessaires. Les correctifs en retard (n° 6) relèvent de la
-    même logique.
-  - La perte de la base (n° 1) serait irréparable : la sauvegarde hors site démarre dès la fin
-    des urgences. En attendant, une mesure provisoire ne coûte presque rien : copier chaque
-    matin l'export de la nuit hors de `bdd1`, et vérifier qu'il se relit.
-  - Le Black Friday (n° 7) a une date connue : on compte à rebours le temps qu'il faut pour
-    le préparer (tests de charge, gel des changements), et l'on commence en septembre, sur une
-    infrastructure stabilisée.
-
-  Le plan détaillé est présenté dans les pages suivantes, phase par phase.
+  - **Certificat** (n° 4) : il expire dans trois semaines. La panne est certaine, la correction prend
+    une heure.
+  - **Port ouvert** (n° 5) et **correctifs** (n° 6) : exploitables dès demain, fermés en quelques heures.
+  - **Sauvegarde** (n° 1) : perdre la base serait irréparable. La copie hors site suit donc
+    immédiatement. En attendant, on copie chaque matin l'export de la nuit hors de `bdd1`.
+  - **Black Friday** (n° 7) : la date est connue. On commence en septembre, sur une infrastructure
+    stabilisée.
 </details>

@@ -1,6 +1,6 @@
 ---
 title: "Questionnaire : sauvegarde et supervision"
-description: Questions 8 à 15 du questionnaire de synthèse, sur les parties III et IV (règle 3-2-1-1-0, perte de données au pire, réplication, split-brain, centiles, durée de conservation des journaux, métriques de fraîcheur, méthode RED).
+description: "Questions 8 à 15 : sauvegarde, reprise, journaux et métriques (parties III et IV)."
 sidebar:
   order: 2
 ---
@@ -43,7 +43,7 @@ import ReponseNumerique from '@/components/interactive/ReponseNumerique';
       { text: 'contre la perte du centre de données principal, sans perte des transactions confirmées', correct: true, pourquoi: "C'est précisément son rôle : une transaction n'est confirmée qu'une fois écrite sur la réplique." },
       { text: 'contre tout, ce qui rend les sauvegardes inutiles', correct: false, pourquoi: "Les sauvegardes restent indispensables contre les erreurs, les attaques et les corruptions logiques." },
     ]}
-    explanation="Dans le livre, Q10 est à choix unique (réponse : la perte du site). La réplication protège contre la panne matérielle ou la perte d'un site, pas contre ce qui se réplique. Chapitres 9, 10 et 21."
+    explanation="La réplication protège contre la panne matérielle ou la perte d'un site, pas contre ce qui se réplique. Chapitres 9, 10 et 21."
   />
   <Quiz
     client:visible
@@ -92,7 +92,7 @@ Pour revoir ces notions : la [règle 3-2-1-1-0](/03-sauvegarde-continuite/09-str
   <Quiz
     client:visible
     contexte={`sauvegarde_succes 1
-sauvegarde_derniere_execution_timestamp_secondes 1.7712e+09`}
+sauvegarde_derniere_execution_secondes 1.7712e+09`}
     question="Q14. Pourquoi publier, en plus de sauvegarde_succes, une métrique qui contient l'horodatage de la dernière exécution ?"
     options={[
       { text: 'pour connaître la durée de la sauvegarde', correct: false },

@@ -11,15 +11,14 @@ import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import Quiz from '@/components/interactive/Quiz';
 import SelectionMultiple from '@/components/interactive/SelectionMultiple';
 
-Le constat n° 4 (interblocages, doubles débits) n'est pas un problème d'infrastructure : c'est
-du code qui ne tient compte ni de la concurrence ni des rejeux. Ajouter des serveurs ou des
-répliques n'y changera rien. La réparation définitive passe par une correction du logiciel,
-livrée comme un changement (chapitres [6](/02-operations-de-maintenance/06-maintenance-corrective/01-deux-temps/) et [7](/02-operations-de-maintenance/07-changements-et-configurations/01-changer-sans-casser/)).
+Dix-sept clients ont été débités deux fois. Ajouter des serveurs n'y changerait rien : c'est le **code** qui
+ignore que deux virements peuvent se croiser, ou être envoyés deux fois. Rembourser,
+c'est dépanner. [Réparer](/02-operations-de-maintenance/06-maintenance-corrective/01-deux-temps/), c'est
+corriger le logiciel.
 
-Voici une version minimale, mais correcte, du virement interne, sous forme de fonction
-PostgreSQL. Elle ne reproduit pas un système bancaire (comptabilité en partie double, devises,
-dates de valeur, plafonds, lutte contre la fraude en sont absents) : elle montre les **cinq
-garanties** sans lesquelles aucun virement n'est sûr.
+Voici une version minimale du virement, en fonction PostgreSQL. Un vrai système bancaire fait bien plus :
+double écriture comptable, devises, plafonds, lutte contre la fraude. Mais aucun virement n'est sûr sans ces
+**cinq garanties** :
 
 1. **Une seule transaction** : débit, crédit, enregistrement du virement et ligne d'audit
    réussissent ensemble ou échouent ensemble.
@@ -28,14 +27,13 @@ garanties** sans lesquelles aucun virement n'est sûr.
 3. **Un verrouillage dans un ordre déterministe** : les deux comptes sont verrouillés par
    `SELECT … FOR UPDATE`, toujours le plus petit identifiant d'abord, pour que deux virements
    croisés ne s'attendent jamais mutuellement.
-4. **L'idempotence** : le client fournit une clé unique par virement ; si la même requête est
-   rejouée (coupure réseau, double clic, nouvelle tentative automatique), elle renvoie le
-   résultat du premier traitement au lieu de débiter une seconde fois.
+4. **L'idempotence** : le client fournit une clé unique par virement. La même requête, renvoyée après une
+   coupure ou un double clic, donne le résultat du premier envoi, sans second débit.
 5. **Un journal d'audit** que l'application ne peut ni modifier ni effacer.
 
 ## Le schéma et la fonction
 
-```sql
+```sql wrap
 -- virement.sql : schéma minimal et fonction de virement interne (PostgreSQL 16)
 -- Pédagogique : un vrai système bancaire tient une comptabilité en partie double,
 -- gère les devises, les dates de valeur, les plafonds, la lutte contre la fraude, etc.
@@ -144,32 +142,24 @@ GRANT EXECUTE ON FUNCTION effectuer_virement(uuid, bigint, bigint, numeric) TO a
 
 ## Les choix qui comptent
 
-- **`numeric(15,2)`, jamais de nombre à virgule flottante.** En virgule flottante,
-  `0.1 + 0.2` ne vaut pas exactement `0.3`. Un montant en euros se stocke en décimal exact, ou
-  en centimes entiers.
-- **La contrainte `CHECK (solde >= -decouvert_autorise)`** double le contrôle de provision :
-  si un autre chemin du code oubliait le contrôle, la base refuserait quand même l'écriture.
-- **L'idempotence est vérifiée après le verrouillage.** Si deux requêtes identiques arrivent
-  en même temps, la seconde attend la fin de la première sur le verrou du compte ; au niveau
-  d'isolation par défaut de PostgreSQL (*read committed*), sa lecture suivante voit le
-  virement validé et renvoie son identifiant. La contrainte `UNIQUE` sur la clé reste un filet
-  de sécurité. La page suivante le montre pas à pas.
-- **`SECURITY DEFINER`** fait exécuter la fonction avec les droits de son propriétaire :
-  l'application n'a **aucun** droit d'écriture direct sur les tables. Le `SET search_path`
-  empêche de détourner la fonction en créant, dans un schéma où l'on peut écrire, des objets
-  homonymes de ceux qu'elle utilise ; `pg_temp` est placé en dernier pour la même raison.
-- **Les refus ne laissent pas de trace dans `journal_audit`**, puisque l'exception annule la
-  transaction. Les tentatives refusées sont tracées par l'application dans ses journaux
-  ([chapitre 14](/04-supervision-journalisation/14-journalisation/05-cadre-et-protection/)),
-  et les plus suspectes (rafales de refus, montants anormaux) alimentent la détection de
-  fraude.
+- **`numeric(15,2)`, jamais de virgule flottante.** En virgule flottante, `0.1 + 0.2` ne vaut pas exactement
+  `0.3`.
+- **`CHECK (solde >= -decouvert_autorise)`** double le contrôle de provision : si un autre programme l'oublie,
+  la base refuse.
+- **La clé est cherchée après le verrouillage.** De deux requêtes identiques, la seconde attend, puis trouve
+  le virement de la première. La page suivante le montre pas à pas.
+- **`SECURITY DEFINER`** : la fonction s'exécute avec les droits de son propriétaire. L'application n'a donc
+  **aucun** droit d'écriture sur les tables. `SET search_path` empêche de la tromper avec des objets de même
+  nom.
+- **Les refus ne sont pas dans `journal_audit`** : l'exception annule tout. L'application les écrit dans ses
+  propres journaux.
 
 ## Les essais fonctionnels
 
 Sur une instance jetable de PostgreSQL 16.15, avec un compte 1 doté de 100 € sans découvert
 et un compte 2 doté de 50 € et de 200 € de découvert autorisé :
 
-```console
+```console wrap
 --- virement normal 30 € de 1 vers 2
  effectuer_virement
 --------------------
@@ -201,7 +191,7 @@ ERROR:  provision insuffisante sur le compte 1
 Le rejeu n'a produit ni second virement ni second débit. Connecté avec le rôle de
 l'application :
 
-```console
+```console wrap
 banque=> UPDATE comptes SET solde = 1000000 WHERE id = 1;
 ERROR:  permission denied for table comptes
 banque=> DELETE FROM journal_audit;
@@ -248,8 +238,6 @@ banque=> SELECT effectuer_virement(gen_random_uuid(), 1, 2, 5);
 />
 
 <KeyConcept title="La base, dernière ligne de défense">
-  Contraintes `CHECK` et `UNIQUE`, droits limités du rôle applicatif, fonction qui porte les
-  règles : la base garantit la cohérence même si un autre programme, un script de reprise ou
-  une erreur humaine passe à côté du code de l'application. Pour des soldes bancaires, c'est
-  le minimum.
+  Contraintes, droits limités, règles dans une fonction : la base reste cohérente même si un script de
+  reprise ou une erreur humaine contourne l'application.
 </KeyConcept>

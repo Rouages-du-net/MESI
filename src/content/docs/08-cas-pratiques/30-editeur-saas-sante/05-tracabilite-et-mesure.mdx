@@ -1,6 +1,6 @@
 ---
 title: Traçabilité et mesure du service
-description: Des journaux d'accès aux dossiers qui font preuve, des règles de détection simples, puis des SLI et des SLO qui donnent enfin un contenu au SLA de 99,9 %.
+description: "Des journaux d'accès qui font preuve, et des mesures qui donnent un contenu au SLA de 99,9 %."
 sidebar:
   order: 5
 ---
@@ -15,33 +15,26 @@ import CalculateurIndisponibilite from '@/components/interactive/CalculateurIndi
 
 ## « Qui a consulté le dossier de ce résident ? »
 
-Dans un logiciel de soins, la question la plus fréquente d'un établissement n'est pas « le
-service a-t-il fonctionné ? » mais « **qui a consulté le dossier de ce résident ?** » : un
-résident connu, un litige familial, un salarié curieux. La traçabilité des accès est donc une
-fonction du produit, et l'exploitation doit en garantir la **valeur de preuve** ([chapitre 28](/07-conformite-accessibilite/28-tracabilite-et-audit/03-la-valeur-d-une-preuve/)). Le constat n° 6 montrait l'inverse : des journaux stockés dans la base de l'application,
-modifiables par un administrateur, et que personne ne lisait.
+Un résident connu, un litige familial, un salarié curieux : c'est la question que les établissements posent
+le plus. La réponse doit avoir une
+[valeur de preuve](/07-conformite-accessibilite/28-tracabilite-et-audit/03-la-valeur-d-une-preuve/). Or les
+journaux étaient dans la base de l'application, modifiables et jamais lus (constat n° 6).
 
-- Chaque consultation, création ou modification d'un dossier produit un **événement structuré**
-  (qui, quand, quel dossier, quelle action, depuis quel poste), émis par l'application **et
-  non** reconstitué à partir des journaux du serveur web
-  ([chapitre 14](/04-supervision-journalisation/14-journalisation/03-journalisation-structuree/)).
-- Les événements partent **en temps réel** vers le collecteur central
-  ([chapitre 15](/04-supervision-journalisation/15-centraliser-journaux-et-traces/01-pourquoi-et-architecture/)),
-  administré par le RSSI ; les administrateurs de production n'y ont qu'un accès en lecture.
-  L'archive est chaînée et stockée en mode immuable.
-- La **durée de conservation** est fixée **avec les clients**, responsables du traitement. La
-  recommandation de la CNIL sur la journalisation sert de référence (six mois à un an dans le
-  cas général, [chapitre 14](/04-supervision-journalisation/14-journalisation/05-cadre-et-protection/)),
-  et le contrat la précise. Elle n'a aucun rapport avec la durée de conservation du dossier
-  médical lui-même.
-- Les accès des **administrateurs** de Soins Connect aux données de production passent par un
-  bastion, sont nominatifs, tracés eux aussi, et rattachés à un ticket qui en donne le motif. Le
-  référentiel HDS inclut la collecte et la conservation des traces des accès et de leurs motifs
-  dans l'activité 5, et demande que les audits internes portent sur ces traces.
-- Un **rapport mensuel** est mis à la disposition de chaque établissement, et des règles de
-  détection simples signalent les anomalies : un compte qui consulte plus de 200 dossiers en une
-  journée, un accès de nuit à un dossier d'une autre unité que la sienne
-  ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/06-detecter/)).
+Le nouveau dispositif :
+
+- **un événement par action** : qui, quand, quel dossier, quoi, depuis quel poste. L'application l'émet
+  elle-même ;
+- **une copie immédiate** vers un collecteur géré par le RSSI. Les administrateurs de production peuvent
+  lire, pas modifier. L'archive est chaînée et immuable ;
+- **une durée fixée avec les clients**, sur la base de la recommandation de la CNIL : six mois à un an. Elle
+  n'a rien à voir avec celle du dossier médical ;
+- **des administrateurs tracés eux aussi** : bastion, compte nominatif, ticket qui donne le motif
+  ([chapitre 28](/07-conformite-accessibilite/28-tracabilite-et-audit/02-tracer-les-administrateurs/)). Le
+  référentiel HDS le demande, dans l'activité 5 ;
+- **des alertes simples** : plus de 200 dossiers consultés en un jour, ou un accès de nuit au dossier d'une
+  autre unité ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/06-detecter/)).
+
+Chaque établissement reçoit un rapport mensuel.
 
 <SelectionMultiple
   client:visible
@@ -68,8 +61,8 @@ modifiables par un administrateur, et que personne ne lisait.
 
 ## Mesurer le service
 
-Le SLA de 99,9 % par mois existait sans mesure (constat n° 7). Les objectifs internes sont
-redéfinis selon le [chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/03-sli-slo-sla/) :
+Le contrat promet 99,9 % par mois, et personne ne mesurait rien (constat n° 7). Nouveaux objectifs, selon le
+[chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/03-sli-slo-sla/) :
 
 | SLI | SLO (28 jours glissants) | Point de mesure |
 |---|---|---|
@@ -78,18 +71,15 @@ redéfinis selon le [chapitre 24](/06-disponibilite-resilience/24-mesurer-la-dis
 | Fraîcheur du mode dégradé : part des postes de secours à jour (copie de moins de 2 h) | 99 % | Supervision (règle de la page 2) |
 | Latence au 95ᵉ centile du plan de soins à 7 h et à 19 h | moins de 800 ms | Répartiteur de charge |
 
-Le SLA contractuel reste de 99,9 % **par mois civil**, mesuré en temps sur la fonction « plan de
-soins », maintenance annoncée exclue. Le chapitre 24 rappelle que SLO et SLA égaux ne laissent
-aucune marge ; Soins Connect a choisi de ne pas renégocier le SLA, mais de piloter avec un
-[budget d'erreur](/06-disponibilite-resilience/24-mesurer-la-disponibilite/04-budget-d-erreur/),
-une politique de gel stricte et l'alerte au taux de consommation de la page 2.
+Le contrat garde 99,9 % **par mois civil**. L'objectif interne est donc égal à l'engagement : il n'y a
+aucune marge, ce que le chapitre 24 déconseille. Soins Connect l'accepte, avec un
+[budget d'erreur](/06-disponibilite-resilience/24-mesurer-la-disponibilite/04-budget-d-erreur/) surveillé
+de près et un gel strict des déploiements quand il fond.
 
 <CommonError title="Une alerte qui ne mesure qu'une moitié du SLI">
-  Le premier SLI compte comme échec une consultation en erreur **ou** trop lente. L'alerte
-  `PlanDeSoinsBudgetConsommationRapide` ne regarde que les codes 5xx : une lenteur généralisée à
-  7 h consommerait le budget sans la déclencher. Il faut soit une règle d'enregistrement qui
-  compte aussi les réponses de plus d'une seconde (à partir de l'histogramme des durées), soit
-  une seconde alerte sur la latence.
+  Le premier SLI compte les erreurs **et** les réponses trop lentes. L'alerte de la page 2 ne regarde que
+  les erreurs : une lenteur générale à 7 h viderait le budget en silence. Il faut une seconde alerte, sur
+  la latence.
 </CommonError>
 
 <CalculateurIndisponibilite client:visible initial="99,9" />
@@ -115,8 +105,6 @@ une politique de gel stricte et l'alerte au taux de consommation de la page 2.
 </ExerciseBlock>
 
 <KeyConcept title="Le budget d'erreur relie l'exploitation et le développement">
-  Avec un SLO égal au SLA, le budget d'erreur est la seule marge. La politique de gel
-  (chapitre 24) dit à l'avance ce qui se passe quand il fond : plus de déploiements non critiques,
-  priorité à la fiabilité. C'est elle qui rend la règle d'alerte utile, en dehors des nuits où
-  elle réveille l'astreinte.
+  La politique de gel dit à l'avance ce qui se passe quand le budget fond : on arrête les déploiements non
+  critiques, et la fiabilité passe en premier. Personne n'a à en débattre pendant la crise.
 </KeyConcept>

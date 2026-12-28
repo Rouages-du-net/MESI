@@ -77,11 +77,11 @@ export default function CalculateurJustification() {
               aria-pressed={prudence === p}
               onClick={() => setPrudence(p)}
             >
-              {p === 1 ? '1 (hypothèse du livre)' : p}
+              {p === 1 ? '1 (hypothèse du corrigé)' : p}
             </button>
           ))}
           <button type="button" className="outil-bouton secondaire" onClick={() => { setV(LIVRE); setPrudence(1); }}>
-            ↺ Valeurs du livre
+            ↺ Valeurs du corrigé
           </button>
         </div>
 

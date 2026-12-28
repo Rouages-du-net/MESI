@@ -11,8 +11,7 @@ le plus léger.
 
 ## État
 
-Les huit parties et les **32 chapitres** du livre sont adaptés. La **partie VIII** (cas pratiques) est
-un premier jet, qui attend une relecture. Chaque adaptation corrige et enrichit aussi le livre.
+Les huit parties et les **32 chapitres** du livre sont adaptés. Chaque adaptation corrige et enrichit aussi le livre.
 
 | Partie I | Contenu | Outils interactifs |
 |---|---|---|
@@ -49,7 +48,7 @@ un premier jet, qui attend une relecture. Chaque adaptation corrige et enrichit 
 | 27. Normes, certifications et réglementations (9 pages) | Loi, contrat ou choix, ISO/IEC 27001, audit, SOC 2 et PCI DSS, HDS et SecNumCloud, NIS 2, DORA et Cyber Resilience Act, preuves, exercice | Origine d'une exigence, preuves et mesures, cycle d'un certificat, SOC 2 type I ou II, activités HDS, qualification NIS 2, référentiels applicables |
 | 28. Traçabilité et audit (9 pages) | Piste d'audit, administrateurs, valeur d'une preuve, altération, audits, contrôles, collecte, rapport mensuel, exercice | Que tracer, horloges décalées, chaîne d'empreintes à falsifier, types d'audit, contrôle naïf ou strict, mois collecté |
 
-| Partie VIII (premier jet) | Contenu | Outils interactifs |
+| Partie VIII | Contenu | Outils interactifs |
 |---|---|---|
 | 29. PME de commerce en ligne (7 pages) | Diagnostic, urgences et données, supervision, conformité, pic de charge, résultats, questions | Priorisation des chantiers, dimensionnement du pic, simulateur `limit_req` de nginx, bilan avant/après |
 | 30. Éditeur SaaS dans la santé (7 pages) | Données hors EEE, mode dégradé, sauvegardes, astreinte, traçabilité, HDS, résultats, questions | Priorisation des constats, planificateur d'astreinte, périmètre HDS, vérificateur des résultats |
@@ -148,7 +147,7 @@ src/
 │   ├── 05-gestion-incidents/        chapitres 17 à 20
 │   ├── 06-disponibilite-resilience/ chapitres 21 à 24
 │   ├── 07-conformite-accessibilite/ chapitres 25 à 28
-│   └── 08-cas-pratiques/            chapitres 29 à 32 (premier jet)
+│   └── 08-cas-pratiques/            chapitres 29 à 32
 ├── components/
 │   ├── interactive/                 calculateurs, simulateurs, quiz (React)
 │   ├── pedagogy/                    encadrés : concept clé, erreur fréquente, note enseignant

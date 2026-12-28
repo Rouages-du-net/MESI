@@ -1,6 +1,6 @@
 ---
 title: "Résultats mesurés et questions"
-description: Le bilan de juin à novembre 2026, à vérifier calcul par calcul avant de le présenter, ce que l'exercice de bascule et le seul incident P1 ont appris, et six questions corrigées sur le cas.
+description: "Un bilan à vérifier calcul par calcul, et six questions corrigées sur le cas Soins Connect."
 sidebar:
   order: 7
 ---
@@ -28,38 +28,32 @@ Le bilan porte sur la période de juin à novembre 2026.
 | Incidents P1 | 3 en 2025, dont la panne nocturne de 2 h 10 | 1 : 47 minutes, un samedi à 6 h ; mode dégradé déclenché dans 11 établissements |
 | Appels nocturnes de l'astreinte | Non comptés | 0,8 par semaine d'astreinte en moyenne |
 
-Le budget d'erreur se calcule comme au chapitre 24 : 0,1 % × 9 800 000 = 9 800 échecs
-autorisés en 28 jours ; 2 940 consommés, soit 30 %.
+Budget d'erreur : 0,1 % × 9 800 000 = 9 800 échecs autorisés. 2 940 ÷ 9 800 = 30 %.
 
-**L'exercice de bascule régionale**, comparé aux objectifs, est instructif : le RPO de 5 minutes
-est tenu pour la perte d'une zone (réplique synchrone, aucune perte) et pour la perte de la
-région (40 secondes) ; le RTO de 4 heures est tenu (2 h 10). Mais l'exercice a montré que la
-bascule DNS avait été oubliée dans la fiche réflexe : 20 minutes ont été perdues à la chercher.
-La fiche a été corrigée et l'étape automatisée
+**L'exercice de bascule** a tenu les objectifs : 40 secondes perdues pour 5 minutes permises, 2 h 10 pour
+4 heures permises. Mais la fiche réflexe avait oublié la bascule DNS : 20 minutes perdues à la chercher. La
+fiche est corrigée, et l'étape automatisée
 ([chapitre 23](/06-disponibilite-resilience/23-tests-de-resilience/03-journee-d-exercice/)).
 
-**L'incident P1 du samedi 6 h** a validé le dispositif : les établissements, prévenus par
-téléphone, ont imprimé les plans de soins à jour (copie de 5 h) ; aucun événement indésirable
-n'a été déclaré. Le retour d'expérience a porté sur la cause, une migration de schéma lancée par
-erreur hors de la fenêtre de maintenance ([chapitre 7](/02-operations-de-maintenance/07-changements-et-configurations/03-calendrier-et-gel/)), et sur l'appel téléphonique,
-jugé trop long : une liste de diffusion par SMS a été mise en place.
+**L'incident du samedi 6 h** a validé le mode dégradé : les établissements, prévenus par téléphone, ont
+imprimé la copie de 5 h. Aucun événement indésirable n'a été déclaré. La cause : une migration de base
+lancée par erreur hors de la
+[fenêtre de maintenance](/02-operations-de-maintenance/07-changements-et-configurations/03-calendrier-et-gel/).
+Les appels ont pris trop de temps : un envoi groupé de SMS les complète désormais.
 
 ## Vérifier avant de publier
 
-Un bilan présenté à un auditeur, à la direction ou aux clients engage l'entreprise. Chacune de
-ses affirmations se recalcule. Le vérificateur reprend des chiffres du bilan et du plan : cinq
-des douze affirmations sont fausses, et quatre d'entre elles figuraient dans une première
-version du cas.
+Un bilan engage l'entreprise : chaque affirmation se recalcule. Cinq des douze affirmations ci-dessous sont
+fausses. Lesquelles ?
 
 <ExerciseBlock title="Le bilan tient-il ses chiffres ?" difficulty={2}>
   <VerificateurResultatsSante client:visible />
 </ExerciseBlock>
 
 <CommonError title="Mesurer un seul scénario et conclure pour tous">
-  L'exercice de bascule mesure la perte de la région principale : réplique asynchrone, 40
-  secondes. Il ne dit rien d'une corruption logique, que la réplication aurait recopiée : ce
-  scénario se mesure par la restauration complète depuis la sauvegarde immuable (3 h 05 en
-  septembre). Un bilan honnête dit quel scénario chaque chiffre couvre.
+  L'exercice mesure la perte d'une région : 40 secondes de données. Il ne dit rien d'une corruption, que la
+  réplique aurait recopiée. Ce scénario-là se mesure par la restauration complète : 3 h 05. Un bilan
+  honnête dit quel scénario chaque chiffre couvre.
 </CommonError>
 
 ## Questions
@@ -71,13 +65,10 @@ Travaillez chaque question avant d'ouvrir la correction.
 <details>
   <summary>Correction</summary>
 
-  Parce que la certification est délivrée **par activité**, et que chaque acteur de la chaîne
-  doit l'être pour celles qu'il exerce. La plateforme est certifiée pour les sites,
-  l'infrastructure matérielle et virtuelle, la plateforme d'hébergement d'applications et la
-  sauvegarde externalisée. Soins Connect **administre et exploite** le système qui contient les
-  données de santé (droits des administrateurs, bases de données, déploiements, accès aux
-  données lors du support) : c'est l'activité 5, qu'aucune certification de la plateforme ne
-  couvre.
+  Parce que le certificat est délivré **par activité**. La plateforme est certifiée pour les sites,
+  l'infrastructure, la plateforme d'applications et la sauvegarde externalisée. Soins Connect **administre
+  et exploite** le système : droits, bases, déploiements, accès pendant le support. C'est l'activité 5, et
+  personne d'autre ne l'exerce à sa place.
 </details>
 
 ### 2. L'envoi de traces contenant des noms de patients vers un service hors EEE est découvert un lundi à 10 h. Qui notifie quoi, à qui, et dans quels délais ?
@@ -85,17 +76,15 @@ Travaillez chaque question avant d'ouvrir la correction.
 <details>
   <summary>Correction</summary>
 
-  Soins Connect, **sous-traitant**, informe ses **clients** (les responsables du traitement)
-  **dans les meilleurs délais** (art. 33.2) : en pratique le jour même, et au plus tard dans le
-  délai fixé par le contrat, avec les informations nécessaires (nature, période, données
-  concernées, mesures prises). Chaque **établissement** apprécie le risque et notifie la
-  **CNIL** dans les **72 heures** après en avoir pris connaissance, sauf si la violation n'est pas
-  susceptible d'engendrer un risque pour les personnes (art. 33.1) ; il informe les personnes si
-  le risque est élevé (art. 34). Chacun documente la violation dans son registre (art. 33.5),
-  qu'elle soit notifiée ou non. En parallèle, le flux est coupé immédiatement (changement
-  urgent) et l'on demande au fournisseur la suppression des données reçues. Les établissements
-  peuvent avoir, en plus, une obligation de signalement sectorielle des incidents de sécurité de
-  leurs systèmes d'information.
+  | Qui | Quoi | Quand |
+  |---|---|---|
+  | Soins Connect (sous-traitant) | Coupe le flux, demande la suppression des données | Tout de suite |
+  | Soins Connect | Prévient chaque client : nature, période, données, mesures (art. 33.2) | Dans les meilleurs délais, en pratique le jour même |
+  | Chaque établissement | Notifie la CNIL, sauf absence de risque (art. 33.1) | 72 heures après en avoir pris connaissance |
+  | Chaque établissement | Informe les personnes si le risque est élevé (art. 34) | Dans les meilleurs délais |
+  | Tous | Inscrivent la violation au registre (art. 33.5) | Dans tous les cas |
+
+  Les établissements vérifient aussi s'ils doivent la signaler au CERT Santé.
 </details>
 
 ### 3. Un ingénieur propose de remplacer le mode dégradé par une troisième région en actif-actif. Que lui répondez-vous ?
@@ -103,14 +92,12 @@ Travaillez chaque question avant d'ouvrir la correction.
 <details>
   <summary>Correction</summary>
 
-  Une région de plus réduit le risque de panne **d'infrastructure**, pas celui des pannes les
-  plus fréquentes : un déploiement défectueux, une migration de schéma ratée, une erreur de
-  configuration, un rançongiciel, une panne du réseau de l'établissement lui-même. Toutes se
-  propagent à toutes les régions ou rendent le service inaccessible depuis l'EHPAD. L'actif-actif
-  sur des données de santé pose en outre la question de la cohérence des écritures (un plan de
-  soins ne peut pas diverger entre deux régions). Le mode dégradé protège contre **toutes** les
-  causes d'indisponibilité, y compris celles qui ne sont pas chez Soins Connect, pour un coût
-  bien plus faible. Les deux ne s'opposent pas, mais le mode dégradé vient en premier.
+  Une région de plus protège des pannes **d'infrastructure**. Les pannes les plus fréquentes sont ailleurs :
+  déploiement défectueux, migration ratée, rançongiciel, réseau de l'EHPAD coupé. Elles touchent toutes les
+  régions à la fois, ou empêchent de les joindre.
+
+  Il faudrait aussi éviter que deux régions modifient le même plan de soins en même temps. Le mode dégradé
+  couvre **toutes** les causes, pour bien moins cher. Il vient donc en premier.
 </details>
 
 ### 4. Pourquoi le délai d'intervention de l'astreinte peut-il être de 30 minutes dans un service dont l'arrêt touche la sécurité des patients ?
@@ -118,13 +105,11 @@ Travaillez chaque question avant d'ouvrir la correction.
 <details>
   <summary>Correction</summary>
 
-  Parce que la sécurité des patients pendant les premières minutes est assurée par le **mode
-  dégradé**, pas par l'ingénieur : dès que le service ne répond plus, l'équipe de soins imprime
-  des plans dont la copie a moins de deux heures (l'alerte de fraîcheur le garantit, à quelques
-  minutes près). L'astreinte doit rétablir le service rapidement, mais un délai de 5 minutes de
-  jour comme de nuit serait à la fois intenable humainement et risqué juridiquement
-  (requalification en temps de travail). Encore faut-il que les 30 minutes soient tenues même
-  quand le primaire ne répond pas : d'où l'escalade ramenée à 10 minutes.
+  Parce que le **mode dégradé** protège les patients pendant ce temps : les soignants impriment des plans
+  récents, et une alerte garantit cette fraîcheur. Un délai de 5 minutes, jour et nuit, épuiserait l'équipe
+  et risquerait la requalification en temps de travail.
+
+  Encore faut-il tenir les 30 minutes quand le primaire ne répond pas : d'où l'escalade à 10 minutes.
 </details>
 
 ### 5. Une aide-soignante signale que le plan de soins d'un résident affiche le traitement d'un autre résident. Quelle priorité ? Quelles actions ?
@@ -132,15 +117,14 @@ Travaillez chaque question avant d'ouvrir la correction.
 <details>
   <summary>Correction</summary>
 
-  **P1** : impact élevé (doute sur l'exactitude d'un plan de soins, donc risque direct pour le
-  patient, et possible atteinte à l'intégrité de données de santé) et urgence élevée. Actions :
-  déclarer un incident majeur ; demander à l'établissement de passer en **mode dégradé** pour
-  l'unité concernée et de vérifier le traitement sur le dossier papier ou auprès du médecin ;
-  chercher si d'autres dossiers sont touchés (requête de contrôle, journaux d'accès et de
-  modification) ; identifier un changement récent (déploiement, migration) et le **retirer** si
-  c'est la cause probable ; prévenir le DPO et l'établissement, responsable du traitement,
-  puisqu'il s'agit d'une possible violation de données de santé ; conserver les traces. Retour
-  d'expérience obligatoire.
+  **P1** : le risque pour le patient est direct, et les soignants doivent agir maintenant.
+
+  1. Demander à l'établissement de passer en **mode dégradé** et de vérifier le traitement auprès du
+     médecin.
+  2. Chercher si d'autres dossiers sont touchés.
+  3. Retirer un déploiement ou une migration récents, si c'est la cause probable.
+  4. Prévenir le DPO et l'établissement : c'est peut-être une violation de données.
+  5. Garder les traces, puis faire un retour d'expérience.
 </details>
 
 ### 6. Budget d'erreur et incident partiel
@@ -166,9 +150,8 @@ Travaillez chaque question avant d'ouvrir la correction.
 </ExerciseBlock>
 
 <KeyConcept title="Ce que montre le cas">
-  Les pratiques des chapitres précédents ne s'additionnent pas, elles se répondent : le mode
-  dégradé rend l'astreinte tenable, la traçabilité rend la certification possible, la mesure
-  donne un contenu au contrat, et chaque chiffre du bilan se vérifie avant d'être publié.
+  Les pratiques se répondent : le mode dégradé rend l'astreinte tenable, la traçabilité rend la
+  certification possible, la mesure donne un contenu au contrat.
 </KeyConcept>
 
 <TeacherNote title="Critères d'évaluation du cas">
