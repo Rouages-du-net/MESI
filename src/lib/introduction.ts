@@ -206,7 +206,7 @@ export function classer(r: Reponses): { type: string; detail: string } | null {
   if (r.panne) {
     if (r.provisoire === undefined) return null;
     return r.provisoire
-      ? { type: 'Corrective : dépannage', detail: 'Action palliative. Ouvrez un problème, sinon le provisoire durera.' }
+      ? { type: 'Corrective : dépannage', detail: 'Action palliative. Enregistrez aussi la cause à supprimer (un « problème »), sinon le provisoire durera.' }
       : { type: 'Corrective : réparation', detail: 'Action curative, d’urgence ou différée. Elle passe par la gestion des changements.' };
   }
   switch (r.raison) {

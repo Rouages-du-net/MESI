@@ -32,12 +32,15 @@ Un rapport de douze pages que personne ne lit a coûté une journée, et n'a ser
 
 ## Un modèle d'une page
 
+Ce mois de mars n'est pas celui de la page 3 : c'est un autre exemple. P1 et P2 sont les deux priorités les plus
+hautes ([chapitre 18](/05-gestion-incidents/18-classification-priorisation/02-impact-urgence-matrice/)).
+
 ```markdown
 # Exploitation : mars 2026
 
 ## L'essentiel
 Engagement tenu : 99,87 % (promis : 99,5 %).
-Un incident majeur le 12, causes corrigées.
+Un incident majeur le 12, corrections en avril.
 Décision demandée : 2 h de coupure un mardi de juin.
 
 ## Disponibilité
@@ -45,6 +48,7 @@ Décision demandée : 2 h de coupure un mardi de juin.
 
 ## Incidents
 | Priorité | Mars | Février |
+|----------|------|---------|
 | P1       |  1   |  2      |
 | P2       |  5   |  3      |
 
@@ -56,6 +60,7 @@ Suites : limite par application, alerte à 80 %.
 
 ## Actions
 | Action             | Qui          | Quand |
+|--------------------|--------------|-------|
 | Alerte connexions  | Exploitation | 03/04 |
 | Limite par appli   | Équipe web   | 10/04 |
 | Migrer PostgreSQL  | Exploitation | 30/06 |
@@ -63,7 +68,7 @@ Suites : limite par application, alerte à 80 %.
 
 <ReponseNumerique
   client:visible
-  question="58 minutes d'arrêt sur 223 autorisées : quelle part de la marge reste-t-il ?"
+  question="58 minutes d'arrêt sur 223 autorisées : quelle part de l'arrêt autorisé reste-t-il ?"
   attendu={74}
   tolerance={0.5}
   unite="%"
@@ -76,7 +81,7 @@ Suites : limite par application, alerte à 80 %.
   elements={[
     { text: "La conclusion tient en trois lignes, au début.", correct: true, pourquoi: "Beaucoup de lecteurs s'arrêteront là. Ils auront l'essentiel." },
     { text: "Une décision est demandée clairement.", correct: true, pourquoi: "Le rapport sert à obtenir quelque chose." },
-    { text: "Chaque action a un nom et une date.", correct: true, pourquoi: "Le mois prochain, on saura si elle est faite." },
+    { text: "Chaque action a un responsable et une date.", correct: true, pourquoi: "Le mois prochain, on saura si elle est faite." },
     { text: "Il cache que les incidents P2 ont augmenté.", correct: false, pourquoi: "Il l'affiche : 5 contre 3. Il manque toutefois une phrase d'explication." },
   ]}
   explanation="On attend la question : « pourquoi deux incidents P2 de plus ? » Mieux vaut y répondre avant qu'on la pose."

@@ -18,7 +18,7 @@ import ReponseNumerique from '@/components/interactive/ReponseNumerique';
   tolerance={0}
   unite="personnes"
   indice="Une année compte 24 × 365 = 8 760 heures."
-  solution="8 760 ÷ 1 607 ≈ 5,5, donc 6 personnes. Et encore : 1 607 heures tiennent compte des congés et des jours fériés, pas des arrêts maladie ni de la formation. Il en faut plutôt 7."
+  solution="8 760 ÷ 1 607 ≈ 5,5, donc 6 personnes. Et encore : 1 607 heures tiennent compte des congés et des jours fériés, pas des arrêts maladie ni de la formation. Il en faut plutôt 7 ou 8."
 />
 
 <EffectifPresence client:visible />
@@ -31,7 +31,7 @@ Essayez aussi un accueil de 12 heures par jour, 5 jours sur 7 : trois personnes 
 |---|---|---|
 | **Principe** | Quelqu'un travaille à toute heure | Quelqu'un, joignable, intervient en cas d'alerte |
 | **Prise en charge** | Quelques minutes | 10 à 30 minutes, puis le temps de se connecter |
-| **Effectif** | 6 ou 7 personnes par poste | 4 ou 5 personnes |
+| **Effectif** | Au moins 6 personnes par poste, 7 ou 8 avec les absences | 4 ou 5 personnes |
 | **Convient à** | Centres de supervision, hôpitaux | La plupart des organisations |
 
 <Quiz
@@ -44,6 +44,9 @@ Essayez aussi un accueil de 12 heures par jour, 5 jours sur 7 : trois personnes 
   ]}
   explanation="Six salaires pour éviter quelques milliers d'euros par an n'ont pas de sens. Une astreinte coûte bien moins, et une bascule automatique ou une panne supprimée ne réveille personne."
 />
+
+Beaucoup d'équipes prévoient deux personnes d'astreinte à la fois : la **primaire**, appelée d'abord, et la
+**secondaire**, appelée en renfort.
 
 La suite, au [chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/05-astreinte/) : rotation, escalade, et
 cadre légal. À retenir dès maintenant : une astreinte donne toujours droit à une **contrepartie**, même sans

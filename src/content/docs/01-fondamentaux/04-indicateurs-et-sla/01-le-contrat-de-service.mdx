@@ -32,12 +32,12 @@ comment**, **sur quelle période**, et **ce qui se passe sinon**.
 
 ## Quatre sigles
 
-| Sigle | Entre qui et qui ? | Exemple |
-|---|---|---|
-| **SLA** | Un fournisseur et son client | « Le site est disponible 99,5 % du mois » |
-| **OLA** | Deux équipes de la même organisation | « L'équipe réseau répond en 30 minutes » |
-| **UC** (contrat sous-jacent) | Vous et vos fournisseurs | « L'hébergeur garantit 99,9 % » |
-| **SLO** | L'équipe avec elle-même | « Nous visons 99,8 % » |
+| Sigle | Nom | Entre qui et qui ? | Exemple |
+|---|---|---|---|
+| **SLA** | Engagement de niveau de service (*service level agreement*) | Un fournisseur et son client | « Le site est disponible 99,5 % du mois » |
+| **OLA** | Engagement interne (*operational level agreement*) | Deux équipes de la même organisation | « L'équipe réseau répond en 30 minutes » |
+| **UC** | Contrat qui sous-tend le service (*underpinning contract*) | Vous et vos fournisseurs | « L'hébergeur garantit 99,9 % » |
+| **SLO** | Objectif interne (*service level objective*) | L'équipe avec elle-même | « Nous visons 99,8 % » |
 
 <Diagramme
   titre="Les engagements s'emboîtent"
@@ -69,7 +69,7 @@ comment**, **sur quelle période**, et **ce qui se passe sinon**.
 | **Mesure** | Le fournisseur est seul à mesurer |
 | **Exclusions** | Si larges que rien ne compte plus |
 | **Conséquence** | Aucune : c'est une déclaration d'intention |
-| **Réclamation** | L'avoir n'est dû que si vous le demandez à temps |
+| **Réclamation** | L'avoir (une remise sur une facture suivante) n'est dû que si vous le demandez à temps |
 
 <SelectionMultiple
   client:visible
@@ -79,7 +79,7 @@ comment**, **sur quelle période**, et **ce qui se passe sinon**.
     { text: "La façon de mesurer", correct: true, pourquoi: "D'où, avec quel outil, et qu'appelle-t-on « disponible » ?" },
     { text: "Le délai d'annonce des maintenances", correct: true, pourquoi: "Sinon, toute panne peut devenir une « opération de maintenance »." },
     { text: "Ce qui se passe si l'engagement n'est pas tenu", correct: true, pourquoi: "Pénalité, avoir, droit de partir : rien n'est écrit." },
-    { text: "La marque des serveurs", correct: false, pourquoi: "Vous achetez un résultat. Le moyen le regarde." },
+    { text: "La marque des serveurs", correct: false, pourquoi: "Vous achetez un résultat. Le choix des moyens revient au fournisseur." },
   ]}
   explanation="La phrase rassure, et n'engage presque à rien."
 />

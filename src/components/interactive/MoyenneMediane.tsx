@@ -19,7 +19,7 @@ export default function MoyenneMediane() {
       <div aria-live="polite">
         <Resultats lignes={[
           ['Moyenne', `${formatNombre(moyenne(xs), 0)} min`],
-          ['Médiane', `${formatNombre(mediane(xs), 0)} min`],
+          ['Médiane', `${formatNombre(mediane(xs), 1)} min`],
           ['Pire cas', `${Math.max(...xs)} min`],
         ]} />
       </div>

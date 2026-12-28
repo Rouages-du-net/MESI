@@ -44,15 +44,15 @@ $ journalctl -k --since "13:55" | grep -i "out of memory"
 Out of memory: Killed process 2314 (mysqld)
 ```
 
-Un export lancé à la main sur le même serveur a consommé la mémoire. Le noyau a sacrifié le plus gros
-processus : la base.
+Un export lancé à la main sur le même serveur a consommé la mémoire. Le noyau, le cœur du
+système Linux, a sacrifié le plus gros processus : la base.
 
 | Quand | Action | Type |
 |---|---|---|
 | 14 h 10 | Arrêter l'export, redémarrer MySQL | Corrective d'urgence, **palliative** |
 | Lundi | Déplacer les exports sur un autre serveur | Corrective différée, **curative** |
 | Semaine suivante | Alerter quand la mémoire disponible passe sous 15 % | Préventive **conditionnelle** |
-| Mois suivant | Passer à une base répliquée | **Amélioration** |
+| Mois suivant | Passer à une base répliquée, dont une copie peut prendre le relais | **Amélioration** |
 
 <Quiz
   client:visible
@@ -62,7 +62,7 @@ processus : la base.
     { text: "La panne revient au prochain export, sans que personne ne sache pourquoi.", correct: true },
     { text: "Le noyau apprend à ne plus tuer MySQL.", correct: false },
   ]}
-  explanation="Le dépannage rend le service, la réparation supprime la cause. C'est la différence entre incident et problème, au chapitre 17."
+  explanation="Le dépannage rend le service, la réparation supprime la cause. C'est la différence entre un incident (rétablir le service) et un problème (supprimer la cause), détaillée au chapitre 17."
 />
 
 <CommonError title="Classer pour classer">
