@@ -1,6 +1,6 @@
 ---
 title: "Le logiciel : on ne répare pas, on modifie"
-description: Corrective, préventive, adaptative, perfective ; le piège du mot « préventive » ; et comment écrire un contrat de maintenance clair.
+description: Corrective, préventive, adaptative, perfective, additive ; le piège du mot « préventive » ; et comment écrire un contrat de maintenance clair.
 sidebar:
   order: 3
 ---
@@ -18,7 +18,11 @@ L'ISO/IEC/IEEE 14764 classe donc les **modifications** selon leur raison d'être
 | **Corrective** | Un défaut est **constaté** | Un calcul de TVA faux |
 | **Préventive** | Un défaut **latent** pourrait se manifester | Un compteur qui débordera en 2038 |
 | **Adaptative** | L'**environnement** change | Facturation électronique obligatoire |
-| **Perfective** | On veut **mieux** | Un export, une page plus rapide |
+| **Perfective** | On veut **mieux** | Une page plus rapide |
+| **Additive** | On veut **plus** | Un export vers un tableur |
+
+La catégorie « additive » est distinguée de la perfective dans l'édition 2022. Beaucoup de contrats rangent encore les
+nouvelles fonctions dans la perfective.
 
 <ExerciceClassement
   client:visible
@@ -51,7 +55,7 @@ L'ISO/IEC/IEEE 14764 classe donc les **modifications** selon leur raison d'être
 | On lit | Cela désigne en général | Terme précis |
 |---|---|---|
 | Maintenance **curative** | Une intervention en urgence, ou une réparation définitive | Corrective : à préciser |
-| Maintenance **évolutive** | De nouvelles fonctions, une montée de version | Perfective ou adaptative |
+| Maintenance **évolutive** | De nouvelles fonctions, une montée de version | Additive, perfective ou adaptative |
 | Maintenance **réglementaire** | Une mise en conformité | Adaptative |
 | **TMA** | La maintenance d'une application confiée à un prestataire | À détailler, catégorie par catégorie |
 | **MCO** | Garder le système en état de marche | Préventive et corrective, avec une part d'exploitation |
@@ -65,7 +69,7 @@ L'ISO/IEC/IEEE 14764 classe donc les **modifications** selon leur raison d'être
     { text: "Non, « évolutive » ne couvre que les nouvelles fonctions.", correct: false },
     { text: "On ne peut pas le savoir : c'est le défaut de cette clause.", correct: true },
   ]}
-  explanation="Une migration imposée est adaptative ; une fonction demandée par les utilisateurs est perfective. Le contrat doit citer les catégories, avec des exemples de ce qui est inclus et exclu."
+  explanation="Une migration imposée est adaptative ; une fonction demandée par les utilisateurs est additive. Le contrat doit citer les catégories, avec des exemples de ce qui est inclus et exclu."
 />
 
 <TeacherNote title="Activité : réécrire la clause">

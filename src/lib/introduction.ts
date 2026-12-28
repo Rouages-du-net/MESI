@@ -177,18 +177,19 @@ export const INTERVENTIONS_BIEN: ElementClassement<TypeBien>[] = [
   { id: 'fonction', texte: 'Transformer un serveur de fichiers en serveur de bases de données', attendu: 'modification', pourquoi: 'Sa fonction change. La norme précise que ce n’est pas de la maintenance.' },
 ];
 
-export type TypeLogiciel = 'corrective' | 'preventive' | 'adaptative' | 'perfective';
+export type TypeLogiciel = 'corrective' | 'preventive' | 'adaptative' | 'perfective' | 'additive';
 export const TYPES_LOGICIEL: { cle: TypeLogiciel; libelle: string }[] = [
   { cle: 'corrective', libelle: 'Corrective' },
   { cle: 'preventive', libelle: 'Préventive' },
   { cle: 'adaptative', libelle: 'Adaptative' },
   { cle: 'perfective', libelle: 'Perfective' },
+  { cle: 'additive', libelle: 'Additive' },
 ];
 export const INTERVENTIONS_LOGICIEL: ElementClassement<TypeLogiciel>[] = [
   { id: 'tva', texte: 'Corriger un calcul de TVA faux signalé par un client', attendu: 'corrective', pourquoi: 'Le défaut est constaté en exploitation.' },
   { id: '2038', texte: 'Corriger un horodatage qui débordera en 2038', attendu: 'preventive', pourquoi: 'Le défaut est déjà là, mais ne s’est pas encore manifesté.' },
   { id: 'facture', texte: 'Produire des factures électroniques, devenues obligatoires', attendu: 'adaptative', pourquoi: 'L’environnement légal a changé.' },
-  { id: 'export', texte: 'Ajouter un export vers un tableur', attendu: 'perfective', pourquoi: 'Une fonction en plus, que rien n’imposait.' },
+  { id: 'export', texte: 'Ajouter un export vers un tableur', attendu: 'additive', pourquoi: 'Une fonction en plus, que rien n’imposait.' },
   { id: 'api', texte: 'Remplacer un service de cartes supprimé par son éditeur', attendu: 'adaptative', pourquoi: 'L’environnement technique a changé.' },
   { id: 'refactor', texte: 'Réécrire un module illisible, à fonction égale', attendu: 'perfective', pourquoi: 'On améliore la facilité de maintenance.' },
 ];
@@ -211,7 +212,7 @@ export function classer(r: Reponses): { type: string; detail: string } | null {
   switch (r.raison) {
     case 'risque': return { type: 'Préventive', detail: 'Systématique, conditionnelle ou prévisionnelle, selon ce qui la déclenche.' };
     case 'environnement': return { type: 'Adaptative', detail: 'Souvent sans urgence, mais avec une échéance fixe.' };
-    case 'ameliorer': return { type: 'Perfective ou amélioration', detail: 'Perfective pour un logiciel, amélioration pour un bien. Si sa fonction change, c’est une modification.' };
+    case 'ameliorer': return { type: 'Perfective, additive ou amélioration', detail: 'Pour un logiciel, perfective si on améliore l’existant, additive si on ajoute une fonction ; amélioration pour un bien. Si sa fonction change, c’est une modification.' };
     default: return null;
   }
 }
@@ -223,7 +224,7 @@ export const POSTES: { cle: Poste; libelle: string }[] = [
   { cle: 'reparation', libelle: 'Corrective, planifiée' },
   { cle: 'preventif', libelle: 'Préventive' },
   { cle: 'adaptatif', libelle: 'Adaptative' },
-  { cle: 'perfectif', libelle: 'Perfective, amélioration' },
+  { cle: 'perfectif', libelle: 'Perfective, additive, amélioration' },
 ];
 export const MOIS_EQUIPE: Record<Poste, number> = { nonPlanifie: 168, reparation: 42, preventif: 63, adaptatif: 63, perfectif: 84 };
 export function repartition(h: Record<Poste, number>) {
@@ -232,7 +233,7 @@ export function repartition(h: Record<Poste, number>) {
 }
 
 /** Exercice 2.7 : les huit interventions du livre. */
-export type TypeExo = 'palliatif' | 'systematique' | 'conditionnelle' | 'latent' | 'differee' | 'adaptative' | 'perfective';
+export type TypeExo = 'palliatif' | 'systematique' | 'conditionnelle' | 'latent' | 'differee' | 'adaptative' | 'perfective' | 'additive';
 export const TYPES_EXO: { cle: TypeExo; libelle: string }[] = [
   { cle: 'palliatif', libelle: 'Corrective, palliative' },
   { cle: 'differee', libelle: 'Corrective différée' },
@@ -241,12 +242,13 @@ export const TYPES_EXO: { cle: TypeExo; libelle: string }[] = [
   { cle: 'latent', libelle: 'Préventive (défaut latent)' },
   { cle: 'adaptative', libelle: 'Adaptative' },
   { cle: 'perfective', libelle: 'Perfective' },
+  { cle: 'additive', libelle: 'Additive' },
 ];
 export const HUIT_INTERVENTIONS: ElementClassement<TypeExo>[] = [
   { id: '1', texte: 'Une fuite mémoire fait redémarrer le serveur au hasard. En attendant la correction, il est redémarré chaque nuit.', attendu: 'palliatif', pourquoi: 'Urgent à mettre en place, mais provisoire. La correction de la fuite sera la réparation curative.' },
   { id: '2', texte: 'Installation mensuelle des correctifs de sécurité des serveurs Windows.', attendu: 'systematique', pourquoi: 'À intervalles fixés. Urgent seulement si une faille est activement exploitée.' },
   { id: '3', texte: 'Un bouton affiche « Valider » au lieu de « Enregistrer », sans autre effet.', attendu: 'differee', pourquoi: 'C’est un défaut par rapport à la spécification, même sans conséquence. Il peut attendre.' },
-  { id: '4', texte: 'Ajout d’un export vers un tableur.', attendu: 'perfective', pourquoi: 'On dit souvent « évolutive ». C’est une demande de changement, pas un incident.' },
+  { id: '4', texte: 'Ajout d’un export vers un tableur.', attendu: 'additive', pourquoi: 'On dit souvent « évolutive ». C’est une demande de changement, pas un incident.' },
   { id: '5', texte: 'Un disque signale des secteurs réalloués en hausse ; il est remplacé.', attendu: 'conditionnelle', pourquoi: 'Possible seulement parce que l’état du disque est surveillé.' },
   { id: '6', texte: 'Le système des serveurs arrive en fin de support dans six mois ; migration vers la version suivante.', attendu: 'adaptative', pourquoi: 'Pas d’urgence, mais une échéance fixe.' },
   { id: '7', texte: 'Remplacement d’un disque en panne dans une grappe RAID 6, le lendemain.', attendu: 'differee', pourquoi: 'La redondance permet d’attendre. En RAID 5, ce serait bien plus pressé.' },
