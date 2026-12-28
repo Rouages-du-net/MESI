@@ -73,7 +73,7 @@ export const THEMES_ANNEXE_A = [
 export type MesureIso = '5.30' | '8.2' | '8.8' | '8.13' | '8.15' | '8.17' | '8.32';
 
 export const MESURES_ISO: { cle: MesureIso; libelle: string }[] = [
-  { cle: '5.30', libelle: '5.30 Continuité (TIC)' },
+  { cle: '5.30', libelle: '5.30 Continuité informatique' },
   { cle: '8.2', libelle: '8.2 Accès privilégiés' },
   { cle: '8.8', libelle: '8.8 Vulnérabilités techniques' },
   { cle: '8.13', libelle: '8.13 Sauvegarde' },
@@ -214,7 +214,7 @@ export const SITUATIONS: { cle: Situation; libelle: string; resultat: Referentie
   { cle: 'personnelles', libelle: 'Traiter des données personnelles', resultat: { nom: 'RGPD', nature: 'loi', pourquoi: 'comme responsable, sous-traitant, ou les deux (chapitre 25)' } },
   { cle: 'sante', libelle: 'Héberger ou administrer des données de santé pour un tiers', resultat: { nom: 'HDS', nature: 'loi', pourquoi: 'certification exigée par le code de la santé publique' } },
   { cle: 'financiere', libelle: 'Être une banque, un assureur, un établissement de paiement', resultat: { nom: 'DORA', nature: 'loi', pourquoi: 'règlement européen, applicable depuis le 17 janvier 2025' } },
-  { cle: 'nis2', libelle: 'Avoir 50 salariés ou plus dans un secteur de NIS 2', resultat: { nom: 'NIS 2', nature: 'loi', pourquoi: 'loi française du 23 décembre 2026 ; les décrets sont attendus' } },
+  { cle: 'nis2', libelle: 'Être une moyenne ou une grande entreprise dans un secteur de NIS 2', resultat: { nom: 'NIS 2', nature: 'loi', pourquoi: 'loi française du 23 décembre 2026 ; les décrets sont attendus' } },
   { cle: 'produit', libelle: 'Vendre un logiciel à installer ou un objet connecté', resultat: { nom: 'Cyber Resilience Act', nature: 'loi', pourquoi: 'signalement depuis le 11 septembre 2026, le reste le 11 décembre 2027' } },
   { cle: 'public', libelle: 'Offrir un service en ligne au public', resultat: { nom: 'Accessibilité', nature: 'loi', pourquoi: 'selon l’organisme, sa taille et le service (chapitre 26)' } },
   { cle: 'cartes', libelle: 'Accepter les paiements par carte', resultat: { nom: 'PCI DSS', nature: 'contrat', pourquoi: 'par la banque ; périmètre très réduit si le paiement est redirigé' } },

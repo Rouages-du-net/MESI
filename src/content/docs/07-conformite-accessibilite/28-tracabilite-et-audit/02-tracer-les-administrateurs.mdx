@@ -74,7 +74,13 @@ $ visudo -c -f faute          # fichier contenant « Defaults log_outptu »
 faute:1:20: unknown defaults entry "log_outptu"
 ```
 
-`sudoreplay` rejoue une session enregistrée.
+Une fois validé, on le copie avec les bons droits :
+
+```bash
+sudo install -o root -g root -m 0440 journalisation /etc/sudoers.d/journalisation
+```
+
+`sudoreplay` rejoue une session enregistrée : `sudo sudoreplay -l` en donne la liste.
 
 <Quiz
   client:visible

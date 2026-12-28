@@ -49,7 +49,7 @@ Ses règles :
 - toute erreur l'**arrête**, et la copie de travail reste en place ;
 - une source **absente** ne l'arrête pas, mais elle est inscrite dans `ANOMALIES.txt` : une preuve
   manquante doit se voir ;
-- le compte de dépôt peut **écrire**, pas supprimer.
+- le compte de dépôt peut **écrire et relire**, pas supprimer.
 
 <Quiz
   client:visible
@@ -194,6 +194,13 @@ fi
 ```
 
 </details>
+
+Avant de l'utiliser, adaptez deux points :
+
+- **l'authentification** auprès du dépôt n'est pas incluse. Avec un fichier `.netrc` lisible par `root`
+  seul, par exemple, ajoutez `--netrc` aux deux commandes `curl` ;
+- le script ne lit pas `/etc/default/collecte-preuves` de lui-même. Si vous y rangez vos paramètres,
+  ajoutez la ligne `. /etc/default/collecte-preuves` avant la partie « Paramètres ».
 
 ## Côté auditeur
 
