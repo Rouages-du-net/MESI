@@ -14,6 +14,13 @@ import { SIGLES, QUESTIONS_SIGLES } from '@/lib/operations';
 
 Cent failles ce mois-ci. Vous pouvez en corriger vingt cette semaine. Lesquelles ?
 
+Quatre sigles aident à choisir :
+
+- **CVE** : un identifiant, par exemple CVE-2017-5638 ;
+- **CVSS** : une note, de 0 à 10 ;
+- **EPSS** : une probabilité, de 0 à 1 ;
+- **KEV** : un catalogue de failles, tenu par la CISA, l'agence américaine de cybersécurité.
+
 <ExerciceClassement
   client:visible
   titre="Quel sigle répond à la question ?"
@@ -36,7 +43,8 @@ Cent failles ce mois-ci. Vous pouvez en corriger vingt cette semaine. Lesquelles
 
 Le 10 juin 2026, l'agence américaine CISA a changé les règles des administrations fédérales. Sa
 [directive BOD 26-04](https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk)
-n'utilise plus de score, mais quatre faits.
+n'utilise plus de score, mais quatre faits. Le dernier, le **contrôle**, est ce que l'attaquant obtient : la
+machine entière (total) ou une partie seulement (partiel).
 
 <PrioriteCorrectif client:visible />
 

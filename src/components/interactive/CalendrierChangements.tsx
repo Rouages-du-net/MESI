@@ -11,7 +11,7 @@ export default function CalendrierChangements() {
   const c = conflits(l);
   return (
     <Outil titre="📅 Un mois à remettre d’aplomb">
-      <p className="outil-note">Gel des changements du {GEL[0]} au {GEL[1]}. La base des commandes tourne sur l’hôte hv-02.</p>
+      <p className="outil-note">Changez les jours jusqu’à ce qu’il n’y ait plus de conflit. Gel des changements du {GEL[0]} au {GEL[1]}. La base des commandes tourne sur l’hôte hv-02.</p>
       <table className="outil-table">
         <caption>Changements prévus</caption>
         <thead><tr><th scope="col">Changement</th><th scope="col">Élément</th><th scope="col">Jour</th></tr></thead>

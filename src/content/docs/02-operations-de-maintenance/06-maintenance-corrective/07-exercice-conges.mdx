@@ -80,9 +80,9 @@ Avant de vider : si les dernières lignes peuvent servir à l'enquête, copiez-l
 
 - **Réparer** : corriger le réglage dans la version livrée, sinon la prochaine mise à jour le ramènera. Ajouter
   ce point à la procédure de mise en production.
-- **Prévenir** : rotation du journal avec une taille maximale (`logrotate`, option `maxsize`), pour qu'un
-  journal bavard ne puisse plus remplir le disque.
-- **Détecter** : une alerte sur le **rythme**, « plein dans moins de 4 heures ». Avec un simple seuil à 90 %,
-  l'alerte n'arrive que quelques heures avant la panne, peut-être en pleine nuit.
+- **Prévenir** : rotation du journal avec une taille maximale (`logrotate`, option `maxsize`). Lancez-la
+  toutes les heures : par défaut, elle ne passe en général qu'une fois par jour, et ce journal prend 48 Go par jour.
+- **Détecter** : une alerte sur le **rythme**, « plein dans moins de 24 heures ». Avec un simple seuil à 90 %,
+  l'alerte n'arrive que quelques heures avant la panne (5 heures sur un volume de 100 Go), peut-être en pleine nuit.
 
 </details>

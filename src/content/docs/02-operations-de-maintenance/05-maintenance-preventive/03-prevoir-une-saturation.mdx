@@ -35,13 +35,14 @@ Jours   = place restante / vitesse
   elements={[
     { text: "La clôture comptable, qui double l'activité en décembre", correct: true, pourquoi: "Les deux mesures ne contenaient pas ce pic." },
     { text: "Une migration prévue le mois prochain", correct: true, pourquoi: "Elle ajoute d'un coup des centaines de gigaoctets." },
-    { text: "Une application passée en mode « debug »", correct: true, pourquoi: "La vitesse change en une heure. Une alerte sur le rythme la repère." },
+    { text: "Une application passée en mode « debug »", correct: true, pourquoi: "Elle note alors chaque détail dans son journal : la vitesse change en une heure. Une alerte sur le rythme la repère." },
     { text: "La marque du disque", correct: false, pourquoi: "Elle ne change pas la vitesse de remplissage." },
   ]}
   explanation="La ligne droite est une première estimation. On la recalcule chaque semaine, ou l'on confie ce travail à la supervision."
 />
 
-Prometheus le fait avec la fonction `predict_linear` ([chapitre 13](/04-supervision-journalisation/13-superviser/04-promql/)).
+L'outil de supervision Prometheus le fait avec sa fonction `predict_linear`
+([chapitre 13](/04-supervision-journalisation/13-superviser/04-promql/)).
 
 ## Les dates déjà connues
 
@@ -50,7 +51,7 @@ est **écrite** depuis le début. Une seule liste suffit, avec trois colonnes de
 
 | Échéance | Date | Responsable | Remplaçant | Rappel |
 |---|---|---|---|---|
-| Certificat du site | Automatique | Équipe web | Exploitation | Alerte à 30 jours |
+| Certificat du site | Renouvelé automatiquement | Équipe web | Exploitation | Alerte à 30 jours |
 | Nom de domaine | 04/09/2027 | Exploitation | Direction | 90 et 30 jours |
 | PostgreSQL 15, fin de support | 11/11/2027 | Exploitation | Équipe web | 12 mois |
 

@@ -10,7 +10,8 @@ import ReponseNumerique from '@/components/interactive/ReponseNumerique';
 import SelectionMultiple from '@/components/interactive/SelectionMultiple';
 
 Cloudflare protège et accélère des millions de sites. Le 2 juillet 2019, une grande partie d'entre eux renvoie
-des erreurs pendant **27 minutes**.
+des erreurs pendant **27 minutes**. En cause : son **pare-feu applicatif**, qui filtre les requêtes web
+malveillantes.
 
 | Heure (UTC) | Événement |
 |---|---|
@@ -44,8 +45,9 @@ Source : [compte rendu de Cloudflare](https://blog.cloudflare.com/details-of-the
 
 ## La cause sous la cause
 
-La règle contenait une expression régulière dont le calcul explose sur certains textes. Tous les processeurs qui
-traitaient le trafic web se sont saturés. Mais pourquoi une erreur aussi ordinaire a-t-elle eu un tel effet ?
+La règle contenait une expression régulière (un motif à chercher dans un texte) dont le calcul explose sur
+certains textes. Tous les processeurs qui traitaient le trafic web se sont saturés.
+Mais pourquoi une erreur aussi ordinaire a-t-elle eu un tel effet ?
 
 - La règle est partie **sur tout le réseau en une fois**, sans étapes.
 - Une **protection** qui limitait le temps de calcul avait été retirée par erreur quelques semaines plus tôt.

@@ -26,7 +26,9 @@ ne l'avait posée.
   </ul>
   <h4>Pour aller plus loin</h4>
   <p>
-    Le livre traite un cas complexe : mettre à jour un cluster Hyper-V sans arrêter les machines virtuelles.
+    Un cas complexe : mettre à jour un cluster Hyper-V sans arrêter les machines virtuelles. On vide un nœud (ses
+    machines migrent à chaud vers les autres), on le met à jour, on le redémarre, on le réintègre, puis on passe au
+    suivant. Windows Server l'automatise avec la mise à jour adaptée aux clusters (Cluster-Aware Updating).
   </p>
 </TeacherNote>
 
@@ -34,8 +36,8 @@ ne l'avait posée.
 
 | | Correctif publié | Attaque | Bilan |
 |---|---|---|---|
-| **WannaCry** | 14 mars | 12 mai | Plus de 200 000 ordinateurs, 150 pays |
-| **Equifax** | 7 mars | Mi-mai | Données d'environ 147 millions de personnes |
+| **WannaCry**, rançongiciel (faille de Windows) | 14 mars | 12 mai | Plus de 200 000 ordinateurs, 150 pays |
+| **Equifax**, vol de données (faille d'Apache Struts) | 7 mars | Mi-mai | Données d'environ 147 millions de personnes |
 
 <ReponseNumerique
   client:visible
@@ -55,7 +57,7 @@ Quand un correctif est publié, les attaquants le lisent aussi : il leur montre 
 
 <Quiz
   client:visible
-  question="L'entreprise B a testé le correctif pendant 30 jours, par prudence. Était-ce prudent ?"
+  question="L'entreprise B a installé le correctif au bout de 39 jours, dont 30 de tests, par prudence. Était-ce prudent ?"
   options={[
     { text: "Oui, on n'est jamais trop prudent.", correct: false },
     { text: "Non : attendre est aussi un risque. Le temps de test dépend de la menace.", correct: true },

@@ -11,7 +11,9 @@ import SelectionMultiple from '@/components/interactive/SelectionMultiple';
 ## Où tester ?
 
 En **pré-production** : mêmes versions, mêmes réglages que la production. Pas les mêmes données : des données
-anonymisées ou pseudonymisées ([RGPD](/07-conformite-accessibilite/25-rgpd-et-exploitation/)).
+anonymisées ou pseudonymisées
+([chapitre 25](/07-conformite-accessibilite/25-rgpd-et-exploitation/04-minimiser-et-pseudonymiser/)). Des données
+pseudonymisées restent personnelles : protégez alors cet environnement comme la production.
 
 <SelectionMultiple
   client:visible
@@ -20,7 +22,7 @@ anonymisées ou pseudonymisées ([RGPD](/07-conformite-accessibilite/25-rgpd-et-
     { text: "Les services redémarrent, y compris après un redémarrage complet", correct: true, pourquoi: "Un service peut marcher aujourd'hui et ne plus démarrer au prochain redémarrage." },
     { text: "Les trois fonctions dont l'entreprise ne peut pas se passer", correct: true, pourquoi: "Trois bien testées valent mieux que quarante survolées." },
     { text: "Les liens avec les autres systèmes", correct: true, pourquoi: "Paiement, annuaire, exports : ce sont eux qui cassent en silence." },
-    { text: "La désinstallation du correctif", correct: true, pourquoi: "C'est votre retour arrière. S'il est impossible, il faut un instantané ou une sauvegarde." },
+    { text: "La désinstallation du correctif", correct: true, pourquoi: "C'est votre retour arrière. S'il est impossible, il faut un instantané (une copie figée de la machine) ou une sauvegarde." },
   ]}
   explanation="Automatisez ces essais : ils reviennent chaque mois."
 />
