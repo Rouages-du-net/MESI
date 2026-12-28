@@ -70,11 +70,19 @@ Reformulation retenue avec le client :
     tolerance={0.005}
     unite="ms"
     indice="2 × 40 × 1,3 ÷ 200."
-    solution="104 km ÷ 200 km/ms = 0,52 ms : négligeable devant l'écriture locale. Vers Francfort (480 km), ce serait 6,2 ms au minimum."
+    solution="104 km ÷ 200 km/ms = 0,52 ms : un surcoût faible pour chaque écriture. Vers Francfort (480 km), ce serait 6,2 ms au minimum."
   />
 </ExerciseBlock>
 
-## 3. Proposition de correction
+## 3. Concevoir l'architecture
+
+Avant de lire la suite, répondez par écrit et dessinez le schéma :
+
+- actif-actif ou actif-passif, et pour quels éléments ? Combien de sites ?
+- réplication synchrone ou asynchrone, vers où ?
+- quel budget mensuel, en ordre de grandeur, et quels tests prévoyez-vous ?
+
+## 4. Proposition de correction
 
 <Diagramme
   titre="Architecture proposée : deux zones actives à Paris, une région de secours à Francfort"
@@ -116,7 +124,9 @@ souvent l'adresse flottante ou le répartiteur géré du fournisseur.
 
 **Base de données.** Primaire en zone A, réplique synchrone en zone B (RPO = 0 pour une
 salle, 0,5 ms de plus par écriture), bascule automatique gérée par un outil de gestion de
-groupe (par exemple Patroni avec un stockage de consensus sur trois emplacements). Une
+groupe (par exemple Patroni, avec un petit magasin de données réparti sur trois emplacements
+qui sert à élire le primaire : voir le
+[chapitre 22](/06-disponibilite-resilience/22-redondance-et-bascule/03-bascule-et-split-brain/)). Une
 réplique asynchrone à Francfort couvre le sinistre régional avec un RPO de quelques
 secondes. Pour ne pas bloquer les écritures si la zone B tombe, l'outil de gestion doit
 pouvoir désigner une autre réplique synchrone ou repasser en asynchrone, ce qu'on écrit
@@ -151,7 +161,7 @@ Ordres de grandeur mensuels chez un hébergeur européen, à actualiser avec des
 | **Total infrastructure** | | **2 050 €** |
 | Exploitation | 10 h par mois de travail d'exploitation | 800 € |
 
-Ce total ne compte ni les trois petits serveurs du magasin de consensus, ni les serveurs
+Ce total ne compte ni les trois petits serveurs du magasin de données de Patroni, ni les serveurs
 d'application de Francfort. Ces derniers sont créés le jour du sinistre, à partir de
 l'infrastructure décrite en code : à tester.
 

@@ -37,8 +37,8 @@ peut l'utiliser pour livrer de nouvelles fonctions, tenter une migration, faire 
 maintenance. Quand il est épuisé, la priorité passe à la fiabilité.
 
 <KeyConcept title="Le budget aligne les équipes">
-  Tant que le budget n'est pas épuisé, personne n'a à justifier un déploiement. Quand il
-  l'est, personne n'a à argumenter pour geler les déploiements. La discussion a lieu une
+  Tant qu'il reste assez de budget, personne n'a à justifier un déploiement. Quand il passe sous
+  le seuil prévu, personne n'a à argumenter pour geler les déploiements. La discussion a lieu une
   fois, au moment de fixer le SLO et la politique, pas à chaque incident.
 </KeyConcept>
 
@@ -58,7 +58,7 @@ Une politique utilisable précise aussi :
 - **qui décide** du passage d'un niveau à l'autre, et qui peut accorder une exception ;
 - **ce qui reste autorisé** au niveau rouge : correctifs de sécurité, corrections de la
   cause de l'incident ;
-- **comment on en sort** : retour sous le seuil, ou fin de la fenêtre si elle est calendaire ;
+- **comment on en sort** : budget restant repassé au-dessus du seuil, ou fin de la fenêtre si elle est calendaire ;
 - **ce qu'on fait si une seule cause** consomme la majorité du budget : un retour
   d'expérience obligatoire, par exemple.
 
@@ -146,7 +146,7 @@ réglé.
   <h4>Erreurs fréquentes</h4>
   <ul>
     <li>Calculer le taux de consommation avec le SLO (99,9) au lieu du budget (0,1).</li>
-    <li>Penser qu'un taux de consommation de 1 est une alerte : c'est le rythme normal prévu.</li>
+    <li>Réveiller l'astreinte pour un taux de consommation de 1 : c'est le rythme prévu. S'il dure trois jours, un ticket suffit.</li>
     <li>Oublier les pannes partielles : 10 % d'utilisateurs touchés pendant 1 h consomment autant que 6 min de panne totale.</li>
   </ul>
 </TeacherNote>

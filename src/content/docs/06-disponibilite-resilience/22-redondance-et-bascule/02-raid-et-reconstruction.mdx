@@ -51,9 +51,10 @@ RAID 10.
 
 ## La reconstruction : des heures de fragilité
 
-Quand un disque est remplacé, la grappe le **reconstruit** en relisant les autres. Pendant
-ce temps, un RAID 5 ou un RAID 10 n'a plus aucune redondance (pour la paire touchée) : une
-seconde panne, ou une simple erreur de lecture sur un disque restant, fait perdre des données.
+Quand un disque est remplacé, la grappe (l'ensemble des disques du RAID) le **reconstruit** en
+relisant les autres. Pendant ce temps, un RAID 5 n'a plus aucune redondance, et un RAID 10 n'en a
+plus pour la paire touchée : une panne, ou une simple erreur de lecture, sur un disque dont dépend
+la reconstruction fait perdre des données.
 
 <CalculateurRaid client:visible />
 
@@ -69,13 +70,15 @@ RAID 6, ou le RAID 10.
   12 To à 100 Mo/s demandent plus de 33 heures, sans compter l'activité normale du serveur
   qui la ralentit. Pendant tout ce temps, la grappe tient sans filet. Gardez un disque de
   rechange sur place (ou un disque de secours déjà branché, qui démarre la reconstruction tout
-  seul), et surveillez la grappe pour que la reconstruction commence vite.
+  seul), et surveillez la grappe pour que la reconstruction commence vite. Planifiez aussi une
+  relecture périodique de la grappe, pour trouver les secteurs défectueux à l'avance.
 </KeyConcept>
 
 ## RAID logiciel sous Linux : mdadm
 
 ```bash wrap
-# Créer un miroir (RAID 1) avec deux disques
+# Créer un miroir (RAID 1) avec deux disques. Attention : leur contenu actuel est perdu.
+# Vérifier les noms des disques avec lsblk avant de lancer la commande.
 sudo mdadm --create --verbose /dev/md0 --level=1 --raid-devices=2 /dev/sdb /dev/sdc
 sudo mkfs.ext4 /dev/md0
 
@@ -144,8 +147,8 @@ sudo mdadm --monitor --scan --test --oneshot
     client:visible
     question="Un administrateur choisit le RAID 10 plutôt que le RAID 6 pour une base de données de 4 To, sur huit disques de 2 To. Que perd-il, que gagne-t-il ?"
     options={[
-      { text: "Il perd de la capacité (8 To utiles au lieu de 12) et gagne en performances d'écriture et en durée de reconstruction.", correct: true },
-      { text: "Il perd de la sécurité : le RAID 10 ne supporte qu'une panne.", correct: false },
+      { text: "Il perd de la capacité (8 To utiles au lieu de 12) et la garantie de supporter deux pannes quelconques ; il gagne en performances d'écriture et en durée de reconstruction.", correct: true },
+      { text: "Il gagne en capacité et en sécurité : le RAID 10 supporte toujours quatre pannes.", correct: false },
       { text: "Rien : les deux niveaux sont équivalents.", correct: false },
     ]}
     explanation="RAID 10 : 8 ÷ 2 × 2 = 8 To ; RAID 6 : (8 − 2) × 2 = 12 To. Le RAID 10 reconstruit un disque en copiant simplement son miroir, sans calcul de parité ni relecture de toute la grappe. Il supporte une panne garantie, et souvent plusieurs si elles touchent des paires différentes ; le RAID 6 en supporte deux quelles qu'elles soient. Pour une base de données, le RAID 10 est le choix courant."

@@ -110,7 +110,7 @@ export default function SimulateurQuorum() {
               Sans quorum :{' '}
               {issue.actifsSansQuorum.length > 1
                 ? 'deux côtés actifs, chacun accepte des écritures : split-brain.'
-                : 'un seul côté a des nœuds : pas de split-brain possible.'}
+                : 'au plus un côté a des nœuds : pas de split-brain possible.'}
             </li>
           </ul>
         </div>

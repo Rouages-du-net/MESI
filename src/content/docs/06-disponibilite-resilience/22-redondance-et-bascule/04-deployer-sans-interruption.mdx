@@ -117,7 +117,7 @@ en double, mais pendant toute la durée du déploiement **deux versions servent 
 temps**, et le retour arrière consiste à redéployer l'ancienne version, serveur par serveur.
 
 C'est le mode par défaut de Kubernetes pour un *Deployment* : les paramètres `maxSurge`
-(serveurs supplémentaires autorisés pendant la mise à jour) et `maxUnavailable` (serveurs
+(instances supplémentaires autorisées pendant la mise à jour) et `maxUnavailable` (instances
 qui peuvent manquer) règlent la vitesse et la capacité garantie.
 
 <CommonError title="Retirer un serveur sans vider ses connexions">
@@ -167,9 +167,14 @@ WHERE id IN (
 );
 
 -- Un index sur une grosse table, sans bloquer les écritures
+-- (CONCURRENTLY est interdit dans une transaction : à lancer hors transaction)
 CREATE INDEX CONCURRENTLY idx_clients_nom_complet ON clients (nom_complet);
 
--- Étape 5, plusieurs mises en production plus tard
+-- Étape 5, plusieurs mises en production plus tard. La contrainte est vérifiée à part,
+-- pour ne pas bloquer les écritures pendant la lecture de toute la table
+ALTER TABLE clients ADD CONSTRAINT nom_complet_present
+  CHECK (nom_complet IS NOT NULL) NOT VALID;
+ALTER TABLE clients VALIDATE CONSTRAINT nom_complet_present;
 ALTER TABLE clients DROP COLUMN nom;
 ```
 

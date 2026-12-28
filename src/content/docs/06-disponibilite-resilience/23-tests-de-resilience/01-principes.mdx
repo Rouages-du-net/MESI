@@ -128,7 +128,7 @@ d'outils (la *Simian Army*), dont la plupart ne sont plus maintenus. Aujourd'hui
 
 | Outil | Type | Usage |
 |---|---|---|
-| Chaos Mesh, LitmusChaos | Libres, projets de la CNCF | Pannes dans un cluster Kubernetes (pods, réseau, disque, horloge) |
+| Chaos Mesh, LitmusChaos | Libres, projets de la CNCF (la fondation qui héberge Kubernetes) | Pannes dans un cluster Kubernetes (pods, c'est-à-dire les instances ; réseau, disque, horloge) |
 | Toxiproxy | Libre | Mandataire réseau qui simule lenteurs et coupures vers une dépendance ; idéal en tests automatisés |
 | Chaos Monkey for Spring Boot | Libre | Latences et exceptions injectées dans une application Java Spring Boot |
 | AWS Fault Injection Service, Azure Chaos Studio | Services des fournisseurs cloud | Pannes sur les ressources du fournisseur, avec conditions d'arrêt intégrées |
@@ -141,7 +141,7 @@ commande `kill` et un tableau de bord.
 <TeacherNote title="Erreurs fréquentes">
   <ul>
     <li>Hypothèses non mesurables (« le système est robuste »).</li>
-    <li>Confondre test de charge et expérience de chaos : on peut les combiner, mais le second injecte une panne.</li>
+    <li>Confondre test de charge et expérience de chaos : on peut les combiner, mais la seconde injecte une panne.</li>
     <li>Penser que l'ingénierie du chaos est réservée aux très grandes entreprises : un exercice sur table ne coûte qu'une heure de réunion.</li>
   </ul>
 </TeacherNote>

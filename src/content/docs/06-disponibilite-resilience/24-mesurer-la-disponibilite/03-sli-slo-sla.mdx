@@ -58,7 +58,7 @@ Objectif : 95 % des requêtes en moins de 200 ms`}
     { text: "Moyenne de 264 ms, mais l'objectif est atteint : 95 % des requêtes sont sous 200 ms.", correct: true },
     { text: "Moyenne de 120 ms : l'objectif est atteint.", correct: false },
   ]}
-  explanation="Moyenne : (95 × 120 + 5 × 3 000) / 100 = 264 ms. Elle ne décrit aucune requête réelle : 95 utilisateurs ont attendu 120 ms, 5 ont attendu 3 s. Le 95ᵉ percentile (p95) vaut 120 ms, l'objectif est atteint (un outil qui interpole entre deux valeurs peut afficher un autre p95 : le changement tombe ici exactement au 95ᵉ rang). Le p99 vaut 3 000 ms et montre les 5 utilisateurs mécontents. On fixe donc les objectifs de latence en percentiles, souvent deux à la fois (par exemple p95 et p99)."
+  explanation="Moyenne : (95 × 120 + 5 × 3 000) / 100 = 264 ms. Elle ne décrit aucune requête réelle : 95 utilisateurs ont attendu 120 ms, 5 ont attendu 3 s. Le 95ᵉ percentile (ou centile, noté p95 : la durée sous laquelle passent 95 % des requêtes) vaut 120 ms, l'objectif est atteint (un outil qui interpole entre deux valeurs peut afficher un autre p95 : le changement tombe ici exactement au 95ᵉ rang). Le p99 vaut 3 000 ms et montre les 5 utilisateurs mécontents. On fixe donc les objectifs de latence en percentiles, souvent deux à la fois (par exemple p95 et p99)."
 />
 
 ### Où mesurer ?
@@ -68,14 +68,14 @@ Objectif : 95 % des requêtes en moins de 200 ms`}
 | **Journaux de l'application** | Le détail de chaque requête traitée | Les requêtes qui n'arrivent jamais jusqu'à elle |
 | **Répartiteur de charge** | Toutes les requêtes entrantes, avec leur code de réponse | Les problèmes du réseau côté client, du DNS |
 | **Sonde externe** (synthetic monitoring) | Un parcours complet vu de l'extérieur | Les pannes qui ne touchent qu'une partie des utilisateurs |
-| **Navigateur des utilisateurs** (RUM) | L'expérience réelle, y compris les lenteurs d'affichage | Les utilisateurs qui n'arrivent même pas à charger la page |
+| **Navigateur des utilisateurs** (RUM, *Real User Monitoring*) | L'expérience réelle, y compris les lenteurs d'affichage | Les utilisateurs qui n'arrivent même pas à charger la page |
 
 Le répartiteur de charge est souvent le meilleur compromis pour un premier SLI : il voit
 tout le trafic et ne demande aucune modification de l'application.
 
 ## Fixer un objectif
 
-Un SLO complet précise l'indicateur, la cible et la fenêtre :
+Un SLO complet précise l'indicateur, la cible, le point de mesure et la fenêtre :
 
 > **99,9 %** des requêtes HTTP vers l'API de commande reçoivent une réponse **non 5xx en
 > moins de 500 ms**, mesuré **au répartiteur de charge**, sur **28 jours glissants**.

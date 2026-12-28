@@ -122,9 +122,15 @@ réfutée est **refaite** après correction : c'est la seule preuve que la corre
     l'astreinte est alertée ». C'est précisément le défaut décrit à la [page 3 du chapitre 21](/06-disponibilite-resilience/21-architectures-haute-disponibilite/03-replication-et-sites/) :
     si l'hypothèse est réfutée, les écritures se bloquent. On commence donc en préproduction.
 
+    Les serveurs de la zone A ne tiennent pas la charge du pic (500 requêtes/s pour 600) : on mène
+    donc l'expérience hors pic.
+
     Conditions d'arrêt possibles : taux d'écritures réussies inférieur à 99 % pendant
     30 secondes, ou durée d'écriture p95 supérieure à 2 secondes, ou alerte P1 sans rapport
-    avec l'exercice.
+    avec l'exercice, ou demande d'un participant.
+
+    Retour à la normale : rétablir le réseau de la zone B, vérifier que la réplique rattrape son
+    retard et redevient synchrone, et que les serveurs reviennent dans le répartiteur.
   </details>
 </ExerciseBlock>
 
