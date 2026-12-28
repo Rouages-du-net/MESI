@@ -1,0 +1,78 @@
+---
+title: "« On n'a rien touché »"
+description: "Pourquoi un système qui marche finit par s'arrêter : usure, volume, dates, monde extérieur, failles, fin de support, départs."
+sidebar:
+  order: 2
+---
+
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import RenouvellementsCertificat from '@/components/interactive/RenouvellementsCertificat';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import ServeurOublie from '@/components/interactive/ServeurOublie';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+Un programme ne s'use pas : les mêmes instructions donnent le même résultat. Pourtant, un serveur installé
+puis laissé seul finit en panne ou devient dangereux. Ce qui a changé, c'est **ce qui l'entoure** ou **ce
+qu'il contient**.
+
+## Cinq ans d'oubli
+
+<ServeurOublie client:visible />
+
+Les six premiers mois, tout semble normal. Le premier danger, les failles, ne fait aucun bruit.
+
+## Sept choses qui bougent
+
+| Ce qui bouge | Comment cela finit | Ce qui l'évite |
+|---|---|---|
+| **Le matériel s'use** | Panne franche ou erreurs intermittentes | Remplacement programmé, suivi de l'état |
+| **Le volume augmente** | Saturation, lenteur, arrêt | Mesure et prévision du remplissage |
+| **Une date arrive** | Arrêt net, à heure fixe | Calendrier des échéances |
+| **Le monde extérieur change** | Une fonction cesse de marcher | Veille, maintenance adaptative |
+| **Des failles sont découvertes** | Intrusion | Correctifs de sécurité |
+| **Le support s'arrête** | Plus de correctifs ni de pièces | Suivi des fins de support |
+| **Les personnes partent** | Plus personne ne sait réparer | Documentation, partage |
+
+<SelectionMultiple
+  client:visible
+  question="Lesquelles de ces pannes étaient connues d'avance, au jour près ?"
+  elements={[
+    { text: "Le certificat du site a expiré.", correct: true, pourquoi: "La date est écrite dans le certificat." },
+    { text: "Un disque dur a lâché.", correct: false, pourquoi: "On peut en deviner les signes, pas la date." },
+    { text: "La base de données n'est plus maintenue par son éditeur.", correct: true, pourquoi: "La fin de support est annoncée des années avant." },
+    { text: "Le nom de domaine a été perdu.", correct: true, pourquoi: "Il a une date d'échéance, et le bureau d'enregistrement envoie des rappels… à l'adresse de contact, qu'il faut lire." },
+    { text: "Une faille a été publiée dans le serveur web.", correct: false, pourquoi: "On sait qu'il y en aura, pas quand. D'où une veille permanente." },
+  ]}
+  explanation="Une panne à date connue est la plus facile à éviter : un calendrier et une alerte suffisent. C'est aussi la plus difficile à excuser."
+/>
+
+## Les certificats, de plus en plus courts
+
+Un certificat TLS public pouvait durer 398 jours. Les autorités de certification et les éditeurs de
+navigateurs ont voté une réduction par étapes (décision SC-081v3 du CA/Browser Forum, avril 2025). Essayez
+avec vos propres certificats.
+
+<RenouvellementsCertificat client:visible />
+
+<ReponseNumerique
+  client:visible
+  question="En 2029, un certificat durera 47 jours au plus. Si l'on renouvelle quand il reste 17 jours, combien de renouvellements par an pour 10 certificats ?"
+  attendu={122}
+  tolerance={3}
+  unite="renouvellements"
+  indice="On renouvelle tous les 47 − 17 = 30 jours."
+  solution="365 ÷ 30 ≈ 12,2 par certificat, soit environ 122 pour dix. À la main, c'est un renouvellement tous les trois jours. À ce rythme, l'automatisation n'est plus un confort."
+/>
+
+<CommonError title="« Ça marche, n'y touchons pas »">
+  C'est une décision de maintenance, et rarement la bonne. Elle repousse le travail jusqu'au jour où il
+  faudra tout faire à la fois : trois versions de retard, aucune documentation, et la personne qui savait est
+  partie.
+</CommonError>
+
+<TeacherNote title="Activité : le calendrier de l'école">
+  En groupes, 15 minutes : lister cinq échéances du système d'information de l'établissement (certificat du
+  site, licences, fin de support d'un système, garantie des postes…) et chercher la date de celles qui sont
+  publiques. Celle du certificat se lit dans le navigateur. Question à poser ensuite : qui reçoit le rappel ?
+</TeacherNote>

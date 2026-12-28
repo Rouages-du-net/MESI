@@ -1,0 +1,85 @@
+---
+title: "S'engager sur un niveau de service"
+description: "SLA, OLA, contrats des fournisseurs et objectifs internes : comment ils s'emboîtent, et les clauses à lire avant de signer."
+sidebar:
+  order: 1
+---
+
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+« Le site sera disponible. » Cette phrase n'engage à rien. Un engagement utile dit **quoi**, **mesuré
+comment**, **sur quelle période**, et **ce qui se passe sinon**.
+
+<TeacherNote title="Organisation du chapitre (environ 4 h 30)">
+  <h4>Découpage proposé</h4>
+  <ul>
+    <li>Page 1, engagements et clauses : 45 min</li>
+    <li>Page 2, pénalités : 40 min</li>
+    <li>Page 3, le mois de mars : 40 min</li>
+    <li>Page 4, choisir ses indicateurs : 50 min</li>
+    <li>Page 5, rendre compte : 40 min</li>
+    <li>Page 6, exercice du rapport trop beau : 45 min</li>
+  </ul>
+  <h4>Lien avec le chapitre 24</h4>
+  <p>
+    Ce chapitre traite du contrat et du compte rendu. Le calcul de la disponibilité, le MTBF, le MTTR et le
+    budget d'erreur sont au chapitre 24. On peut enchaîner les deux.
+  </p>
+</TeacherNote>
+
+## Quatre sigles
+
+| Sigle | Entre qui et qui ? | Exemple |
+|---|---|---|
+| **SLA** | Un fournisseur et son client | « Le site est disponible 99,5 % du mois » |
+| **OLA** | Deux équipes de la même organisation | « L'équipe réseau répond en 30 minutes » |
+| **UC** (contrat sous-jacent) | Vous et vos fournisseurs | « L'hébergeur garantit 99,9 % » |
+| **SLO** | L'équipe avec elle-même | « Nous visons 99,8 % » |
+
+<Diagramme
+  titre="Les engagements s'emboîtent"
+  description="Le client reçoit un engagement de 99,5 %. Il repose sur un objectif interne plus exigeant, 99,8 %, qui repose lui-même sur l'engagement interne de l'équipe réseau et sur le contrat de l'hébergeur à 99,9 %."
+  code={`flowchart TD
+    C[Client] ---|SLA : 99,5 %| V[Votre équipe<br/>SLO : 99,8 %]
+    V ---|OLA : réponse en 30 min| R[Équipe réseau]
+    V ---|UC : 99,9 %| H[Hébergeur]`}
+/>
+
+<Quiz
+  client:visible
+  question="Votre hébergeur garantit 99,5 %. Votre commercial veut promettre 99,9 % à un gros client. Que répondez-vous ?"
+  options={[
+    { text: "D'accord, l'hébergeur tient toujours mieux que sa promesse.", correct: false },
+    { text: "Pas sans changer d'hébergeur ou ajouter un secours : on ne peut pas garantir mieux que ce dont on dépend.", correct: true },
+    { text: "D'accord, on refacturera la pénalité à l'hébergeur.", correct: false },
+  ]}
+  explanation="À 99,5 %, l'hébergeur peut s'arrêter 3 h 36 par mois sans rien vous devoir, alors que vous n'auriez droit qu'à 43 minutes. L'écart serait pour vous."
+/>
+
+## Les clauses qui changent tout
+
+| Clause | Le piège |
+|---|---|
+| **Service couvert** | « Le serveur répond » au lieu de « l'utilisateur peut payer » |
+| **Temps de service** | La panne de nuit « ne compte pas » |
+| **Période de mesure** | Sur un an, 99,5 % autorisent 43,8 heures d'arrêt d'affilée |
+| **Mesure** | Le fournisseur est seul à mesurer |
+| **Exclusions** | Si larges que rien ne compte plus |
+| **Conséquence** | Aucune : c'est une déclaration d'intention |
+| **Réclamation** | L'avoir n'est dû que si vous le demandez à temps |
+
+<SelectionMultiple
+  client:visible
+  question="« Le fournisseur s'engage à une disponibilité de 99,9 %, hors opérations de maintenance et événements indépendants de sa volonté. » Qu'est-ce qui manque ?"
+  elements={[
+    { text: "La période : mois, trimestre, année ?", correct: true, pourquoi: "Le même chiffre autorise 43 minutes par mois, ou presque 9 heures d'affilée dans l'année." },
+    { text: "La façon de mesurer", correct: true, pourquoi: "D'où, avec quel outil, et qu'appelle-t-on « disponible » ?" },
+    { text: "Le délai d'annonce des maintenances", correct: true, pourquoi: "Sinon, toute panne peut devenir une « opération de maintenance »." },
+    { text: "Ce qui se passe si l'engagement n'est pas tenu", correct: true, pourquoi: "Pénalité, avoir, droit de partir : rien n'est écrit." },
+    { text: "La marque des serveurs", correct: false, pourquoi: "Vous achetez un résultat. Le moyen le regarde." },
+  ]}
+  explanation="La phrase rassure, et n'engage presque à rien."
+/>

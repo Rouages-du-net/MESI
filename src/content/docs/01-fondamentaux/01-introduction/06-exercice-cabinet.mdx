@@ -1,0 +1,108 @@
+---
+title: "Exercice : le serveur du cabinet"
+description: "Repérer ce qui va casser, chiffrer une journée d'arrêt et répondre à un gérant qui trouve la maintenance trop chère."
+sidebar:
+  order: 6
+---
+
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+<TeacherNote title="Barème indicatif (10 points)">
+  <ul>
+    <li>Question 1, risques et mesures : 4 points (1 par constat bien relié à une cause)</li>
+    <li>Question 2, date de saturation et réserve sur cette date : 2 points</li>
+    <li>Question 3, coût d'une journée : 1 point</li>
+    <li>Question 4, réponse au gérant : 3 points, dont 1 pour avoir distingué coût certain et risque</li>
+  </ul>
+  <p>
+    Refuser les réponses qui font peur sans chiffrer (« vous allez tout perdre »). Le gérant décide ; on lui
+    doit une information juste.
+  </p>
+</TeacherNote>
+
+Un cabinet d'architectes de 12 personnes travaille sur un serveur de fichiers installé il y a six ans par un
+ami du gérant. « Il n'est jamais tombé en panne. » Vous constatez :
+
+- le disque est rempli à **91 %** et gagne **1,5 point par mois** ;
+- l'onduleur n'a jamais été entretenu ;
+- le support du système d'exploitation se termine dans **quatre mois** ;
+- la sauvegarde se fait sur un disque externe, **branché en permanence** ;
+- l'ami du gérant a déménagé.
+
+Une personne coûte 40 € de l'heure. Sans serveur, 80 % du travail est bloqué.
+
+## 1. Les risques
+
+Pour chaque constat, dites ce qui bouge et ce qui risque d'arriver.
+
+<details>
+<summary>Voir le corrigé</summary>
+
+| Constat | Ce qui bouge | Ce qui risque d'arriver |
+|---|---|---|
+| Disque à 91 % | Le volume | Saturation, enregistrements refusés |
+| Onduleur | Le matériel s'use | Il lâchera le jour de la coupure |
+| Fin de support | Le support s'arrête | Failles connues, sans correctif |
+| Disque externe branché | Rien : c'est un défaut d'origine | Rançongiciel, surtension ou vol emportent aussi la sauvegarde |
+| Départ de l'ami | La connaissance | Personne ne sait remettre en route |
+
+La sauvegarde est le point le plus urgent : tant qu'elle ne protège pas, tous les autres risques sont plus
+graves. Le [chapitre 9](/03-sauvegarde-continuite/09-strategies-de-sauvegarde/01-contre-quoi-se-proteger/)
+explique comment faire.
+
+</details>
+
+## 2. La saturation
+
+<ReponseNumerique
+  client:visible
+  question="Dans combien de mois le disque sera-t-il plein ?"
+  attendu={6}
+  tolerance={0.1}
+  unite="mois"
+  solution="(100 − 91) ÷ 1,5 = 6 mois. Mais les ennuis commencent avant : lenteurs, sauvegardes en échec, gros fichiers refusés. La date utile est celle où il faut avoir fini d'agir, délai de commande compris."
+/>
+
+## 3. Une journée d'arrêt
+
+<ReponseNumerique
+  client:visible
+  question="Combien coûte une journée d'arrêt de 7 heures, sans compter les clients perdus ?"
+  attendu={2688}
+  tolerance={5}
+  unite="€"
+  indice="12 personnes, bloquées à 80 %."
+  solution="12 × 0,8 × 40 × 7 = 2 688 €."
+/>
+
+## 4. Convaincre, ou plutôt informer
+
+Le gérant juge un forfait de maintenance de 250 € par mois « trop cher pour un serveur qui marche ». Rédigez
+votre réponse en cinq lignes.
+
+<details>
+<summary>Voir une réponse possible</summary>
+
+> Le forfait coûte 3 000 € par an, un peu plus qu'une journée d'arrêt (2 688 €). Aujourd'hui, si le serveur
+> tombe, personne ne sait le relancer et la sauvegarde risque de tomber avec lui : l'arrêt durerait
+> probablement plus d'un jour. Je ne peux pas vous dire quand cela arrivera. Je peux vous dire que dans
+> quatre mois le système ne recevra plus de correctifs, et que dans six mois le disque sera plein.
+
+L'argument honnête s'arrête là. On compare un coût **certain** à un **risque**, et c'est au gérant de
+décider. Le forfait ne dispense pas de tout le reste : demandez ce qu'il couvre.
+
+</details>
+
+<Quiz
+  client:visible
+  question="Le gérant n'accepte de payer qu'une seule action cette année. Laquelle ?"
+  options={[
+    { text: "Changer l'onduleur.", correct: false },
+    { text: "Agrandir le disque.", correct: false },
+    { text: "Mettre en place une sauvegarde déconnectée et tester une restauration.", correct: true },
+    { text: "Changer de système d'exploitation.", correct: false },
+  ]}
+  explanation="C'est la seule mesure qui limite les dégâts de toutes les autres pannes. Les autres restent nécessaires : la fin de support arrive dans quatre mois."
+/>

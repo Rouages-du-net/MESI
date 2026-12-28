@@ -1,0 +1,88 @@
+---
+title: "Exercice : les congés en panne"
+description: Un journal de 40 Go, un rm sans effet, et une cause à trouver. Dépanner, réparer, prévenir.
+sidebar:
+  order: 7
+---
+
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+<TeacherNote title="Barème indicatif (12 points)">
+  <ul>
+    <li>Pourquoi rm n'a rien libéré : 2 points</li>
+    <li>Dépannage complet, réglage du journal compris : 3 points</li>
+    <li>Réparation, à la source : 3 points</li>
+    <li>Prévention, dont une alerte sur le rythme : 3 points</li>
+    <li>Notes horodatées ou message aux utilisateurs évoqués : 1 point</li>
+  </ul>
+</TeacherNote>
+
+Mardi, 10 h. Le service de gestion des congés renvoie des erreurs. La partition `/var` est pleine à 100 %.
+
+- Le journal `/var/log/conges/app.log` pèse 40 Go et grossit de **2 Go par heure**.
+- Une mise à jour, lundi, a activé par erreur le niveau « debug ».
+- Quelqu'un a déjà lancé `rm /var/log/conges/app.log`. Rien n'a changé.
+
+## 1. Comprendre
+
+<ReponseNumerique
+  client:visible
+  question="À 2 Go par heure, depuis combien d'heures le journal grossit-il, s'il était presque vide ?"
+  attendu={20}
+  tolerance={0}
+  unite="h"
+  solution="40 ÷ 2 = 20 heures : depuis lundi 14 h. L'heure doit correspondre à la mise à jour. Sinon, l'hypothèse est fausse."
+/>
+
+<Quiz
+  client:visible
+  question="Pourquoi la suppression n'a-t-elle rien libéré ?"
+  options={[
+    { text: "Il fallait « rm -f ».", correct: false },
+    { text: "L'application garde le fichier ouvert : ses données restent sur le disque.", correct: true },
+    { text: "Il faut attendre une heure.", correct: false },
+  ]}
+  explanation="La commande « lsof +L1 » le montre, avec la mention « deleted »."
+/>
+
+## 2. Dépanner
+
+Écrivez les gestes, dans l'ordre.
+
+<details>
+<summary>Voir le corrigé</summary>
+
+```bash
+# 1. Trouver le processus et le numéro du fichier ouvert
+sudo lsof +L1 | grep conges
+#   app  4120  ...  7w  ...  app.log (deleted)
+
+# 2. Le vider, sans couper le service
+sudo truncate -s 0 /proc/4120/fd/7
+
+# 3. Vérifier
+df -h /var
+```
+
+Puis repasser le journal en « info », et vérifier que les congés s'affichent. Redémarrer l'application libère
+aussi l'espace, au prix d'une courte coupure : c'est un bon choix si elle est déjà en erreur.
+
+Avant de vider : si les dernières lignes peuvent servir à l'enquête, copiez-les ailleurs.
+
+</details>
+
+## 3. Réparer et prévenir
+
+<details>
+<summary>Voir le corrigé</summary>
+
+- **Réparer** : corriger le réglage dans la version livrée, sinon la prochaine mise à jour le ramènera. Ajouter
+  ce point à la procédure de mise en production.
+- **Prévenir** : rotation du journal avec une taille maximale (`logrotate`, option `maxsize`), pour qu'un
+  journal bavard ne puisse plus remplir le disque.
+- **Détecter** : une alerte sur le **rythme**, « plein dans moins de 4 heures ». Avec un simple seuil à 90 %,
+  l'alerte n'arrive que quelques heures avant la panne, peut-être en pleine nuit.
+
+</details>

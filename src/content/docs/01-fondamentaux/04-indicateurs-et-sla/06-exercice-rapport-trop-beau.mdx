@@ -1,0 +1,105 @@
+---
+title: "Exercice : le rapport trop beau"
+description: Un prestataire annonce 99,95 % et 100 % partout. Retrouver le vrai mois, puis formuler ses demandes.
+sidebar:
+  order: 6
+---
+
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+<TeacherNote title="Barème indicatif (12 points)">
+  <ul>
+    <li>Arrêt reconnu et arrêt réel : 3 points</li>
+    <li>Disponibilité et conclusion sur l'engagement : 3 points</li>
+    <li>Pénalité, avec la mise en demeure : 2 points</li>
+    <li>Demandes au prestataire : 4 points, dont 1 pour le ton (demander, ne pas accuser)</li>
+  </ul>
+</TeacherNote>
+
+Un prestataire vous remet ce résumé pour le mois de juin (30 jours).
+
+```
+Disponibilité : 99,95 %   Engagement (99,5 %) : TENU
+Tickets résolus dans les délais : 100 %
+Durée moyenne de résolution : 35 minutes
+Sauvegardes réussies : 30 / 30
+```
+
+En annexe, en petits caractères :
+
+- trois maintenances « urgentes » de **90 minutes** chacune, annoncées une heure avant ;
+- **22 %** des tickets rouverts dans la semaine ;
+- aucune restauration testée depuis janvier.
+
+Le contrat n'exclut que les maintenances annoncées **cinq jours** avant.
+
+## 1. Le vrai mois
+
+<ReponseNumerique
+  client:visible
+  question="Combien de minutes d'arrêt le prestataire reconnaît-il ?"
+  attendu={21.6}
+  tolerance={0.1}
+  unite="min"
+  indice="Juin compte 43 200 minutes."
+  solution="43 200 × 0,05 % = 21,6 minutes."
+/>
+
+<ReponseNumerique
+  client:visible
+  question="Et la disponibilité, en comptant les maintenances urgentes ?"
+  attendu={99.325}
+  tolerance={0.01}
+  unite="%"
+  solution="21,6 + 3 × 90 = 291,6 minutes. (43 200 − 291,6) ÷ 43 200 = 99,325 %. L'engagement, qui autorise 216 minutes, n'est pas tenu."
+/>
+
+<ReponseNumerique
+  client:visible
+  question="Avec la grille de la page 2 et un contrat à 4 000 € par mois, quelle pénalité ?"
+  attendu={800}
+  tolerance={0}
+  unite="€"
+  solution="Entre 99 % et 99,5 % : 20 %, soit 800 €, après mise en demeure."
+/>
+
+## 2. Lire entre les lignes
+
+<Quiz
+  client:visible
+  question="« Durée moyenne de résolution : 35 minutes », avec 22 % de tickets rouverts. Que vaut ce chiffre ?"
+  options={[
+    { text: "Il est exact et suffisant.", correct: false },
+    { text: "Il mesure le temps pour fermer un ticket, pas pour résoudre le problème.", correct: true },
+    { text: "Il est forcément inventé.", correct: false },
+  ]}
+  explanation="Un ticket sur cinq n'était pas résolu quand il a été fermé. Demandez la durée jusqu'à la fermeture définitive, avec la médiane et le pire cas."
+/>
+
+## 3. Demander
+
+Écrivez le message que vous enverrez au prestataire.
+
+<details>
+<summary>Voir une réponse possible</summary>
+
+> Bonjour,
+>
+> Merci pour votre rapport de juin. Le contrat exclut les maintenances annoncées au moins cinq jours avant. Les
+> trois interventions urgentes, de 90 minutes chacune, entrent donc dans le calcul : nous obtenons 99,33 %, pour
+> un engagement de 99,5 %.
+>
+> Pour notre réunion de jeudi, pouvez-vous préparer :
+>
+> - la cause de ces trois interventions, et ce qui permettra de les planifier ;
+> - le taux de réouverture des tickets, et la durée jusqu'à la résolution définitive ;
+> - une date en juillet pour une restauration complète, à laquelle nous assisterons.
+>
+> Nous souhaitons aussi un accès en lecture à votre outil de mesure.
+
+Le message cite le contrat, montre le calcul et demande des faits. Il ne traite personne de menteur : le
+prestataire a tout écrit dans son annexe.
+
+</details>

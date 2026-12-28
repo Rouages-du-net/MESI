@@ -1,0 +1,72 @@
+---
+title: Classer une intervention
+description: "Deux questions suffisent presque toujours, l'urgence en est une troisième, et une même panne enchaîne plusieurs types."
+sidebar:
+  order: 4
+---
+
+import ArbreMaintenance from '@/components/interactive/ArbreMaintenance';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Pourquoi classer ? Pour savoir **qui paie**, **quel circuit suivre** et **où passe le temps**.
+
+<ArbreMaintenance client:visible />
+
+## L'urgence est une autre question
+
+Le type dit **pourquoi** on intervient. La
+[priorité](/05-gestion-incidents/18-classification-priorisation/02-impact-urgence-matrice/) dit **quand**.
+
+<SelectionMultiple
+  client:visible
+  question="Lesquelles de ces interventions sont urgentes ?"
+  elements={[
+    { text: "Préventive : corriger une faille que des attaquants exploitent en ce moment.", correct: true, pourquoi: "Rien n'est en panne, et il faut agir dans la journée." },
+    { text: "Corrective : une faute de frappe dans un libellé.", correct: false, pourquoi: "Un défaut constaté, qui attendra la prochaine version." },
+    { text: "Corrective : le paiement en ligne est arrêté.", correct: true, pourquoi: "On dépanne tout de suite, on réparera ensuite." },
+    { text: "Adaptative : fin de support dans quatorze mois.", correct: false, pourquoi: "À planifier maintenant, sans urgence. Elle le deviendra si on l'oublie." },
+  ]}
+  explanation="« Préventif » ne veut pas dire « quand on aura le temps », et « correctif » ne veut pas dire « tout de suite »."
+/>
+
+## Une panne, quatre interventions
+
+Samedi 14 h, en pleine période de soldes, le site marchand renvoie des erreurs.
+
+```bash
+$ systemctl status mysql
+● mysql.service - MySQL Community Server
+     Active: failed (Result: signal)
+
+$ journalctl -k --since "13:55" | grep -i "out of memory"
+Out of memory: Killed process 2314 (mysqld)
+```
+
+Un export lancé à la main sur le même serveur a consommé la mémoire. Le noyau a sacrifié le plus gros
+processus : la base.
+
+| Quand | Action | Type |
+|---|---|---|
+| 14 h 10 | Arrêter l'export, redémarrer MySQL | Corrective d'urgence, **palliative** |
+| Lundi | Déplacer les exports sur un autre serveur | Corrective différée, **curative** |
+| Semaine suivante | Alerter quand la mémoire disponible passe sous 15 % | Préventive **conditionnelle** |
+| Mois suivant | Passer à une base répliquée | **Amélioration** |
+
+<Quiz
+  client:visible
+  question="Dans beaucoup d'équipes, on s'arrête après la première ligne. Que se passe-t-il ensuite ?"
+  options={[
+    { text: "Rien, puisque le service est rétabli.", correct: false },
+    { text: "La panne revient au prochain export, sans que personne ne sache pourquoi.", correct: true },
+    { text: "Le noyau apprend à ne plus tuer MySQL.", correct: false },
+  ]}
+  explanation="Le dépannage rend le service, la réparation supprime la cause. C'est la différence entre incident et problème, au chapitre 17."
+/>
+
+<CommonError title="Classer pour classer">
+  Dix-huit catégories dans l'outil de tickets, et tout le monde choisit « Autre ». Gardez cinq ou six types,
+  avec un exemple chacun, et vérifiez une fois par mois que deux personnes classent la même intervention de la
+  même façon.
+</CommonError>

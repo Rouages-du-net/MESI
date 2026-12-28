@@ -1,0 +1,79 @@
+---
+title: "Exercice : huit interventions à classer"
+description: Donner le type de huit interventions, puis leur urgence, et défendre ses choix.
+sidebar:
+  order: 6
+---
+
+import ExerciceClassement from '@/components/interactive/ExerciceClassement';
+import Quiz from '@/components/interactive/Quiz';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import { TYPES_EXO, HUIT_INTERVENTIONS } from '@/lib/introduction';
+
+<TeacherNote title="Barème indicatif (12 points)">
+  <ul>
+    <li>Classement : 8 points, un par intervention</li>
+    <li>Urgence de la 2 et de la 7, avec la condition qui la change : 2 points</li>
+    <li>Suite à donner à la 1 : 2 points (ouvrir un problème, avec responsable et échéance)</li>
+  </ul>
+  <p>
+    Accepter une autre réponse si elle est défendue. La 6 et la 8 prêtent à discussion : on peut soutenir que
+    la migration est aussi préventive. Le désaccord argumenté vaut le point.
+  </p>
+</TeacherNote>
+
+## 1. Classer
+
+<ExerciceClassement
+  client:visible
+  titre="Huit interventions"
+  consigne="Une seule catégorie par intervention : la principale."
+  choix={TYPES_EXO}
+  elements={HUIT_INTERVENTIONS}
+/>
+
+## 2. Urgent, ou pas ?
+
+<Quiz
+  client:visible
+  question="Intervention 7 : le disque en panne est dans une grappe RAID 5, et non RAID 6. Qu'est-ce qui change ?"
+  options={[
+    { text: "Rien, la grappe fonctionne encore.", correct: false },
+    { text: "Il n'y a plus aucune marge : une seconde défaillance ferait perdre les données. On n'attend pas le lendemain.", correct: true },
+    { text: "La réparation devient préventive.", correct: false },
+  ]}
+  explanation="Le RAID 5 supporte une panne, le RAID 6 en supporte deux. Le type de maintenance reste correctif ; l'urgence dépend de la redondance qui reste. Le chapitre 22 calcule ce risque pendant la reconstruction."
+/>
+
+<Quiz
+  client:visible
+  question="Intervention 2 : quand les correctifs mensuels deviennent-ils urgents ?"
+  options={[
+    { text: "Quand l'un d'eux corrige une faille déjà exploitée, sur un serveur exposé.", correct: true },
+    { text: "Quand l'éditeur les a publiés un mardi.", correct: false },
+    { text: "Quand il y en a plus de vingt.", correct: false },
+  ]}
+  explanation="Le chapitre 8 donne une méthode complète pour décider du délai."
+/>
+
+## 3. Le provisoire qui dure
+
+L'intervention 1 met en place un redémarrage chaque nuit. Un an plus tard, il est toujours là. Plus personne
+ne sait pourquoi. Qu'aurait-il fallu faire le premier jour ?
+
+<details>
+<summary>Voir le corrigé</summary>
+
+1. **Ouvrir un problème**, distinct de l'incident, avec un responsable nommé.
+2. Lui donner une **échéance**, revue chaque mois.
+3. Écrire un **commentaire** dans la tâche planifiée : raison, date, numéro du problème.
+4. Mesurer si la situation s'aggrave : si un redémarrage par nuit ne suffit plus, l'échéance se rapproche.
+
+```bash
+# PROVISOIRE - fuite mémoire de l'application
+# Problème PRB-0042, responsable : équipe web
+# À retirer après correction, prévue le 15/03/2027
+0 4 * * * root systemctl restart application
+```
+
+</details>

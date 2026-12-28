@@ -1,0 +1,71 @@
+---
+title: Agir avant la panne
+description: "Trois formes de maintenance préventive, une quatrième option trop souvent oubliée, et la question à poser avant d'ajouter une tâche."
+sidebar:
+  order: 1
+---
+
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciceClassement from '@/components/interactive/ExerciceClassement';
+import Quiz from '@/components/interactive/Quiz';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import { STRATEGIES, BIENS_A_PROTEGER } from '@/lib/operations';
+
+La maintenance préventive intervient **avant** la panne, quand on choisit encore le moment. Un mardi à 14 h,
+plutôt qu'un dimanche à 3 h.
+
+<TeacherNote title="Organisation du chapitre (environ 4 h)">
+  <h4>Découpage proposé</h4>
+  <ul>
+    <li>Page 1, choisir une stratégie : 35 min</li>
+    <li>Page 2, fréquence des contrôles : 35 min</li>
+    <li>Page 3, prévoir une saturation : 35 min</li>
+    <li>Page 4, construire et chiffrer un plan : 50 min</li>
+    <li>Page 5, vérification quotidienne : 40 min, avec terminal</li>
+    <li>Page 6, exercice de l'association : 45 min</li>
+  </ul>
+</TeacherNote>
+
+## Trois formes, plus une
+
+| Forme | On agit… | Il faut |
+|---|---|---|
+| **Systématique** | à date fixe | un calendrier tenu |
+| **Conditionnelle** | quand une mesure franchit un seuil | des mesures et des alertes |
+| **Prévisionnelle** | d'après une tendance | un historique |
+| **Aucune** | quand c'est en panne | une panne sans gravité et une pièce de rechange |
+
+La dernière ligne est un vrai choix. On n'entretient pas un écran : on en garde deux dans l'armoire.
+
+<ExerciceClassement
+  client:visible
+  titre="Quelle stratégie pour ce bien ?"
+  consigne="Choisissez la façon la plus raisonnable de traiter chaque cas."
+  choix={STRATEGIES}
+  elements={BIENS_A_PROTEGER}
+/>
+
+## Trois questions par bien
+
+1. Comment peut-il **cesser de rendre son service** ?
+2. Est-ce **grave** ?
+3. Peut-on le **voir venir** ?
+
+Les réponses donnent l'action. Une panne grave et invisible, comme une sauvegarde illisible, demande un
+**essai réel** : aucune mesure ne la révèle.
+
+<CommonError title="Ajouter des tâches parce que cela rassure">
+  Chaque intervention a son risque : un câble mal rebranché, une mise à jour ratée. Avant d'ajouter une ligne au
+  plan, demandez : **quelle panne évite-t-elle ?** Sans réponse, ne l'ajoutez pas.
+</CommonError>
+
+<Quiz
+  client:visible
+  question="« Un euro de préventif évite quatre euros de dépannage. » Que penser de cette phrase, lue dans une brochure ?"
+  options={[
+    { text: "Elle est vraie, on la lit partout.", correct: false },
+    { text: "Elle n'a pas de source identifiable. Mieux vaut compter ses propres incidents évitables.", correct: true },
+    { text: "Elle est fausse : le préventif coûte toujours plus cher.", correct: false },
+  ]}
+  explanation="Le rapport dépend du bien et de la gravité de ses pannes. À chaque retour d'expérience, notez si une action préventive aurait évité l'incident : au bout d'un an, vous aurez votre chiffre."
+/>

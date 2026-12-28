@@ -72,10 +72,17 @@ export const QUESTIONS: QuestionBilan[] = [
 ];
 
 /**
- * Première page de chaque chapitre adapté dans le cours. Les chapitres 1 à 8 (parties I et II)
- * ne sont pas encore adaptés : ils n'ont pas de lien.
+ * Première page de chaque chapitre du cours.
  */
 export const PAGES_CHAPITRES: Record<number, { titre: string; lien: string }> = {
+  1: { titre: 'Introduction à la maintenance', lien: '/01-fondamentaux/01-introduction/01-definition/' },
+  2: { titre: 'Types de maintenance', lien: '/01-fondamentaux/02-types-de-maintenance/01-deux-normes/' },
+  3: { titre: 'Organisation et documentation', lien: '/01-fondamentaux/03-organisation-et-documentation/01-qui-fait-quoi/' },
+  4: { titre: 'Indicateurs et engagements de service', lien: '/01-fondamentaux/04-indicateurs-et-sla/01-le-contrat-de-service/' },
+  5: { titre: 'Maintenance préventive', lien: '/02-operations-de-maintenance/05-maintenance-preventive/01-agir-avant/' },
+  6: { titre: 'Maintenance corrective', lien: '/02-operations-de-maintenance/06-maintenance-corrective/01-deux-temps/' },
+  7: { titre: 'Changements et configurations', lien: '/02-operations-de-maintenance/07-changements-et-configurations/01-changer-sans-casser/' },
+  8: { titre: 'Gestion des correctifs', lien: '/02-operations-de-maintenance/08-correctifs/01-pourquoi-corriger-vite/' },
   9: { titre: 'Stratégies de sauvegarde', lien: '/03-sauvegarde-continuite/09-strategies-de-sauvegarde/01-contre-quoi-se-proteger/' },
   10: { titre: 'Objectifs de reprise', lien: '/03-sauvegarde-continuite/10-objectifs-de-reprise/01-rpo-rto-et-analyse-d-impact/' },
   11: { titre: 'Tests de restauration', lien: '/03-sauvegarde-continuite/11-tests-de-restauration/01-pourquoi-les-restaurations-echouent/' },
@@ -135,7 +142,7 @@ export function scoreParPartie(manquees: readonly number[]): { partie: Partie; b
 }
 
 // ---------------------------------------------------------------------------
-// Grille gravité × probabilité (chapitre 7 du livre), reprise en A2
+// Grille gravité × probabilité (chapitre 7), reprise en A2
 // ---------------------------------------------------------------------------
 
 export type Echelon = 'faible' | 'moyenne' | 'elevee';

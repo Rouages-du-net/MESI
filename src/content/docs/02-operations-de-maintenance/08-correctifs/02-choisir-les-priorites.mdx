@@ -1,0 +1,75 @@
+---
+title: Par quoi commencer ?
+description: "CVE, CVSS, EPSS, KEV : quatre sigles, quatre questions, et une règle de décision sans score."
+sidebar:
+  order: 2
+---
+
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciceClassement from '@/components/interactive/ExerciceClassement';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import PrioriteCorrectif from '@/components/interactive/PrioriteCorrectif';
+import Quiz from '@/components/interactive/Quiz';
+import { SIGLES, QUESTIONS_SIGLES } from '@/lib/operations';
+
+Cent failles ce mois-ci. Vous pouvez en corriger vingt cette semaine. Lesquelles ?
+
+<ExerciceClassement
+  client:visible
+  titre="Quel sigle répond à la question ?"
+  consigne="Quatre sigles, une question chacun."
+  choix={SIGLES}
+  elements={QUESTIONS_SIGLES}
+/>
+
+| CVSS | 0,1 à 3,9 | 4,0 à 6,9 | 7,0 à 8,9 | 9,0 à 10 |
+|---|---|---|---|---|
+| **Sévérité** | Faible | Moyenne | Élevée | Critique |
+
+<CommonError title="Trier par score CVSS">
+  Le score mesure la **sévérité**, pas le **risque** : ses auteurs l'écrivent dans leur
+  [guide](https://www.first.org/cvss/v4-0/user-guide). Une faille notée 9,8 sur une machine isolée peut attendre. Une
+  faille notée 7,5, déjà exploitée, sur votre serveur web, non.
+</CommonError>
+
+## Quatre questions, un délai
+
+Le 10 juin 2026, l'agence américaine CISA a changé les règles des administrations fédérales. Sa
+[directive BOD 26-04](https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk)
+n'utilise plus de score, mais quatre faits.
+
+<PrioriteCorrectif client:visible />
+
+<Quiz
+  client:visible
+  question="Pourquoi demander si l'attaque est « automatisable » ?"
+  options={[
+    { text: "Parce que l'on pourra automatiser la correction.", correct: false },
+    { text: "Parce qu'un programme peut alors attaquer tout Internet en quelques heures, vous compris.", correct: true },
+    { text: "Parce que c'est plus facile à noter.", correct: false },
+  ]}
+  explanation="« Nous sommes trop petits pour intéresser quelqu'un » ne protège que d'une attaque choisie à la main. Un robot ne choisit pas."
+/>
+
+<Quiz
+  client:visible
+  question="Pour certaines failles, la règle demande aussi de chercher des traces. Pourquoi ?"
+  options={[
+    { text: "Pour porter plainte.", correct: false },
+    { text: "Le correctif ferme la porte, mais ne fait pas sortir celui qui est déjà entré.", correct: true },
+    { text: "Pour vérifier que le correctif est bien installé.", correct: false },
+  ]}
+  explanation="La faille était exploitée avant votre correctif, et donnait le contrôle total. Il faut vérifier les comptes créés, les fichiers modifiés, les connexions inhabituelles."
+/>
+
+## Où s'informer
+
+- [CERT-FR](https://www.cert.ssi.gouv.fr) : avis et alertes, en français. Commencez par là.
+- [Catalogue KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) : les failles exploitées.
+- Les annonces de sécurité de **vos** éditeurs et de vos distributions Linux.
+
+<KeyConcept title="Écrivez votre règle à l'avance">
+  Quels délais, pour quelles failles, et qui décide d'une exception ? Discuter de cela un vendredi soir, avec une
+  faille exploitée, est la pire façon de s'y prendre. La règle américaine n'a pas de valeur en France : c'est un
+  bon point de départ.
+</KeyConcept>

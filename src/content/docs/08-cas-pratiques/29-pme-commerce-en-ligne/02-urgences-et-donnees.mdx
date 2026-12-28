@@ -18,7 +18,7 @@ Le plan s'étend sur neuf mois et demi, du lundi 16 février au lundi 30 novembr
 complété par un prestataire d'infogérance pour trois tâches précises : la mise en place de la
 supervision, la reconstruction de la base dans deux zones et le test de charge. Comme ce
 prestataire accède aux données des clients, son contrat comprend les clauses de sous-traitance
-de l'article 28 du RGPD (chapitres 3 et 25 du livre).
+de l'article 28 du RGPD (chapitres [3](/01-fondamentaux/03-organisation-et-documentation/03-confier-a-un-prestataire/) et [25](/07-conformite-accessibilite/25-rgpd-et-exploitation/01-donnees-et-principes/)).
 
 <Diagramme
   titre="Calendrier du plan d'action de Maison Lainière en 2026, en cinq phases"
@@ -54,13 +54,13 @@ silence (changement DNS, port 80 fermé par erreur). L'alerte `CertificatExpireB
 [règles de la boutique](/04-supervision-journalisation/16-analyser-alerter-detecter/03-regles-d-alerte/),
 qui se déclenche à 21 jours de l'échéance, couvre ce cas : elle ne sonne que si le
 renouvellement échoue depuis neuf jours. C'est de la **maintenance préventive** au sens du
-chapitre 5 du livre : on agit avant la panne, à date connue.
+[chapitre 5](/02-operations-de-maintenance/05-maintenance-preventive/01-agir-avant/) : on agit avant la panne, à date connue.
 
 ### Le pare-feu et SSH
 
 Ce sont les deux opérations les plus dangereuses du plan, parce qu'une erreur coupe l'accès à
 distance au serveur que l'on est en train de modifier, ou coupe le site lui-même. Elles sont
-traitées comme des **changements normaux** (chapitre 7 du livre), avec un retour arrière
+traitées comme des **changements normaux** ([chapitre 7](/02-operations-de-maintenance/07-changements-et-configurations/01-changer-sans-casser/)), avec un retour arrière
 prévu : la console d'accès hors bande de la plateforme (le terminal de la machine virtuelle,
 accessible depuis l'interface d'administration du fournisseur) est testée **avant** de
 commencer. Les adresses privées ci-dessous sont celles du cas : `web1` 10.0.1.10, `app1`
@@ -126,7 +126,7 @@ Quatre mois de retard se rattrapent en une fois, serveur par serveur, en commen�
 (le site continue de fonctionner sur `app1`), avec une vérification après chaque redémarrage.
 `web1` et `bdd1` n'ont pas encore de remplaçant : leur redémarrage coupe le site quelques
 minutes, et se fait donc dans une fenêtre annoncée, au creux de la nuit. Ensuite, la politique
-du chapitre 8 du livre s'applique : correctifs de sécurité installés automatiquement chaque
+du [chapitre 8](/02-operations-de-maintenance/08-correctifs/01-pourquoi-corriger-vite/) s'applique : correctifs de sécurité installés automatiquement chaque
 nuit pour les paquets du système, redémarrages regroupés dans une fenêtre hebdomadaire, et
 traitement en urgence des failles activement exploitées signalées par le CERT-FR.
 

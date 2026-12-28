@@ -1,0 +1,84 @@
+---
+title: Diagnostiquer
+description: Quatre étapes, la recherche par moitiés, et les commandes à lancer dans les cinq premières minutes.
+sidebar:
+  order: 2
+---
+
+import Quiz from '@/components/interactive/Quiz';
+import RechercheMoitie from '@/components/interactive/RechercheMoitie';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+Un bon diagnostic suit une démarche, pas une intuition.
+
+1. **Décrire le symptôme** : qui, quoi, depuis quand, en tout ou en partie ?
+2. **Chercher ce qui a changé** : déploiement, réglage, pic de trafic, tâche planifiée.
+3. **Tester une hypothèse à la fois.**
+4. **Tout noter, avec l'heure.**
+
+<Quiz
+  client:visible
+  question="« Le site ne marche plus. » Quelle est la première question utile ?"
+  options={[
+    { text: "Avez-vous essayé de redémarrer ?", correct: false },
+    { text: "Qu'avez-vous fait, qu'avez-vous vu, et vos collègues ont-ils le même problème ?", correct: true },
+    { text: "Quelle est votre version de Windows ?", correct: false },
+  ]}
+  explanation="Une seule personne touchée : cherchez de son côté. Tout le monde : cherchez du côté du serveur. La réponse élimine déjà la moitié des causes."
+/>
+
+## Couper en deux
+
+Une requête traverse huit maillons. Les tester l'un après l'autre peut prendre sept essais. En testant au
+**milieu**, on élimine la moitié des suspects à chaque fois.
+
+<RechercheMoitie client:visible />
+
+<ReponseNumerique
+  client:visible
+  question="La panne est apparue quelque part dans les 100 derniers déploiements. En coupant en deux à chaque fois, combien d'essais suffisent ?"
+  attendu={7}
+  tolerance={0}
+  unite="essais"
+  indice="2 × 2 × 2 × 2 × 2 × 2 = 64, et un de plus donne 128."
+  solution="7 essais, car 128 dépasse 100. Un par un, il en aurait fallu jusqu'à 99."
+/>
+
+Git automatise cette recherche :
+
+```bash
+git bisect start
+git bisect bad            # la version actuelle échoue
+git bisect good v2.3.0    # celle-ci fonctionnait
+# Git propose une version : la tester, puis répondre
+git bisect good           # ou : git bisect bad
+git bisect reset          # une fois la fautive trouvée
+```
+
+## Les cinq premières minutes
+
+```bash
+systemctl --failed                  # services en échec
+journalctl --since "15 min ago" -p warning --no-pager
+uptime ; free -h ; df -h ; df -i    # charge, mémoire, disques
+ps aux --sort=-%cpu | head -n 10    # qui consomme ?
+ss -tulpn                           # qui écoute ?
+```
+
+<Quiz
+  client:visible
+  question="« No space left on device », mais « df -h » montre 60 % d'espace libre. Quelle commande lancez-vous ?"
+  options={[
+    { text: "df -i", correct: true },
+    { text: "free -h", correct: false },
+    { text: "uptime", correct: false },
+  ]}
+  explanation="Le disque peut manquer d'inodes, les fiches qui décrivent chaque fichier. Des millions de petits fichiers (sessions, cache) les épuisent sans remplir l'espace."
+/>
+
+<TeacherNote title="Activité : la panne en salle">
+  Casser une petite chaîne (navigateur, répartiteur, serveur, base) en un seul point : port fermé, service
+  arrêté, mot de passe changé, nom mal résolu. Les binômes ont 15 minutes et doivent **noter chaque test avec
+  l'heure**. On compare ensuite le nombre de tests, pas la vitesse.
+</TeacherNote>

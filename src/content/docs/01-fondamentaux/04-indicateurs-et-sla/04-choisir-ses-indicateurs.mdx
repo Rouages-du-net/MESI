@@ -1,0 +1,88 @@
+---
+title: Choisir ses indicateurs
+description: Cinq ou six chiffres qui aident à décider, la loi de Goodhart, et pourquoi la moyenne cache le pire.
+sidebar:
+  order: 4
+---
+
+import ExerciceClassement from '@/components/interactive/ExerciceClassement';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import MoyenneMediane from '@/components/interactive/MoyenneMediane';
+import Quiz from '@/components/interactive/Quiz';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import { GARDES, CONTOURNEMENTS } from '@/lib/organisation';
+
+La supervision produit des milliers de mesures. Un **indicateur** est une mesure choisie parce qu'elle aide à
+**décider**.
+
+## Le test en trois questions
+
+1. Que ferons-nous si ce chiffre monte ? Sans réponse, c'est une décoration.
+2. Peut-on l'améliorer **sans améliorer le service** ? Si oui, il sera contourné.
+3. Deux personnes le calculent-elles pareil ? Sinon, il faut une fiche.
+
+<Quiz
+  client:visible
+  question="Lequel de ces chiffres est un bon indicateur pour l'équipe d'exploitation ?"
+  options={[
+    { text: "Nombre total de lignes de journaux par mois.", correct: false },
+    { text: "Âge de la dernière restauration complète réussie.", correct: true },
+    { text: "Température moyenne de la salle sur l'année.", correct: false },
+  ]}
+  explanation="S'il dépasse trois mois, on programme un essai : la décision est évidente. La température compte aussi, mais comme alerte immédiate, pas en moyenne annuelle."
+/>
+
+## Quand le chiffre devient le but
+
+« Quand une mesure devient un objectif, elle cesse d'être une bonne mesure. » On appelle cela la **loi de
+Goodhart**. La parade : associer à chaque chiffre facile à embellir un second qui trahit le contournement.
+
+<ExerciceClassement
+  client:visible
+  titre="Quel garde-fou ?"
+  consigne="Associez à chaque indicateur contourné celui qui révèle le contournement."
+  choix={GARDES}
+  elements={CONTOURNEMENTS}
+/>
+
+<KeyConcept title="Mesurer le service, pas les personnes">
+  Dès qu'un indicateur sert à noter quelqu'un, il devient faux. Un nombre d'incidents en baisse peut vouloir dire
+  que tout va mieux, ou que plus personne n'ose les déclarer.
+</KeyConcept>
+
+## La moyenne cache le pire
+
+<MoyenneMediane client:visible />
+
+Avec un incident de 480 minutes, la moyenne vaut 76 minutes : **aucun incident n'a duré cela**. La médiane (19)
+dit ce qui arrive d'habitude, le pire cas (480) ce qui fait mal. Donnez les deux.
+
+## Une fiche par indicateur
+
+```markdown
+# Disponibilité du site marchand
+Question   : nos clients peuvent-ils acheter ?
+Calcul     : minutes où l'achat aboutit / minutes du mois
+Source     : sonde externe, un essai par minute, 3 lieux
+Exclusions : maintenances annoncées 5 jours avant
+Objectif   : 99,8 % (engagement : 99,5 %)
+Responsable : équipe exploitation
+Si dépassé : gel des mises en production, plan d'action
+```
+
+## Six questions, six chiffres
+
+| Question | Indicateur |
+|---|---|
+| Tenons-nous nos promesses ? | Disponibilité, comparée à l'engagement |
+| Nous relevons-nous vite ? | Durée de rétablissement : médiane et pire cas |
+| Subissons-nous ou choisissons-nous ? | Part du temps non planifié |
+| Nos changements cassent-ils ? | Taux d'échec des changements |
+| Sommes-nous à jour ? | Délai d'application des correctifs critiques |
+| Saurions-nous repartir de zéro ? | Âge et durée de la dernière restauration |
+
+<TeacherNote title="Activité : tricher avec un indicateur">
+  En groupes, 15 minutes. Chaque groupe reçoit un indicateur et doit trouver le plus de façons de l'embellir sans
+  rien améliorer. Mise en commun, puis chercher le garde-fou. Les étudiants excellent à cet exercice : c'est la
+  meilleure preuve de la loi de Goodhart.
+</TeacherNote>

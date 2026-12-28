@@ -1,0 +1,59 @@
+---
+title: Un plan qui tient
+description: "Construire le plan de maintenance d'une petite entreprise, compter ses heures, et choisir ce que l'on retire."
+sidebar:
+  order: 4
+---
+
+import ChargePlan from '@/components/interactive/ChargePlan';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+Une entreprise de 50 personnes a trois serveurs et pas d'administrateur. Un prestataire vient **2 jours par
+mois**, à 600 € la journée. Voici son plan.
+
+| Rythme | Automatique | À la main |
+|---|---|---|
+| **Chaque jour** | Espace disque, services, sauvegarde | – |
+| **Chaque semaine** | Rotation des journaux | Rapport |
+| **Chaque mois** | – | Test de restauration, correctifs, redémarrages, journaux de sécurité |
+| **Chaque trimestre** | – | Mises à jour de versions, audit, test du plan de reprise |
+| **Chaque année** | – | Montée de version majeure, test d'intrusion (cabinet spécialisé) |
+
+Le plan est complet. Tient-il dans le budget ?
+
+<ReponseNumerique
+  client:visible
+  question="Le travail à la main du prestataire prend 149 heures par an. Combien de journées de 7 heures ?"
+  attendu={21.3}
+  tolerance={0.1}
+  unite="jours"
+  solution="149 ÷ 7 ≈ 21,3 jours. Il en a 24 : il reste moins de 3 jours par an pour toutes les pannes et toutes les demandes."
+/>
+
+<ChargePlan client:visible />
+
+<SelectionMultiple
+  client:visible
+  question="Quelles propositions dégagent vraiment du temps, sans danger ?"
+  elements={[
+    { text: "Automatiser les correctifs courants et les redémarrages", correct: true, pourquoi: "Jusqu'à 24 heures par an, à condition de vérifier le résultat." },
+    { text: "Passer l'audit de quatre à un par an", correct: true, pourquoi: "21 heures gagnées, pour un risque limité." },
+    { text: "Supprimer les tests de restauration", correct: false, pourquoi: "C'est le dernier point à retirer : rien d'autre ne prouve que l'on peut repartir." },
+    { text: "Garder le plan et ne rien dire si la moitié n'est pas faite", correct: false, pourquoi: "C'est pourtant ce qui arrive le plus souvent." },
+  ]}
+  explanation="La troisième voie est de payer un jour de plus par mois : 7 200 € par an. C'est au dirigeant de choisir, avec les trois options et leurs effets."
+/>
+
+<KeyConcept title="Un seul indicateur pour suivre le plan">
+  La part des actions prévues qui sont **faites et vérifiées** dans le mois. Sous 80 %, on retire des lignes ou
+  l'on trouve du temps. On ne fait pas semblant.
+</KeyConcept>
+
+<TeacherNote title="Activité : le plan de l'établissement">
+  Par groupes, 30 minutes : construire le plan de maintenance d'une salle de travaux pratiques, avec un budget
+  imposé de 3 heures par mois. Chaque groupe doit présenter **ce qu'il a refusé de faire**. Les plans se
+  ressemblent, les renoncements non : c'est là que la discussion commence.
+</TeacherNote>

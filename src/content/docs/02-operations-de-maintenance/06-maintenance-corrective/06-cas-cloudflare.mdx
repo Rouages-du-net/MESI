@@ -1,0 +1,63 @@
+---
+title: "Cas réel : Cloudflare, 27 minutes"
+description: "Le 2 juillet 2019, une règle de pare-feu sature les processeurs d'un réseau mondial. Dépannage, réparation et vraies causes."
+sidebar:
+  order: 6
+---
+
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Cloudflare protège et accélère des millions de sites. Le 2 juillet 2019, une grande partie d'entre eux renvoie
+des erreurs pendant **27 minutes**.
+
+| Heure (UTC) | Événement |
+|---|---|
+| 13 h 42 | Une nouvelle règle du pare-feu applicatif part automatiquement sur tout le réseau |
+| 13 h 45 | Première alerte |
+| 14 h 00 | Le pare-feu est identifié comme la cause |
+| 14 h 07 | Il est désactivé partout |
+| 14 h 09 | Tout redevient normal |
+| 14 h 52 | Il est réactivé, avec la règle corrigée |
+
+Source : [compte rendu de Cloudflare](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/).
+
+<ReponseNumerique
+  client:visible
+  question="Combien de minutes entre la première alerte et l'identification de la cause ?"
+  attendu={15}
+  tolerance={0}
+  unite="min"
+  solution="De 13 h 45 à 14 h 00 : 15 minutes, plus de la moitié de la panne. Le diagnostic coûte souvent plus cher que le geste."
+/>
+
+<Quiz
+  client:visible
+  question="À 14 h 07, l'équipe désactive tout le pare-feu. Est-ce un dépannage ou une réparation ?"
+  options={[
+    { text: "Un dépannage : le service revient, mais les sites sont moins protégés.", correct: true },
+    { text: "Une réparation : la panne est finie.", correct: false },
+  ]}
+  explanation="La cause est toujours là. La réparation vient après : corriger la règle, puis changer ce qui a permis à une seule règle d'arrêter le monde entier."
+/>
+
+## La cause sous la cause
+
+La règle contenait une expression régulière dont le calcul explose sur certains textes. Tous les processeurs qui
+traitaient le trafic web se sont saturés. Mais pourquoi une erreur aussi ordinaire a-t-elle eu un tel effet ?
+
+- La règle est partie **sur tout le réseau en une fois**, sans étapes.
+- Une **protection** qui limitait le temps de calcul avait été retirée par erreur quelques semaines plus tôt.
+
+<SelectionMultiple
+  client:visible
+  question="Quelles actions traitent ces deux causes, et pas seulement la règle fautive ?"
+  elements={[
+    { text: "Déployer les règles par étapes, comme le reste du logiciel", correct: true, pourquoi: "La prochaine mauvaise règle ne touchera qu'une petite partie du réseau." },
+    { text: "Rétablir la protection sur le temps de calcul", correct: true, pourquoi: "Et vérifier par un test qu'elle ne disparaisse plus." },
+    { text: "Utiliser un moteur dont le temps de calcul est borné", correct: true, pourquoi: "Le problème devient impossible." },
+    { text: "Sanctionner la personne qui a écrit la règle", correct: false, pourquoi: "Les deux causes resteraient en place." },
+  ]}
+  explanation="Ce sont trois des actions annoncées par Cloudflare. Cherchez toujours ce qui a transformé une petite erreur en grande panne."
+/>

@@ -1,0 +1,61 @@
+---
+title: Les pénalités
+description: Calculer une pénalité, comprendre pourquoi elle ne rembourse pas la panne, et ce que dit le Code civil.
+sidebar:
+  order: 2
+---
+
+import CalculateurPenalite from '@/components/interactive/CalculateurPenalite';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+Un contrat d'hébergement à 4 000 € par mois prévoit cette grille.
+
+| Disponibilité du mois | Pénalité |
+|---|---|
+| 99,9 % ou plus | 0 |
+| De 99,5 % à moins de 99,9 % | 10 % du montant mensuel |
+| De 99 % à moins de 99,5 % | 20 % |
+| Moins de 99 % | 30 % (plafond) |
+
+<ReponseNumerique
+  client:visible
+  question="Le mois se termine à 99,33 %. Quelle pénalité recevez-vous ?"
+  attendu={800}
+  tolerance={0}
+  unite="€"
+  solution="99,33 % se situe entre 99 % et 99,5 % : 20 % de 4 000 €, soit 800 €."
+/>
+
+<CalculateurPenalite client:visible />
+
+Essayez 24 heures d'arrêt : la pénalité plafonne à 1 200 €, la perte non.
+
+<KeyConcept title="Une pénalité n'est pas une assurance">
+  Elle incite le fournisseur à bien faire. Elle ne rembourse pas la panne. Pour cela, il faut réduire le
+  risque, ou souscrire une vraie assurance.
+</KeyConcept>
+
+## Ce que dit la loi
+
+En droit français, une clause qui fixe d'avance la somme due en cas de manquement est encadrée par
+l'[article 1231-5 du Code civil](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000032010131) :
+
+- le juge peut la **réduire ou l'augmenter** si elle est « manifestement excessive ou dérisoire » ;
+- aucune clause du contrat ne peut l'en empêcher ;
+- sauf inexécution définitive, la pénalité n'est due qu'après une **mise en demeure**.
+
+Faites relire ces clauses par un juriste : le vocabulaire (« pénalité », « avoir », « crédit de service ») peut
+changer les effets.
+
+<Quiz
+  client:visible
+  question="Un client propose une pénalité de 100 % du montant mensuel par heure d'arrêt, « pour motiver » le prestataire. Quel est l'effet le plus probable ?"
+  options={[
+    { text: "Le prestataire ne tombera plus jamais en panne.", correct: false },
+    { text: "Il contestera chaque minute et tardera à déclarer ses incidents, ou augmentera ses prix.", correct: true },
+    { text: "Le contrat est automatiquement nul.", correct: false },
+  ]}
+  explanation="La peur fait cacher. Beaucoup de contrats équilibrés préfèrent une pénalité modérée, une explication écrite de chaque manquement, et le droit de partir après plusieurs."
+/>

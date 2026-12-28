@@ -1,0 +1,98 @@
+---
+title: "Exercice : cinq failles, une matinée"
+description: Lundi matin, cinq failles, du temps pour deux. Choisir, chercher des traces, et traiter une exception.
+sidebar:
+  order: 6
+---
+
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+<TeacherNote title="Barème indicatif (12 points)">
+  <ul>
+    <li>Deux classements et explication de l'écart : 4 points</li>
+    <li>Choix des deux failles du jour : 2 points</li>
+    <li>Recherche de traces sur la passerelle : 3 points</li>
+    <li>Site vitrine, avec une date de fin : 3 points</li>
+  </ul>
+</TeacherNote>
+
+Lundi, 9 h. Votre veille remonte cinq failles. Un correctif existe pour chacune. Vous avez le temps d'en traiter
+**deux** aujourd'hui.
+
+| | Système | CVSS | Exposé ? | Exploitée ? | Automatisable ? | Contrôle |
+|---|---|---|---|---|---|---|
+| **A** | Serveur de calcul interne | 9,8 | Non | Non | Oui | Total |
+| **B** | Passerelle VPN | 8,1 | Oui | Oui | Oui | Total |
+| **C** | Site vitrine | 6,5 | Oui | Non | Oui | Partiel |
+| **D** | Outil de tickets interne | 7,5 | Non | Oui | Non | Partiel |
+| **E** | Lecteur PDF des postes | 5,5 | Non | Non | Non | Partiel |
+
+## 1. Classer
+
+Classez-les par score, puis avec l'outil de la page 2.
+
+<ReponseNumerique
+  client:visible
+  question="Quel délai la règle donne-t-elle à la faille A, la mieux notée ?"
+  attendu={60}
+  tolerance={0}
+  unite="jours"
+  solution="Non exposée, non exploitée, automatisable : 60 jours."
+/>
+
+<Quiz
+  client:visible
+  question="Lesquelles traitez-vous aujourd'hui ?"
+  options={[
+    { text: "A et B, les mieux notées.", correct: false },
+    { text: "B et C.", correct: true },
+    { text: "E, parce qu'elle touche le plus de postes.", correct: false },
+  ]}
+  explanation="B d'abord : 3 jours, exploitée, exposée. C et D ont 14 jours chacune. C passe devant : elle est exposée, et un robot peut l'attaquer. D suivra cette semaine."
+/>
+
+<details>
+<summary>Voir le tableau complet</summary>
+
+| Faille | Rang par score | Délai de la règle |
+|---|---|---|
+| B | 2 | 3 jours, et recherche de traces |
+| C | 4 | 14 jours |
+| D | 3 | 14 jours |
+| A | 1 | 60 jours |
+| E | 5 | À la prochaine montée de version |
+
+</details>
+
+## 2. La passerelle
+
+Le correctif de B est installé à 11 h. Avez-vous fini ?
+
+<details>
+<summary>Voir le corrigé</summary>
+
+Non. La faille était exploitée avant votre correctif, et donnait le contrôle total.
+
+1. **Conserver** les journaux, avant qu'ils ne tournent.
+2. **Chercher** : comptes créés, réglages modifiés, connexions à des heures ou depuis des pays inhabituels.
+3. **Changer** les mots de passe et les clés passés par la passerelle, et fermer les sessions ouvertes.
+4. En cas de doute, traiter l'affaire comme un **incident de sécurité** ([partie V](/05-gestion-incidents/)).
+
+</details>
+
+## 3. Le site vitrine
+
+Le correctif de C casse la page de contact. Que proposez-vous ?
+
+<details>
+<summary>Voir le corrigé</summary>
+
+Installer le correctif, et remplacer quelques jours la page de contact par une adresse de courriel. Perdre un
+formulaire gêne peu ; perdre le site gêne beaucoup.
+
+Si l'on ne peut vraiment pas l'installer : désactiver la fonction vulnérable ou filtrer les requêtes, inscrire
+l'exception, et lui donner une **date de fin**, dans les 14 jours.
+
+</details>

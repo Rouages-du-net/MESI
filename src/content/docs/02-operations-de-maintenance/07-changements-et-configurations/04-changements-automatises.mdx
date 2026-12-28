@@ -1,0 +1,63 @@
+---
+title: Changements automatisés
+description: "Une chaîne de déploiement remplace le comité pour les cas courants. Cinq indicateurs pour savoir si l'on change bien."
+sidebar:
+  order: 4
+---
+
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import Quiz from '@/components/interactive/Quiz';
+import TableauDora from '@/components/interactive/TableauDora';
+
+Une chaîne de déploiement fait déjà de la gestion des changements :
+
+| Exigence | Dans la chaîne |
+|---|---|
+| Enregistrer | Un commit, avec son auteur et sa raison |
+| Relire | Une demande de fusion approuvée |
+| Tester | Des tests automatiques, obligatoires |
+| Mettre en œuvre | Toujours de la même façon |
+| Revenir en arrière | Redéployer la version précédente |
+
+Un comité qui valide chaque déploiement à la main n'ajoute presque rien. Gardez-le pour ce que la chaîne ne
+couvre pas : schéma de base, réseau, fournisseurs.
+
+<Quiz
+  client:visible
+  question="Vaut-il mieux livrer 60 modifications une fois par trimestre, ou une chaque jour ?"
+  options={[
+    { text: "Une fois par trimestre : on ne prend le risque qu'une fois.", correct: false },
+    { text: "Une par jour : chaque changement est petit, facile à tester et à annuler.", correct: true },
+    { text: "Cela revient au même.", correct: false },
+  ]}
+  explanation="Quand un lot de 60 modifications casse le site, laquelle est coupable ? Et l'on ne peut pas en annuler une seule."
+/>
+
+## Cinq indicateurs
+
+Le programme de recherche [DORA](https://dora.dev/guides/dora-metrics-four-keys/) en suit cinq.
+
+| Indicateur | Question |
+|---|---|
+| **Fréquence de déploiement** | Livre-t-on souvent ? |
+| **Délai de mise en production** | Combien de temps entre l'écriture du code et sa livraison ? |
+| **Taux d'échec** | Quelle part des déploiements casse quelque chose ? |
+| **Délai de rétablissement** | Combien de temps pour s'en remettre ? |
+| **Taux de reprise** | Quelle part des déploiements n'était pas prévue, et corrige un incident ? |
+
+<TableauDora client:visible />
+
+Regardez les déploiements 3 et 7, les deux échecs : ce sont aussi ceux qui ont attendu le plus longtemps, 70 et
+160 heures. Cet exemple est inventé, mais la tendance est connue : un changement qui attend grossit.
+
+<KeyConcept title="Aller vite et casser peu vont ensemble">
+  C'est le résultat le plus constant de ces études : en moyenne, les équipes qui livrent le plus souvent sont
+  aussi celles dont les changements échouent le moins.
+</KeyConcept>
+
+<CommonError title="En faire des objectifs individuels">
+  Notée sur la fréquence, une équipe découpe ses livraisons en miettes. Notée sur le taux d'échec, elle ne
+  déclare plus ses échecs. Ces chiffres servent à une équipe pour progresser, pas à comparer des personnes
+  ([chapitre 4](/01-fondamentaux/04-indicateurs-et-sla/04-choisir-ses-indicateurs/)).
+</CommonError>

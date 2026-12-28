@@ -1,0 +1,62 @@
+---
+title: Réparer le matériel
+description: Contrats de support, pièces de rechange, disques qui partent avec vos données, et le choix entre réparer et remplacer.
+sidebar:
+  order: 5
+---
+
+import Quiz from '@/components/interactive/Quiz';
+
+Pour le matériel, tout se joue **avant** la panne : le contrat signé, la pièce dans l'armoire.
+
+## Lire le contrat
+
+| Niveau | Intervention | Convient à |
+|---|---|---|
+| **Retour atelier** | Plusieurs jours | Matériel en double, sans urgence |
+| **Jour ouvré suivant** | Le lendemain | Serveurs redondants |
+| **4 heures, jour et nuit** | Dans les 4 heures | Équipement unique et critique |
+
+<Quiz
+  client:visible
+  question="Contrat « 4 heures, jour et nuit ». La baie tombe à 2 h du matin. À quelle heure le service est-il rétabli, d'après le contrat ?"
+  options={[
+    { text: "À 6 h au plus tard.", correct: false },
+    { text: "Le contrat ne le dit pas : il promet en général une arrivée, pas une réparation.", correct: true },
+    { text: "À 4 h.", correct: false },
+  ]}
+  explanation="Le technicien peut arriver à 6 h, découvrir la panne, et attendre une pièce jusqu'au lendemain. Cherchez le mot « rétablissement » dans le contrat, et demandez où sont stockées les pièces."
+/>
+
+Quelques disques, une alimentation et deux modules optiques compatibles dans l'armoire transforment une attente
+de plusieurs jours en dix minutes de travail.
+
+## Le disque qui s'en va
+
+<Quiz
+  client:visible
+  question="Un disque de serveur tombe en panne. Le constructeur l'échange gratuitement contre l'ancien. Que vérifiez-vous d'abord ?"
+  options={[
+    { text: "Que la couleur du nouveau disque est la même.", correct: false },
+    { text: "Ce que deviennent les données de l'ancien : un disque en panne reste souvent lisible.", correct: true },
+    { text: "Rien : il est en panne, donc illisible.", correct: false },
+  ]}
+  explanation="Beaucoup de constructeurs proposent une option pour conserver le disque. Sinon : chiffrement dès l'installation, ou destruction. C'est une question de RGPD autant que de secret."
+/>
+
+## Réparer ou remplacer ?
+
+1. Est-il encore **sous support** ?
+2. La réparation dépasse-t-elle un tiers ou la moitié du prix du neuf ? Fixez votre règle **à l'avance**.
+3. A-t-il **déjà été réparé** dans l'année ?
+
+<Quiz
+  client:visible
+  question="Un serveur de six ans, hors support, perd son alimentation pour la deuxième fois. On en trouve une d'occasion à 80 €. Que faire ?"
+  options={[
+    { text: "L'installer et ne plus y penser.", correct: false },
+    { text: "L'installer pour rétablir le service, et lancer le remplacement du serveur cette semaine.", correct: true },
+    { text: "Refuser la pièce et attendre un nouveau serveur.", correct: false },
+  ]}
+  explanation="Dépanner et réparer, encore une fois. L'alimentation d'occasion achète du temps. Elle ne règle pas l'âge du serveur."
+/>

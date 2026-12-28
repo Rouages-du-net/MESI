@@ -1,0 +1,63 @@
+---
+title: "L'achat n'est que le début"
+description: "Le coût total de possession, et l'hypothèse qui décide du résultat."
+sidebar:
+  order: 4
+---
+
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ComparateurCoutComplet from '@/components/interactive/ComparateurCoutComplet';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+Le **coût total de possession** (en anglais *total cost of ownership*, TCO) additionne tout ce que coûte un
+système pendant sa vie, de l'achat à la mise au rebut. L'oublier, c'est choisir la solution la moins chère à
+l'achat, qui n'est pas toujours la moins chère.
+
+## Deux solutions pour une association
+
+Une association choisit un outil de gestion. Elle compare un logiciel libre, installé sur son serveur, et un
+service en ligne. Les montants sont inventés, mais plausibles.
+
+| Poste | Sur son serveur | En ligne |
+|---|---|---|
+| Achat et installation | 4 000 € | 500 € |
+| Abonnement, par an | 0 € | 3 000 € |
+| Hébergement, sauvegarde, par an | 600 € | 0 € |
+| Administration, par mois | 4 h | 0,5 h |
+| Sortie : export, effacement | 500 € | 1 000 € |
+
+<Quiz
+  client:visible
+  question="Avant de calculer : sur cinq ans, avec une heure de travail à 50 €, quelle solution coûte le moins cher ?"
+  options={[
+    { text: "Le logiciel libre, nettement.", correct: false },
+    { text: "Le service en ligne, de peu.", correct: true },
+    { text: "Le service en ligne, nettement.", correct: false },
+  ]}
+  explanation="19 500 € contre 18 000 €. Le logiciel est gratuit, pas le temps : 4 h par mois pendant cinq ans font 12 000 €."
+/>
+
+<ComparateurCoutComplet client:visible />
+
+<ReponseNumerique
+  client:visible
+  question="Avec les valeurs de départ, à partir de combien d'heures d'administration par mois le serveur coûte-t-il autant que le service en ligne ?"
+  attendu={3.5}
+  tolerance={0.05}
+  unite="h par mois"
+  indice="Cherchez avec l'outil, ou partez de l'écart : 1 500 € sur 60 mois."
+  solution="L'écart est de 1 500 € sur 60 mois, soit 25 € par mois : une demi-heure à 50 €. L'équilibre est donc à 4 − 0,5 = 3,5 h par mois."
+/>
+
+<KeyConcept title="Le calcul montre quelle hypothèse décide">
+  Ici, une demi-heure par mois fait basculer le résultat. La vraie question n'est donc pas « laquelle est la
+  moins chère ? » mais « combien de temps y passera-t-on vraiment ? ». C'est cela qu'il faut vérifier, par
+  exemple auprès d'une association qui utilise déjà l'outil.
+</KeyConcept>
+
+<CommonError title="Oublier la sortie">
+  Récupérer ses données dans un format lisible, les réimporter ailleurs, effacer l'ancien système : quitter
+  une solution coûte. Posez la question **avant** de signer, quand le fournisseur veut encore vous plaire.
+</CommonError>

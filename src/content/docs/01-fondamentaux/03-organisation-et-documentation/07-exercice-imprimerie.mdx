@@ -1,0 +1,77 @@
+---
+title: "Exercice : trois semaines sans Karim"
+description: "Critiquer une fiche, répartir les responsabilités et préparer une absence avant qu'elle ne devienne un risque."
+sidebar:
+  order: 7
+---
+
+import Quiz from '@/components/interactive/Quiz';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+<TeacherNote title="Barème indicatif (12 points)">
+  <ul>
+    <li>Défauts de la fiche : 4 points (un demi-point chacun, huit possibles)</li>
+    <li>Fiche réécrite : 3 points, dont 1 pour un résultat attendu vérifiable</li>
+    <li>Répartition d'août : 2 points, dont 1 pour le A désigné par écrit</li>
+    <li>Plan de juillet : 3 points, dont 1 pour l'essai réel avec Karim présent</li>
+  </ul>
+</TeacherNote>
+
+Une imprimerie de 40 personnes emploie un administrateur, **Karim**, et une technicienne de support, **Lise**.
+Un prestataire gère le réseau. Karim part trois semaines en août. Voici la fiche de redémarrage du serveur de
+production :
+
+```
+Redémarrer les services dans le bon ordre, vérifier que
+l'imprimante grand format est vue, sinon refaire.
+Mot de passe habituel.
+```
+
+## 1. Critiquer
+
+Relevez au moins cinq défauts.
+
+<details>
+<summary>Voir le corrigé</summary>
+
+- L'ordre des services n'est pas donné.
+- Il n'y a aucune commande.
+- « Est vue » ne se vérifie pas : où regarder, que doit-on lire ?
+- « Sinon refaire » : combien de fois ?
+- Personne à appeler en cas d'échec.
+- « Mot de passe habituel » suppose un mot de passe partagé, et ne dit pas où il est rangé.
+- Ni date, ni auteur, ni durée, ni effet sur la production.
+- On ne sait pas quand utiliser la fiche.
+
+</details>
+
+## 2. Répartir
+
+<Quiz
+  client:visible
+  question="En août, le serveur de production tombe. Lise a les accès et s'est exercée. Qui rend compte (A) ?"
+  options={[
+    { text: "Karim, puisque c'est son serveur.", correct: false },
+    { text: "Lise, forcément.", correct: false },
+    { text: "Une personne présente, désignée par écrit avant le départ de Karim : la direction, ou Lise si on le lui a confié.", correct: true },
+  ]}
+  explanation="Lise réalise. Le A ne peut pas être en vacances. S'il n'est pas désigné, chaque décision attendra : arrêter l'atelier, appeler un prestataire payant, prévenir les clients."
+/>
+
+## 3. Préparer juillet
+
+Rédigez un plan en cinq points pour que l'absence de Karim ne soit un risque pour personne.
+
+<details>
+<summary>Voir une réponse possible</summary>
+
+1. **Lister** les services et compter qui sait les relancer.
+2. **Faire réécrire la fiche par Lise**, pendant qu'elle exécute la procédure sous les yeux de Karim.
+3. **Ranger les mots de passe** dans un coffre partagé, et créer à Lise un compte à son nom.
+4. **Faire une semaine d'essai** en juillet : Karim est là, mais ne touche à rien.
+5. **Relire le contrat** du prestataire : peut-il intervenir sur autre chose que le réseau, à quel prix, sous
+   quel délai ?
+
+La semaine d'essai est le point qui compte. Elle montre ce que les quatre autres ont oublié.
+
+</details>

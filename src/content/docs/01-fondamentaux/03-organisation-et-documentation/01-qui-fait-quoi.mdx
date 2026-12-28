@@ -1,0 +1,74 @@
+---
+title: Qui fait quoi ?
+description: "Les métiers de l'exploitation, la matrice de responsabilités, et le danger de la personne indispensable."
+sidebar:
+  order: 1
+---
+
+import CorrecteurRaci from '@/components/interactive/CorrecteurRaci';
+import FacteurAutobus from '@/components/interactive/FacteurAutobus';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import Quiz from '@/components/interactive/Quiz';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+Un certificat a expiré dimanche. Lundi, chacun est sincère : « je pensais que c'était toi ». Personne n'a mal
+travaillé. Personne ne savait que c'était à lui de le faire.
+
+<TeacherNote title="Organisation du chapitre (environ 5 h)">
+  <h4>Découpage proposé</h4>
+  <ul>
+    <li>Page 1, rôles et matrice : 45 min</li>
+    <li>Page 2, modèles et partage : 40 min</li>
+    <li>Page 3, prestataire : 40 min</li>
+    <li>Page 4, présence ou astreinte : 30 min</li>
+    <li>Page 5, un bon runbook : 1 h, avec l'activité</li>
+    <li>Page 6, documentation vivante : 30 min</li>
+    <li>Page 7, exercice de l'imprimerie : 45 min</li>
+  </ul>
+</TeacherNote>
+
+## Trois métiers
+
+| Rôle | Il répond de | On le reconnaît à |
+|---|---|---|
+| **Responsable d'exploitation** | Le niveau de service, le budget, les plannings | Il dit non à une mise en service mal préparée |
+| **Administrateur systèmes** | Le bon état technique : systèmes, bases, réseau, sécurité | Il automatise ce qu'il a fait trois fois |
+| **Technicien support** | L'accueil des demandes, les procédures de routine, le premier niveau | Il sait quand passer la main |
+
+Dans une petite structure, une seule personne porte les trois casquettes. Les responsabilités, elles, ne
+disparaissent pas.
+
+## La matrice RACI
+
+Pour chaque activité, quatre lettres : **R** réalise, **A** rend compte du résultat (*accountable*), **C** est
+consulté avant, **I** est informé après. Deux règles :
+
+1. **un seul A par ligne** : deux responsables, c'est aucun responsable ;
+2. **au moins un R par ligne** : sans lui, personne ne le fait.
+
+<CorrecteurRaci client:visible />
+
+<Quiz
+  client:visible
+  question="Une même personne peut-elle être à la fois R et A ?"
+  options={[
+    { text: "Non, les rôles s'excluent.", correct: false },
+    { text: "Oui, et c'est fréquent dans une petite équipe.", correct: true },
+    { text: "Oui, mais seulement pour les activités sans risque.", correct: false },
+  ]}
+  explanation="Elle fait et elle rend compte. Pour une opération sensible, on gagne à ce qu'une deuxième personne vérifie ; cela ne change pas la règle du A unique."
+/>
+
+## La personne indispensable
+
+Comptez, pour chaque service, qui saurait le remettre en route **sans aide**. Si la réponse est « une
+personne », c'est un [point de défaillance unique](/06-disponibilite-resilience/21-architectures-haute-disponibilite/01-points-de-defaillance/),
+comme un serveur sans secours. On parle de **facteur d'autobus** : combien de personnes doivent manquer pour
+que tout s'arrête ?
+
+<FacteurAutobus client:visible />
+
+<KeyConcept title="On vérifie en essayant, pas en demandant">
+  « Tu saurais le faire ? » « Oui, je crois. » La réponse ne vaut rien. Pendant les congés de Karim, Lise fait
+  la restauration. S'il faut l'appeler, on a trouvé ce qui manque, un jour où ce n'était pas grave.
+</KeyConcept>

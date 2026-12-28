@@ -1,0 +1,70 @@
+---
+title: Pourquoi corriger vite
+description: "Beaucoup d'attaques utilisent des failles corrigées depuis des semaines. La course entre le correctif et l'attaquant."
+sidebar:
+  order: 1
+---
+
+import FenetreExposition from '@/components/interactive/FenetreExposition';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+La plupart des intrusions n'ont rien d'extraordinaire. La porte était connue, la serrure disponible, et personne
+ne l'avait posée.
+
+<TeacherNote title="Organisation du chapitre (environ 4 h 30)">
+  <h4>Découpage proposé</h4>
+  <ul>
+    <li>Page 1, la course : 35 min</li>
+    <li>Page 2, choisir les priorités : 50 min</li>
+    <li>Page 3, tester et planifier : 40 min</li>
+    <li>Page 4, déployer par vagues : 45 min</li>
+    <li>Page 5, mesurer et gérer les exceptions : 40 min</li>
+    <li>Page 6, exercice des cinq failles : 45 min</li>
+  </ul>
+  <h4>Pour aller plus loin</h4>
+  <p>
+    Le livre traite un cas complexe : mettre à jour un cluster Hyper-V sans arrêter les machines virtuelles.
+  </p>
+</TeacherNote>
+
+## Deux histoires de 2017
+
+| | Correctif publié | Attaque | Bilan |
+|---|---|---|---|
+| **WannaCry** | 14 mars | 12 mai | Plus de 200 000 ordinateurs, 150 pays |
+| **Equifax** | 7 mars | Mi-mai | Données d'environ 147 millions de personnes |
+
+<ReponseNumerique
+  client:visible
+  question="Combien de jours séparent le correctif de Microsoft de l'attaque WannaCry ?"
+  attendu={59}
+  tolerance={0}
+  unite="jours"
+  indice="Il reste 17 jours en mars, puis 30 en avril."
+  solution="17 + 30 + 12 = 59 jours. Presque deux mois pour installer une mise à jour gratuite."
+/>
+
+## La course
+
+Quand un correctif est publié, les attaquants le lisent aussi : il leur montre où est la faille.
+
+<FenetreExposition client:visible />
+
+<Quiz
+  client:visible
+  question="L'entreprise B a testé le correctif pendant 30 jours, par prudence. Était-ce prudent ?"
+  options={[
+    { text: "Oui, on n'est jamais trop prudent.", correct: false },
+    { text: "Non : attendre est aussi un risque. Le temps de test dépend de la menace.", correct: true },
+    { text: "Non, il ne faut jamais tester.", correct: false },
+  ]}
+  explanation="Il y a deux risques à comparer : casser un service avec le correctif, ou laisser la porte ouverte. Une faille déjà exploitée justifie un test de quelques heures."
+/>
+
+<KeyConcept title="D'abord, savoir ce que l'on a">
+  On ne corrige pas une machine que l'on a oubliée. L'inventaire vient avant l'outil de correctifs
+  ([chapitre 7](/02-operations-de-maintenance/07-changements-et-configurations/05-cmdb-et-impact/)).
+</KeyConcept>
