@@ -105,7 +105,7 @@ La revue montre une autre réalité :
     client:visible
     question="Avant de lire la suite : quels constats faut-il traiter en priorité, parce qu'ils exposent à une perte d'argent ou de données dès aujourd'hui ?"
     elements={[
-      { text: "1. Réplique régionale asynchrone non supervisée", correct: true, pourquoi: "Personne ne sait ce qu'on perdrait en cas de sinistre régional : 4 minutes de retard, ce sont des milliers d'opérations. Superviser le retard prend une journée." },
+      { text: "1. Réplique régionale asynchrone non supervisée", correct: true, pourquoi: "Personne ne sait ce qu'on perdrait en cas de sinistre régional : 4 minutes de retard, c'est une centaine de virements instantanés, sans compter les autres opérations. Superviser le retard prend une journée." },
       { text: "3. Sauvegardes administrées avec les comptes de production", correct: true, pourquoi: "Un attaquant qui prend la production efface aussi les sauvegardes : c'est le scénario type des rançongiciels (chapitre 9)." },
       { text: "4. Doubles débits et interblocages", correct: true, pourquoi: "Le défaut produit déjà des pertes pour les clients (17 cas en 2024) ; il se reproduira à chaque coupure réseau." },
       { text: "7. Pas de programme de tests de sécurité", correct: false, pourquoi: "Important et exigé par DORA, mais il se construit sur des mois ; il ne crée pas à lui seul une perte immédiate." },

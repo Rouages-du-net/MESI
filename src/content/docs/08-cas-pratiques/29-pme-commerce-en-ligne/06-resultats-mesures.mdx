@@ -54,7 +54,7 @@ livraison, récapitulatif, validation), paniers abandonnés et Black Friday comp
 
 Vendredi 27 novembre : aucune panne.
 
-- **Pic** : **41 requêtes par seconde** entre 20 h et 21 h, 12 % de plus que les 37 estimées.
+- **Pic** : **41 requêtes par seconde** entre 20 h et 21 h, 12 % de plus que les 36,7 estimées.
 - **Rapidité** : 95ᵉ centile de la commande à 380 ms.
 - **Un incident P2** : le prestataire de paiement a répondu lentement pendant 12 minutes. La page d'état
   l'a signalé. Depuis, un message d'attente s'affiche avant la redirection.
@@ -67,7 +67,7 @@ Vendredi 27 novembre : aucune panne.
     { text: "Le serveur restant aurait été saturé (102,5 %) : file d'attente, temps de réponse en hausse, puis erreurs sur la validation de commande.", correct: true },
     { text: "Le serveur de renfort en backup aurait pris le relais sans effet visible.", correct: false },
   ]}
-  explanation="41 ÷ 40 = 102,5 % : au-delà de 100 %, la file d'attente croît sans limite tant que le pic dure. Le serveur backup n'aurait reçu du trafic qu'une fois les deux autres indisponibles. L'estimation (37) était juste à 12 % près : c'est exactement la marge qu'une capacité calculée « au plus juste » n'a pas."
+  explanation="41 ÷ 40 = 102,5 % : au-delà de 100 %, la file d'attente croît sans limite tant que le pic dure. Le serveur backup n'aurait reçu du trafic qu'une fois les deux autres indisponibles. L'estimation (36,7) était juste à 12 % près : c'est exactement la marge qu'une capacité calculée « au plus juste » n'a pas."
 />
 
 ## Le budget d'erreur
