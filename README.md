@@ -172,6 +172,7 @@ tests/*.test.ts                      vérifient les formules et chaque chiffre c
   d'expliquer ; les outils proposent une question à explorer.
 - **Notes enseignant** masquées par défaut (bouton « Notes enseignant » ou `?enseignant=1`) :
   durées, déroulé, erreurs fréquentes, barèmes.
+  Progressions, épreuves corrigées et grille de projet : [`docs/enseignant/`](docs/enseignant/README.md).
 - **Accessibilité** : toutes les pages vérifiées avec axe (WCAG 2.2 AA), thèmes clair et sombre, en CI.
 - Repris de Le Web de A à Z : Astro + Starlight, encadrés pédagogiques, mode enseignant.
   Pas repris pour l'instant : playgrounds de code, suivi de progression, activités LLM.
