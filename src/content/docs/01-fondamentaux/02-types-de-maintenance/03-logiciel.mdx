@@ -1,0 +1,76 @@
+---
+title: "Le logiciel : on ne répare pas, on modifie"
+description: Corrective, préventive, adaptative, perfective ; le piège du mot « préventive » ; et comment écrire un contrat de maintenance clair.
+sidebar:
+  order: 3
+---
+
+import ExerciceClassement from '@/components/interactive/ExerciceClassement';
+import Quiz from '@/components/interactive/Quiz';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import { TYPES_LOGICIEL, INTERVENTIONS_LOGICIEL } from '@/lib/introduction';
+
+Un logiciel « tombe en panne » parce qu'il contenait un défaut, ou parce que son **environnement** a changé.
+L'ISO/IEC/IEEE 14764 classe donc les **modifications** selon leur raison d'être.
+
+| Catégorie | Pourquoi on modifie | Exemple |
+|---|---|---|
+| **Corrective** | Un défaut est **constaté** | Un calcul de TVA faux |
+| **Préventive** | Un défaut **latent** pourrait se manifester | Un compteur qui débordera en 2038 |
+| **Adaptative** | L'**environnement** change | Facturation électronique obligatoire |
+| **Perfective** | On veut **mieux** | Un export, une page plus rapide |
+
+<ExerciceClassement
+  client:visible
+  titre="Quelle catégorie de modification ?"
+  consigne="Demandez-vous à chaque fois : qu'est-ce qui oblige à modifier ?"
+  choix={TYPES_LOGICIEL}
+  elements={INTERVENTIONS_LOGICIEL}
+/>
+
+## Un mot, deux sens
+
+« Préventive » ne veut pas dire la même chose dans les deux normes.
+
+- Pour un **bien**, on lutte contre l'usure, avant qu'elle ne cause une défaillance.
+- Pour un **logiciel**, on corrige un défaut déjà présent, qui ne s'est pas encore manifesté.
+
+<Quiz
+  client:visible
+  question="Vous installez les correctifs de sécurité mensuels d'un éditeur sur vos serveurs. De quel type de maintenance s'agit-il ?"
+  options={[
+    { text: "Corrective, puisque les correctifs corrigent des défauts.", correct: false },
+    { text: "Cela dépend du point de vue : pour l'éditeur, corrective ou préventive ; pour vous, préventive systématique.", correct: true },
+    { text: "Perfective, puisque le système est meilleur après.", correct: false },
+  ]}
+  explanation="L'éditeur modifie son produit. Vous, vous agissez à intervalles fixés sur votre système pour réduire le risque d'un incident. Ce point de vue est celui de l'exploitation, et de ce cours."
+/>
+
+## Les mots des contrats
+
+| On lit | Cela désigne en général | Terme précis |
+|---|---|---|
+| Maintenance **curative** | Une intervention en urgence, ou une réparation définitive | Corrective : à préciser |
+| Maintenance **évolutive** | De nouvelles fonctions, une montée de version | Perfective ou adaptative |
+| Maintenance **réglementaire** | Une mise en conformité | Adaptative |
+| **TMA** | La maintenance d'une application confiée à un prestataire | À détailler, catégorie par catégorie |
+| **MCO** | Garder le système en état de marche | Préventive et corrective, avec une part d'exploitation |
+| **MCS** | Garder le système sûr face aux menaces | Préventive et adaptative |
+
+<Quiz
+  client:visible
+  question="Un contrat indique : « maintenance évolutive incluse ». L'éditeur de la base de données arrête le support de votre version. La migration est-elle comprise ?"
+  options={[
+    { text: "Oui, le mot « évolutive » le dit.", correct: false },
+    { text: "Non, « évolutive » ne couvre que les nouvelles fonctions.", correct: false },
+    { text: "On ne peut pas le savoir : c'est le défaut de cette clause.", correct: true },
+  ]}
+  explanation="Une migration imposée est adaptative ; une fonction demandée par les utilisateurs est perfective. Le contrat doit citer les catégories, avec des exemples de ce qui est inclus et exclu."
+/>
+
+<TeacherNote title="Activité : réécrire la clause">
+  En binômes, 15 minutes. Donner la clause « La maintenance évolutive est incluse dans la limite du
+  raisonnable. » Faire écrire une version utilisable : catégories, exemples inclus, exemples exclus, volume
+  annuel d'heures, ce qui se passe au-delà. Échanger les copies : l'autre binôme joue le prestataire et
+  cherche la faille.
+</TeacherNote>

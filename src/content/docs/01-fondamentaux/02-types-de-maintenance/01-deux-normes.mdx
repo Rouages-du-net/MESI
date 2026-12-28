@@ -1,0 +1,75 @@
+---
+title: Des mots, deux normes
+description: Pourquoi le vocabulaire coûte cher quand il est flou, ce que couvrent les deux normes, et la différence entre défaillance et panne.
+sidebar:
+  order: 1
+---
+
+import ExerciceClassement from '@/components/interactive/ExerciceClassement';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import { MOTS, SITUATIONS_MOTS } from '@/lib/introduction';
+
+« Maintenance curative », « corrective », « évolutive », « TMA »… Chaque contrat, parfois chaque équipe
+utilise ses propres mots. Ce flou a un prix : un contrat qui ne dit pas ce qu'il couvre, des indicateurs
+impossibles à comparer, des discussions sans fin pour savoir si une intervention « compte dans le forfait ».
+
+<TeacherNote title="Organisation du chapitre (environ 4 h)">
+  <h4>Découpage proposé</h4>
+  <ul>
+    <li>Page 1, vocabulaire et normes : 30 min</li>
+    <li>Page 2, matériel : 45 min</li>
+    <li>Page 3, logiciel et contrats : 45 min</li>
+    <li>Page 4, classer : 45 min</li>
+    <li>Page 5, équilibrer : 30 min</li>
+    <li>Page 6, exercice : 45 min, seul puis correction collective</li>
+  </ul>
+  <h4>Ouverture</h4>
+  <p>
+    Faire écrire à chacun sa définition de « maintenance curative ». Lire trois réponses. Elles se
+    contrediront : c'est exactement le problème que le chapitre traite.
+  </p>
+</TeacherNote>
+
+## Deux normes, deux objets
+
+| | NF EN 13306 (2018) | ISO/IEC/IEEE 14764 (2022) |
+|---|---|---|
+| **S'applique à** | Tout bien : serveur, disque, réseau, climatisation | Le logiciel et sa documentation |
+| **Logique** | Le bien se dégrade ou tombe en panne ; on le remet en état | Le logiciel ne s'use pas ; on le modifie |
+| **Utilisée par** | Infrastructures, services généraux, centres de données | Développement, éditeurs, tierce maintenance |
+
+Une équipe d'exploitation a besoin des deux : elle maintient des disques et des alimentations, mais aussi des
+bases de données et des applications. Les deux normes ne se contredisent pas, mais ne découpent pas le monde
+de la même façon.
+
+:::note[À confirmer sur le texte]
+Les définitions de la NF EN 13306 ont été vérifiées sur la norme. Celles de l'ISO/IEC/IEEE 14764 viennent de
+sources secondaires et seront confirmées sur l'édition 2022.
+:::
+
+## Défaillance ou panne ?
+
+- La **défaillance** est un **événement** : le moment où le bien perd l'aptitude à remplir sa fonction
+  (art. 5.1).
+- La **panne** est un **état** : celui du bien inapte, jusqu'à sa remise en état (art. 6.1).
+
+Un disque **défaille** à 3 h 12 ; il est **en panne** jusqu'à son remplacement. Un bien arrêté pour une action
+programmée, ou parce que le courant manque, n'est pas en panne au sens de la norme.
+
+<ExerciceClassement
+  client:visible
+  titre="Événement, état, ou ni l'un ni l'autre ?"
+  consigne="Classez chaque situation au sens de la NF EN 13306."
+  choix={MOTS}
+  elements={SITUATIONS_MOTS}
+/>
+
+<KeyConcept title="La norme parle du bien, l'utilisateur parle du service">
+  Pour la norme, un serveur sans courant n'est pas en panne. Pour l'utilisateur, le service est arrêté et
+  c'est tout ce qui compte. Les deux points de vue sont utiles : le premier pour savoir quoi réparer, le
+  second pour mesurer la [disponibilité](/06-disponibilite-resilience/24-mesurer-la-disponibilite/01-que-mesurer/).
+</KeyConcept>
+
+La norme précise aussi que la notion de défaillance ne s'applique pas à un bien constitué uniquement de
+logiciel. Elle définit pour lui la **panne logicielle**, ou **bogue** (art. 6.14).

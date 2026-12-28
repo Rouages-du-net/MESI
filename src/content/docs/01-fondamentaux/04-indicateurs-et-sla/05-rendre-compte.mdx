@@ -1,0 +1,88 @@
+---
+title: Rendre compte
+description: "Le même mois raconté à quatre lecteurs, trois règles pour un rapport lu, et un modèle d'une page."
+sidebar:
+  order: 5
+---
+
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciceClassement from '@/components/interactive/ExerciceClassement';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import { LECTEURS, MESSAGES } from '@/lib/organisation';
+
+Un rapport de douze pages que personne ne lit a coûté une journée, et n'a servi à rien.
+
+## À chacun son message
+
+<ExerciceClassement
+  client:visible
+  titre="À qui s'adresse cette phrase ?"
+  consigne="Pour chaque phrase, choisissez le lecteur à qui elle est utile."
+  choix={LECTEURS}
+  elements={MESSAGES}
+/>
+
+## Trois règles
+
+1. **Commencer par la conclusion** : engagement tenu ou non, et la décision attendue.
+2. **Donner chaque chiffre avec sa référence** : « 58 minutes d'arrêt » ne dit rien ; « 58 minutes sur 223
+   autorisées » se comprend tout de suite.
+3. **Annoncer soi-même les mauvaises nouvelles**, avec leurs suites. Un rapport toujours vert n'est plus cru.
+
+## Un modèle d'une page
+
+```markdown
+# Exploitation : mars 2026
+
+## L'essentiel
+Engagement tenu : 99,87 % (promis : 99,5 %).
+Un incident majeur le 12, causes corrigées.
+Décision demandée : 2 h de coupure un mardi de juin.
+
+## Disponibilité
+58 minutes d'arrêt sur 223 autorisées.
+
+## Incidents
+| Priorité | Mars | Février |
+| P1       |  1   |  2      |
+| P2       |  5   |  3      |
+
+12/03, 40 min : base saturée en connexions.
+Suites : limite par application, alerte à 80 %.
+
+## Sauvegardes
+31 sur 31. Dernière restauration : 07/03, 1 h 50.
+
+## Actions
+| Action             | Qui          | Quand |
+| Alerte connexions  | Exploitation | 03/04 |
+| Limite par appli   | Équipe web   | 10/04 |
+| Migrer PostgreSQL  | Exploitation | 30/06 |
+```
+
+<ReponseNumerique
+  client:visible
+  question="58 minutes d'arrêt sur 223 autorisées : quelle part de la marge reste-t-il ?"
+  attendu={74}
+  tolerance={0.5}
+  unite="%"
+  solution="(223 − 58) ÷ 223 = 165 ÷ 223 ≈ 74 %."
+/>
+
+<SelectionMultiple
+  client:visible
+  question="Relisez le modèle. Qu'est-ce qui le rend utile à une direction ?"
+  elements={[
+    { text: "La conclusion tient en trois lignes, au début.", correct: true, pourquoi: "Beaucoup de lecteurs s'arrêteront là. Ils auront l'essentiel." },
+    { text: "Une décision est demandée clairement.", correct: true, pourquoi: "Le rapport sert à obtenir quelque chose." },
+    { text: "Chaque action a un nom et une date.", correct: true, pourquoi: "Le mois prochain, on saura si elle est faite." },
+    { text: "Il cache que les incidents P2 ont augmenté.", correct: false, pourquoi: "Il l'affiche : 5 contre 3. Il manque toutefois une phrase d'explication." },
+  ]}
+  explanation="On attend la question : « pourquoi deux incidents P2 de plus ? » Mieux vaut y répondre avant qu'on la pose."
+/>
+
+<CommonError title="Des graphiques sans phrase">
+  Trois courbes de processeur ne disent rien à une directrice financière. Écrivez ce qu'il faut y voir : « au
+  rythme actuel, il faudra un deuxième serveur en septembre ». Si vous n'avez rien à en dire, retirez-les.
+</CommonError>

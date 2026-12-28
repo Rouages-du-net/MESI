@@ -1,0 +1,69 @@
+---
+title: Combien coûte un arrêt ?
+description: "Un calcul en quatre postes, plus utile que les moyennes de la presse, et pourquoi le coût dépend de l'heure."
+sidebar:
+  order: 3
+---
+
+import CalculateurCoutArret from '@/components/interactive/CalculateurCoutArret';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+Pour obtenir du temps ou un budget de maintenance, il faut mettre un chiffre en face. On trouve dans la
+presse des moyennes par secteur, en milliers d'euros par minute. Elles ne disent rien de votre situation.
+Un calcul simple vaut mieux.
+
+## Quatre postes
+
+```
+Coût = marge perdue
+     + salaires sans production
+     + rattrapage
+     + pénalités
+```
+
+1. **La marge perdue**, et non le chiffre d'affaires. Une vente manquée n'oblige pas à acheter la
+   marchandise. On retire aussi les ventes **reportées** : une partie des clients revient.
+2. **Les salaires sans production** : personnes gênées × part de leur travail bloquée × coût horaire.
+3. **Le rattrapage** : heures supplémentaires, ressaisie, prestataire.
+4. **Les pénalités** des contrats ([chapitre 4](/01-fondamentaux/04-indicateurs-et-sla/01-le-contrat-de-service/)).
+
+## L'exemple d'une boutique
+
+Une boutique en ligne vend pour 240 000 € par jour, avec 30 % de marge. Vingt personnes travaillent à la
+logistique. Le site tombe deux heures en milieu d'après-midi, où l'on vend deux fois plus qu'en moyenne.
+
+<CalculateurCoutArret client:visible />
+
+Comparez les deux boutons. Le même arrêt passe de **9 870 € à 450 €** selon l'heure. Voilà pourquoi l'on
+planifie les interventions la nuit, et pourquoi un « coût horaire moyen » trompe.
+
+<Quiz
+  client:visible
+  question="Un collègue annonce : « Deux heures d'arrêt, 20 000 € de ventes par heure : on a perdu 40 000 €. » Que lui répondre ?"
+  options={[
+    { text: "C'est exact.", correct: false },
+    { text: "C'est le chiffre d'affaires prévu. La perte est la marge, et une partie des clients reviendra.", correct: true },
+    { text: "C'est moins, car le site coûte moins cher quand il est arrêté.", correct: false },
+  ]}
+  explanation="Avec 25 % de clients qui reviennent et 30 % de marge, il reste 9 000 €. Annoncer 40 000 € devant un directeur financier fait perdre toute crédibilité au reste du dossier."
+/>
+
+<ExerciseBlock title="Un service interne en panne" difficulty={1}>
+  <ReponseNumerique
+    client:visible
+    question="Le logiciel de paie est arrêté pendant 3 heures. Il est utilisé par 8 personnes, bloquées à 75 %, à 35 € de l'heure. Rien d'autre n'est perdu. Quel est le coût ?"
+    attendu={630}
+    tolerance={1}
+    unite="€"
+    indice="Personnes × part bloquée × coût horaire × heures."
+    solution="8 × 0,75 × 35 × 3 = 630 €. La même panne la veille du virement des salaires coûterait bien plus : le montant dépend aussi de la date."
+  />
+</ExerciseBlock>
+
+<KeyConcept title="Présentez un minimum, et dites ce qu'il oublie">
+  Clients perdus pour de bon, réputation, fatigue des équipes : ces effets sont réels et ne se chiffrent pas
+  facilement. Annoncez le calcul comme un minimum, avec ses hypothèses. On vous croira davantage.
+</KeyConcept>

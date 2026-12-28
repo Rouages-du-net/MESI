@@ -1,0 +1,82 @@
+---
+title: Une documentation vivante
+description: À chaque besoin son document, un outil lisible quand tout est en panne, et des fiches qui ne vieillissent pas en silence.
+sidebar:
+  order: 6
+---
+
+import ExerciceClassement from '@/components/interactive/ExerciceClassement';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import { DOCS, BESOINS_DOC } from '@/lib/organisation';
+
+« Tout est documenté. » Où ? Depuis quand ? Et qui l'a relu ?
+
+## À chaque question son document
+
+<ExerciceClassement
+  client:visible
+  titre="Quel document répond ?"
+  consigne="Choisissez le document où l'on doit trouver la réponse."
+  choix={DOCS}
+  elements={BESOINS_DOC}
+/>
+
+Le **journal de décisions** est le plus rare, et l'un des plus utiles : quelques lignes par choix, avec la date
+et la raison. Sans lui, on refait la même erreur, ou l'on garde dix ans une contrainte disparue.
+
+```markdown
+## 2026-03-12 : rester sur la version 11 du client LDAP
+Raison   : la 12 coupe les connexions inactives, défaut
+           signalé à l'éditeur
+Décidé par : équipe exploitation
+À réexaminer : à la sortie de la 12.1
+```
+
+## Choisir un outil
+
+Quatre critères comptent plus que la marque :
+
+1. **Se lit-il quand tout est en panne ?** Une documentation hébergée sur le serveur en panne ne sert à rien.
+2. **Trouve-t-on une fiche en moins d'une minute ?**
+3. **Garde-t-il l'historique** des modifications ?
+4. **L'équipe s'en sert-elle déjà ?** Un outil moyen et utilisé vaut mieux qu'un bon outil vide.
+
+Beaucoup d'équipes techniques rangent leurs fiches dans **Git**, en Markdown. On y gagne l'historique, la
+relecture avant publication, et une copie complète sur chaque poste, lisible hors ligne.
+
+<Quiz
+  client:visible
+  question="Le wiki tourne sur la même baie de stockage que tout le reste. La baie tombe. Quelle précaution simple aurait suffi ?"
+  options={[
+    { text: "Un wiki plus moderne.", correct: false },
+    { text: "Une copie automatique, chaque nuit, des fiches d'urgence en un lieu indépendant.", correct: true },
+    { text: "Imprimer tout le wiki chaque semaine.", correct: false },
+  ]}
+  explanation="Un export en pages simples sur un autre hébergement, ou le dépôt Git cloné sur les postes d'astreinte. Quelques pages imprimées gardent leur utilité : la liste des contacts, par exemple."
+/>
+
+## Empêcher les fiches de vieillir
+
+Une fiche fausse est pire qu'une fiche absente : on la suit.
+
+- Chaque fiche a **un responsable** et une **date de revue**.
+- On la corrige **pendant** l'incident où l'on découvre l'erreur, pas « plus tard ».
+- Un changement qui rend une fiche fausse n'est terminé qu'une fois la fiche à jour.
+- On **supprime** les fiches des systèmes disparus.
+
+<ReponseNumerique
+  client:visible
+  question="Une équipe a 60 fiches, à revoir une fois par an. Une revue prend 20 minutes. Combien d'heures par mois faut-il prévoir ?"
+  attendu={1.67}
+  tolerance={0.1}
+  unite="h"
+  indice="Combien de fiches par mois ?"
+  solution="5 fiches par mois × 20 minutes = 100 minutes, soit environ 1 h 40. Étalé, ce n'est rien. Reporté, cela devient 20 heures que personne ne trouvera jamais."
+/>
+
+<KeyConcept title="La meilleure revue est l'usage">
+  Une fiche suivie pendant un incident ou un exercice vient d'être testée : notez la date. Les fiches qui n'ont
+  pas servi depuis un an sont celles qu'il faut relire en premier.
+</KeyConcept>

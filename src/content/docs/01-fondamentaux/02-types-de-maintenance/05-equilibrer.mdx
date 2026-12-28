@@ -1,0 +1,74 @@
+---
+title: Quelle part de préventif ?
+description: "Pourquoi il n'y a pas de bon ratio universel, ce que mesurent vraiment les études, et comment trouver le vôtre."
+sidebar:
+  order: 5
+---
+
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import Quiz from '@/components/interactive/Quiz';
+import RepartitionMaintenance from '@/components/interactive/RepartitionMaintenance';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+« Un euro de préventif évite quatre euros de curatif. » On lit cette phrase, ou une variante, dans beaucoup de
+supports de formation. Elle ne repose sur aucune étude identifiable. **Ne la citez pas.**
+
+## Ce que disent les études
+
+Pour le logiciel, l'enquête la plus citée date de 1978. Lientz, Swanson et Tompkins ont **interrogé** des
+responsables de maintenance.
+
+| Type | Part déclarée |
+|---|---|
+| Perfective | 60,3 % |
+| Adaptative | 18,2 % |
+| Corrective | 17,4 % |
+| Autre | 4,1 % |
+
+En 2003, Schach et ses collègues ont **mesuré** les modifications réelles de trois logiciels, dont le noyau
+Linux et le compilateur GCC. Ils ont trouvé plus de trois fois plus de correctif.
+
+<Quiz
+  client:visible
+  question="Que faut-il en conclure ?"
+  options={[
+    { text: "L'étude de 1978 est fausse, il faut utiliser celle de 2003.", correct: false },
+    { text: "Une répartition dépend de ce que l'on compte et de la façon de le compter : on ne peut pas la recopier.", correct: true },
+    { text: "Le correctif a triplé en vingt-cinq ans.", correct: false },
+  ]}
+  explanation="L'une demande un avis sur l'effort, l'autre compte des modifications, sur trois logiciels. Elles s'accordent au moins sur un point : la maintenance est loin de se résumer à corriger des bogues."
+/>
+
+## Trouver son propre chiffre
+
+Il suffit d'une étiquette par intervention dans l'outil de tickets, et d'un total par mois.
+
+<RepartitionMaintenance client:visible />
+
+L'indicateur le plus parlant est la **part du non planifié**. Ce n'est pas sa valeur qui compte, c'est son
+évolution.
+
+<ReponseNumerique
+  client:visible
+  question="L'équipe consacre 40 heures de plus au préventif chaque mois. Trois mois plus tard, le non planifié est passé de 168 à 118 heures par mois. Combien d'heures a-t-elle gagnées par mois, tout compris ?"
+  attendu={10}
+  tolerance={0}
+  unite="h"
+  solution="168 − 118 = 50 heures d'urgences en moins, pour 40 heures investies : 10 heures gagnées. Le gain est modeste en temps, plus net en confort : 40 heures choisies remplacent 50 heures subies, dont une partie la nuit."
+/>
+
+<Diagramme
+  titre="Le cercle vicieux du tout-correctif"
+  description="Moins de préventif entraîne plus de pannes, qui prennent du temps à l'équipe, qui a encore moins de temps pour le préventif. Pour en sortir, on réserve du temps au préventif."
+  code={`flowchart TD
+    A[Moins de préventif] --> B[Plus de pannes]
+    B --> C[Temps absorbé<br/>par les urgences]
+    C --> A
+    D[Temps réservé<br/>au préventif] -.->|casse le cercle| A`}
+/>
+
+<KeyConcept title="Réserver, pas espérer">
+  Du préventif prévu « s'il reste du temps » n'est jamais fait, car il n'en reste jamais. On bloque une
+  demi-journée par semaine dans l'agenda, et on ne la rend qu'en cas d'incident majeur.
+</KeyConcept>

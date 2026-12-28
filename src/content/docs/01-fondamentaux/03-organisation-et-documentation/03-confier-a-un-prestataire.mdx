@@ -1,0 +1,71 @@
+---
+title: "Confier l'exploitation à un prestataire"
+description: "On délègue le travail, pas la responsabilité. Le cas de la banque TSB, et les clauses à prévoir avant d'en avoir besoin."
+sidebar:
+  order: 3
+---
+
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+Si le site tombe, vos clients se tournent vers vous. Que la faute soit celle de l'hébergeur ne les console pas.
+
+## Le cas TSB
+
+En avril 2018, la banque britannique TSB transfère ses données vers une nouvelle plateforme informatique.
+
+- Toutes ses agences et une part importante de ses **5,2 millions de clients** sont touchées dès le départ.
+- Le retour à la normale n'est atteint qu'en **décembre 2018**.
+- La banque verse **32,7 millions de livres** de dédommagement à ses clients.
+- En décembre 2022, elle reçoit **48,65 millions de livres** d'amende.
+
+Les autorités lui reprochent d'avoir mal organisé la migration, et de ne pas avoir maîtrisé les **risques
+liés à ses prestataires**. ([Financial Conduct Authority, 20 décembre 2022](https://www.fca.org.uk/news/press-releases/tsb-fined-48m-operational-resilience-failings))
+
+<Quiz
+  client:visible
+  question="Pourquoi la banque est-elle sanctionnée, alors qu'un prestataire menait une grande partie du travail ?"
+  options={[
+    { text: "Parce que le prestataire a fait faillite.", correct: false },
+    { text: "Parce qu'elle restait responsable du service rendu à ses clients, et devait surveiller ce qu'elle avait confié.", correct: true },
+    { text: "Parce que la loi interdit de confier l'informatique d'une banque.", correct: false },
+  ]}
+  explanation="Confier est permis. Ne plus regarder ne l'est pas. Pour les banques de l'Union européenne, le règlement DORA l'écrit noir sur blanc (chapitre 27)."
+/>
+
+## Les questions du contrat
+
+| Sujet | Question à poser |
+|---|---|
+| **Périmètre** | Quels serveurs, quelles applications ? Et ce qui n'est pas dans la liste ? |
+| **Niveaux de service** | Quels délais, mesurés comment, avec quelles conséquences ? |
+| **Accès** | Qui a des droits d'administration ? Sont-ils nominatifs et tracés ? |
+| **Sous-traitants** | Y en a-t-il ? Où ? |
+| **Données personnelles** | Les clauses de l'article 28 du RGPD y sont-elles ? |
+| **Compte rendu** | Quel rapport, à quel rythme, avec quelles données brutes ? |
+| **Réversibilité** | À la fin, que récupérez-vous, sous quel format, sous quel délai, à quel prix ? |
+
+<SelectionMultiple
+  client:visible
+  question="Que faut-il absolument garder au nom de votre organisation ?"
+  elements={[
+    { text: "Le nom de domaine", correct: true, pourquoi: "Qui le tient peut détourner le site et la messagerie." },
+    { text: "Le compte principal chez le fournisseur de nuage", correct: true, pourquoi: "Sinon, changer de prestataire oblige à tout reconstruire." },
+    { text: "Une copie des sauvegardes, avec les clés de chiffrement", correct: true, pourquoi: "Sans la clé, la copie ne sert à rien." },
+    { text: "Les ordinateurs portables du prestataire", correct: false, pourquoi: "C'est son matériel. Vos accès, eux, doivent être retirés à la fin." },
+  ]}
+  explanation="Vérifiez-le aujourd'hui, tant que la relation est bonne."
+/>
+
+<CommonError title="Penser à la sortie le jour du départ">
+  Un prestataire en conflit avec vous n'a aucune raison de se presser. La réversibilité se négocie **avant** de
+  signer, et se teste : demandez un export complet une fois par an.
+</CommonError>
+
+<TeacherNote title="Activité : lire un vrai contrat">
+  Télécharger les conditions de service publiques d'un hébergeur connu. En groupes, 25 minutes : retrouver la
+  réponse à chaque ligne du tableau, et noter celles qui n'en ont pas. La réversibilité et la restauration sont
+  en général les plus floues.
+</TeacherNote>

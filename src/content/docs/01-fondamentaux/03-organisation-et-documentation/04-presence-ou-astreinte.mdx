@@ -1,0 +1,50 @@
+---
+title: Présence continue ou astreinte ?
+description: "Couvrir 24 heures sur 24 demande bien plus de monde qu'on ne croit. Le calcul, et le choix."
+sidebar:
+  order: 4
+---
+
+import EffectifPresence from '@/components/interactive/EffectifPresence';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+« Il nous faut quelqu'un jour et nuit. » Combien de personnes faut-il recruter ?
+
+<ReponseNumerique
+  client:visible
+  question="Une personne à temps plein travaille 1 607 heures par an en France. Combien en faut-il, au minimum, pour qu'un poste soit occupé sans interruption toute l'année ?"
+  attendu={6}
+  tolerance={0}
+  unite="personnes"
+  indice="Une année compte 24 × 365 = 8 760 heures."
+  solution="8 760 ÷ 1 607 ≈ 5,5, donc 6 personnes. Et encore : 1 607 heures tiennent compte des congés et des jours fériés, pas des arrêts maladie ni de la formation. Il en faut plutôt 7."
+/>
+
+<EffectifPresence client:visible />
+
+Essayez aussi un accueil de 12 heures par jour, 5 jours sur 7 : trois personnes suffisent.
+
+## Deux réponses différentes
+
+| | Présence continue | Astreinte |
+|---|---|---|
+| **Principe** | Quelqu'un travaille à toute heure | Quelqu'un, joignable, intervient en cas d'alerte |
+| **Prise en charge** | Quelques minutes | 10 à 30 minutes, puis le temps de se connecter |
+| **Effectif** | 6 ou 7 personnes par poste | 4 ou 5 personnes |
+| **Convient à** | Centres de supervision, hôpitaux | La plupart des organisations |
+
+<Quiz
+  client:visible
+  question="Un site marchand perd 600 € de marge par heure d'arrêt la nuit. Il tombe trois nuits par an. Que recommander ?"
+  options={[
+    { text: "Une équipe présente en permanence.", correct: false },
+    { text: "Une astreinte, et surtout un travail sur les causes de ces trois pannes.", correct: true },
+    { text: "Rien : la nuit, tant pis.", correct: false },
+  ]}
+  explanation="Six salaires pour éviter quelques milliers d'euros par an n'ont pas de sens. Une astreinte coûte bien moins, et une bascule automatique ou une panne supprimée ne réveille personne."
+/>
+
+La suite, au [chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/05-astreinte/) : rotation, escalade, et
+cadre légal. À retenir dès maintenant : une astreinte donne toujours droit à une **contrepartie**, même sans
+intervention, et l'intervention est du **temps de travail** (Code du travail, art. L. 3121-9).

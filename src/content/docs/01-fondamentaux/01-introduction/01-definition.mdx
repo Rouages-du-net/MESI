@@ -1,0 +1,75 @@
+---
+title: "Maintenir, c'est quoi ?"
+description: "Une définition qui dépasse la réparation : des actions techniques, administratives et de management, pendant toute la vie d'un système."
+sidebar:
+  order: 1
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import Quiz from '@/components/interactive/Quiz';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+Un samedi soir, un site cesse de répondre. Quelqu'un se connecte, redémarre un service, et tout
+repart. On dira qu'il a « fait de la maintenance ». C'est vrai, mais c'est la partie la plus visible, et
+souvent la plus coûteuse. L'essentiel se passe avant : c'est ce qui fait que le téléphone ne sonne pas.
+
+<TeacherNote title="Organisation du chapitre (environ 4 h)">
+  <h4>Découpage proposé</h4>
+  <ul>
+    <li>Page 1, définition : 20 min</li>
+    <li>Page 2, pourquoi un système s'arrête : 45 min</li>
+    <li>Page 3, coût d'un arrêt : 45 min</li>
+    <li>Page 4, coût complet : 40 min</li>
+    <li>Page 5, exploitation, maintenance, projets : 30 min</li>
+    <li>Page 6, exercice du cabinet : 1 h, en binômes</li>
+  </ul>
+  <h4>Ouverture</h4>
+  <p>
+    Demander à chacun de citer la dernière panne informatique vécue, puis : « qu'est-ce qui l'aurait évitée ? »
+    Noter les réponses au tableau. Presque toutes entrent dans le tableau de la page 2.
+  </p>
+</TeacherNote>
+
+## Une définition
+
+La norme NF EN 13306 définit la maintenance comme l'ensemble des actions **techniques, administratives et
+de management** menées **durant le cycle de vie** d'un bien, pour le maintenir ou le rétablir dans un état
+où il peut accomplir **la fonction qu'on attend de lui** (art. 2.1, reformulé).
+
+Trois morceaux de cette phrase changent la façon de travailler.
+
+| Le texte dit | Ce que cela implique |
+|---|---|
+| Actions administratives et de management | Renouveler un contrat de support ou tenir un inventaire, c'est déjà de la maintenance. |
+| Durant le cycle de vie | Elle commence avant la mise en service et finit à la mise au rebut, disques effacés et contrats résiliés. |
+| La fonction qu'on attend de lui | Un serveur allumé qui ne rend plus le service a besoin de maintenance, même si aucun voyant n'est rouge. |
+
+<Quiz
+  client:visible
+  question="Une seule de ces actions n'est pas de la maintenance. Laquelle ?"
+  options={[
+    { text: "Renouveler le contrat de support de la baie de stockage.", correct: false },
+    { text: "Effacer les disques d'un serveur avant de s'en séparer.", correct: false },
+    { text: "Acheter un logiciel de comptabilité pour un service qui n'en avait pas.", correct: true },
+    { text: "Noter la version de chaque logiciel installé.", correct: false },
+  ]}
+  explanation="On crée une fonction nouvelle : c'est un projet. Une fois le logiciel en service, il faudra le maintenir. Les trois autres actions gardent un bien existant en état, jusqu'à sa fin de vie."
+/>
+
+## Une analogie, et sa limite
+
+On compare souvent un système d'information à une voiture :
+
+- la révision et les pneus changés avant de crever : maintenance **préventive** ;
+- la réparation après une panne : **corrective** ;
+- les pneus d'hiver devenus obligatoires : **adaptative** ;
+- le siège enfant ou le régulateur de vitesse : **amélioration**.
+
+Le [chapitre 2](/01-fondamentaux/02-types-de-maintenance/01-deux-normes/) précise ces mots. L'analogie a une
+limite, qui fait l'objet de la page suivante : une voiture laissée au garage ne vieillit guère. Un système
+d'information auquel personne ne touche se dégrade quand même.
+
+<KeyConcept title="La bonne maintenance ne se voit pas">
+  Quand elle réussit, il ne se passe rien. C'est sa difficulté : il faut justifier du temps et de l'argent
+  pour des pannes qui n'ont pas eu lieu. La page 3 donne des arguments chiffrés.
+</KeyConcept>

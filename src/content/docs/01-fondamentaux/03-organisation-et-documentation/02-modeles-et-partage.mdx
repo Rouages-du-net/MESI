@@ -1,0 +1,58 @@
+---
+title: "Quel modèle d'organisation ?"
+description: Équipe dédiée, équipe produit, plateforme, infogérance ; et ce qui reste toujours à votre charge avec un fournisseur en ligne.
+sidebar:
+  order: 2
+---
+
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import PartageFournisseur from '@/components/interactive/PartageFournisseur';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+## Quatre modèles
+
+| Modèle | Ce qu'il apporte | Ce qu'il demande |
+|---|---|---|
+| **Équipe d'exploitation dédiée** | Des spécialistes, des pratiques homogènes | Une vraie coopération avec les développeurs |
+| **Équipe produit** (DevOps) | Celui qui écrit le code subit ses pannes : elles sont vite corrigées | Assez de monde pour tenir une astreinte |
+| **Équipe de plateforme** | Des outils communs en libre-service | Une taille suffisante, des utilisateurs écoutés |
+| **Infogérance** | Des compétences et une présence que l'on n'a pas | Un contrat précis, et quelqu'un pour le suivre |
+
+Aucun n'est le meilleur. La plupart des organisations en combinent plusieurs : messagerie en ligne, réseau
+infogéré, application métier exploitée par l'équipe qui la développe.
+
+<Quiz
+  client:visible
+  question="Une équipe de trois développeurs veut exploiter elle-même son application, disponible jour et nuit. Quel est le principal obstacle ?"
+  options={[
+    { text: "Les développeurs ne savent pas administrer un serveur.", correct: false },
+    { text: "À trois, l'astreinte revient une semaine sur trois : personne ne tiendra longtemps.", correct: true },
+    { text: "La méthode DevOps l'interdit.", correct: false },
+  ]}
+  explanation="Les compétences s'apprennent, pas la fatigue. L'équipe peut partager son astreinte avec d'autres, ou réduire l'engagement aux heures ouvrées. Le chapitre 17 traite de l'astreinte."
+/>
+
+## Avec un fournisseur en ligne
+
+« C'est dans le nuage, donc c'est géré. » Géré par qui ? Cela dépend de ce que vous avez acheté.
+
+<PartageFournisseur client:visible />
+
+<SelectionMultiple
+  client:visible
+  question="Vous louez une machine virtuelle. Qu'est-ce qui reste à votre charge ?"
+  elements={[
+    { text: "Remplacer un disque du serveur physique", correct: false, pourquoi: "Le matériel est au fournisseur." },
+    { text: "Installer les correctifs du système d'exploitation", correct: true, pourquoi: "C'est l'oubli le plus fréquent. La machine est à vous, avec ses failles." },
+    { text: "Supprimer le compte d'un salarié parti", correct: true, pourquoi: "Aucun fournisseur ne sait qui a quitté votre organisation." },
+    { text: "Sauvegarder vos données", correct: true, pourquoi: "Sauf option souscrite, et dans ce cas il reste à tester la restauration." },
+  ]}
+  explanation="La ligne des comptes ne change jamais de colonne, quel que soit le modèle."
+/>
+
+<CommonError title="« Ils font forcément des sauvegardes »">
+  Un fournisseur se protège contre **ses** pannes. Si vous effacez un dossier par erreur, son système
+  réplique fidèlement l'effacement. Lisez ce que le contrat dit de la restauration **à votre demande** : durée
+  de conservation, délai, prix.
+</CommonError>

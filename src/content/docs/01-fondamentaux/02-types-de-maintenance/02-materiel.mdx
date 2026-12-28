@@ -1,0 +1,79 @@
+---
+title: "Le matériel : avant ou après la panne"
+description: "Préventive systématique, conditionnelle ou prévisionnelle ; corrective d'urgence ou différée ; dépanner ou réparer ; améliorer ou modifier."
+sidebar:
+  order: 2
+---
+
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import ExerciceClassement from '@/components/interactive/ExerciceClassement';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import { TYPES_BIEN, INTERVENTIONS_BIEN } from '@/lib/introduction';
+
+La NF EN 13306 pose une première question : agit-on **avant** la défaillance ou **après** la panne ?
+
+<Diagramme
+  titre="Types de maintenance selon la NF EN 13306"
+  description="La maintenance se divise en trois branches. La préventive, avant la défaillance, est systématique (à intervalles fixés) ou conditionnelle (selon l'état évalué) ; la prévisionnelle est une forme de conditionnelle fondée sur une prévision. La corrective, après la panne, est différée ou d'urgence. L'amélioration rend le bien plus fiable, maintenable ou sûr."
+  code={`flowchart TD
+    M[Maintenance] --> P[Préventive<br/>avant la défaillance]
+    M --> C[Corrective<br/>après la panne]
+    M --> A[Amélioration]
+    P --> PS[Systématique<br/>à intervalles fixés]
+    P --> PC[Conditionnelle<br/>selon l'état évalué]
+    PC --> PP[Prévisionnelle<br/>selon une prévision]
+    C --> CD[Différée]
+    C --> CU[D'urgence]`}
+/>
+
+## Avant : qu'est-ce qui déclenche ?
+
+| Forme | Déclenchée par | Exemple |
+|---|---|---|
+| **Systématique** (7.2) | Un calendrier ou un compteur | Changer les batteries de l'onduleur tous les 4 ans |
+| **Conditionnelle** (7.3) | L'état constaté | Changer un disque dont les secteurs réalloués augmentent |
+| **Prévisionnelle** (7.4) | Une prévision de l'état | Le volume gagne 2 % par semaine : commander maintenant |
+
+Les deux dernières exigent de **mesurer**. Sans [supervision](/04-supervision-journalisation/), il ne reste que
+le calendrier.
+
+## Après : peut-on attendre ?
+
+- **D'urgence** (7.11) : sans délai, car les conséquences seraient inacceptables.
+- **Différée** (7.10) : plus tard, selon des règles fixées d'avance.
+
+<KeyConcept title="La redondance transforme l'urgence en différé">
+  C'est l'un de ses grands intérêts économiques. Remplacer un disque mardi à 10 h coûte bien moins cher que de
+  réveiller quelqu'un dimanche à 3 h. Voir le
+  [chapitre 22](/06-disponibilite-resilience/22-redondance-et-bascule/01-niveaux-de-redondance/).
+</KeyConcept>
+
+## Dépanner n'est pas réparer
+
+| | Dépannage (art. 8.11) | Réparation (art. 8.10) |
+|---|---|---|
+| **But** | Rendre la fonction pour une durée limitée | Rétablir la fonction pour de bon |
+| **On dit aussi** | Action **palliative** | Action **curative** |
+| **Exemple** | Redémarrer un service qui fuit en mémoire | Corriger la fuite |
+
+<CommonError title="« Maintenance curative » pour dire « urgente »">
+  L'usage est répandu en informatique, mais il trompe. Une réparation curative peut très bien être planifiée
+  la semaine suivante, une fois le service rétabli par un dépannage. Curatif dit **quoi** (supprimer la
+  cause), urgent dit **quand**.
+</CommonError>
+
+## Améliorer, modifier, remplacer
+
+- **Améliorer** (7.6) : plus fiable, plus facile à maintenir ou plus sûr, **même fonction**. C'est de la
+  maintenance.
+- **Modifier** (7.7) : la fonction change. **Ce n'est pas** de la maintenance.
+- **Remplacer** par un modèle équivalent : ni l'un ni l'autre.
+
+<ExerciceClassement
+  client:visible
+  titre="Quel type, selon la NF EN 13306 ?"
+  consigne="Cherchez ce qui déclenche l'intervention."
+  choix={TYPES_BIEN}
+  elements={INTERVENTIONS_BIEN}
+/>

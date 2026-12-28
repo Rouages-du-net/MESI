@@ -1,0 +1,108 @@
+---
+title: Un bon runbook
+description: "Une procédure qu'un collègue fatigué peut suivre à 3 heures du matin : anatomie, comparaison, et le test du voisin."
+sidebar:
+  order: 5
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+Un **runbook** est une fiche de procédure pour une situation précise. Son lecteur est pressé, inquiet, et ne
+connaît pas forcément le service.
+
+## La mauvaise fiche
+
+```
+Si le disque est plein, faire du ménage dans les logs
+puis relancer le service. En cas de souci voir avec Marc.
+```
+
+<SelectionMultiple
+  client:visible
+  question="Que manque-t-il à cette fiche ?"
+  elements={[
+    { text: "Le nom du serveur et de l'alerte", correct: true, pourquoi: "Le lecteur ne sait pas s'il est sur la bonne fiche." },
+    { text: "Les commandes à taper", correct: true, pourquoi: "« Faire du ménage » peut vouloir dire effacer la base." },
+    { text: "Le résultat attendu", correct: true, pourquoi: "Comment savoir si c'est réglé ?" },
+    { text: "Quoi faire si Marc est en congé", correct: true, pourquoi: "On cite un rôle et un numéro d'astreinte, pas une personne." },
+    { text: "L'histoire de la création du serveur", correct: false, pourquoi: "Intéressante, mais pas à 3 h du matin." },
+  ]}
+  explanation="Celui qui l'a écrite la comprend parfaitement. C'est le piège : l'auteur est le seul à ne pas voir les trous."
+/>
+
+## La même, utilisable
+
+```markdown
+# RB-014 : /var plein sur srv-web-01 ou srv-web-02
+
+Déclencheur : alerte « DisqueVarPresquePlein »
+Durée : 10 min    Impact : aucun avant 100 %
+Testé le 2026-02-15 par quelqu'un d'autre que l'auteur
+
+## 1. Constater (noter la valeur dans le ticket)
+df -h /var
+sudo du -xh --max-depth=2 /var | sort -h | tail -n 5
+
+## 2. Agir selon le plus gros dossier
+/var/log/journal :
+  sudo journalctl --vacuum-size=500M
+/var/log/nginx :
+  sudo logrotate --force /etc/logrotate.d/nginx
+/var/cache/apt :
+  sudo apt-get clean
+autre dossier : ne rien supprimer, aller en 4
+
+## 3. Vérifier
+df -h /var                 # attendu : moins de 80 %
+curl -fsS https://www.exemple.fr/health    # OK
+
+## 4. Si cela ne suffit pas
+Appeler l'astreinte secondaire.
+Ne jamais supprimer /var/lib : ce sont les données.
+
+## 5. Après
+Ouvrir un problème si c'est la 2e fois ce mois-ci.
+```
+
+| Ce qui aide | Pourquoi |
+|---|---|
+| Le **déclencheur** est le nom de l'alerte | L'alerte contient le lien vers la fiche |
+| Des commandes **à copier** | Moins de fautes de frappe |
+| Le **résultat attendu** | On sait si l'on peut passer à la suite |
+| Une **limite** | On sait quand s'arrêter et appeler |
+| Une **date d'essai** | On sait si l'on peut lui faire confiance |
+
+<Quiz
+  client:visible
+  question="À l'étape 2, le plus gros dossier est /var/lib/mysql. Que fait la personne d'astreinte ?"
+  options={[
+    { text: "Elle supprime les fichiers les plus anciens de ce dossier.", correct: false },
+    { text: "Elle ne supprime rien et appelle l'astreinte secondaire.", correct: true },
+    { text: "Elle redémarre le serveur.", correct: false },
+  ]}
+  explanation="La fiche le dit deux fois : « autre dossier : ne rien supprimer » et « ne jamais supprimer /var/lib ». Une bonne fiche protège aussi de l'initiative malheureuse."
+/>
+
+<KeyConcept title="Le test du voisin">
+  Donnez la fiche à une collègue qui ne connaît pas le service, sur un environnement de test, et taisez-vous.
+  Chaque question qu'elle pose est un trou dans la fiche. Vingt minutes, et aucune relecture ne fait mieux.
+</KeyConcept>
+
+## Et l'automatisation ?
+
+Une fiche répétée finit souvent en **script** : les commandes y sont déjà. Gardez la fiche : elle dit **quand**
+et **pourquoi** lancer le script, et que faire s'il échoue.
+
+Pour une opération planifiée et risquée, il faut plus : prérequis, sauvegarde préalable, retour arrière,
+contacts. Le livre en donne un modèle complet. Supprimez-en les sections inutiles : une fiche à moitié vide
+n'est pas lue. Les règles d'**accessibilité** des fiches sont au
+[chapitre 26](/07-conformite-accessibilite/26-accessibilite-numerique/05-pages-messages-et-runbooks/).
+
+<TeacherNote title="Activité : le voisin, pour de vrai">
+  Chacun écrit en 15 minutes la procédure d'une tâche qu'il maîtrise (créer une clé SSH, configurer une
+  imprimante, faire un café à la machine de la salle). On échange. Le lecteur exécute **à la lettre**, l'auteur
+  se tait et note. Le café donne les échecs les plus drôles et la même leçon.
+</TeacherNote>

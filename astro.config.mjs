@@ -31,6 +31,26 @@ const sidebar = [
   { label: 'Accueil', link: '/' },
   { label: 'Plan du cours', link: '/plan/' },
   {
+    label: 'I. Fondamentaux de la maintenance',
+    items: [
+      { slug: '01-fondamentaux' },
+      chapitre('01-fondamentaux/01-introduction', '1. Introduction à la maintenance'),
+      chapitre('01-fondamentaux/02-types-de-maintenance', '2. Types de maintenance'),
+      chapitre('01-fondamentaux/03-organisation-et-documentation', '3. Organisation et documentation'),
+      chapitre('01-fondamentaux/04-indicateurs-et-sla', '4. Indicateurs et engagements de service'),
+    ],
+  },
+  {
+    label: 'II. Opérations de maintenance',
+    items: [
+      { slug: '02-operations-de-maintenance' },
+      //       chapitre('02-operations-de-maintenance/05-maintenance-preventive', '5. Maintenance préventive'),
+      //       chapitre('02-operations-de-maintenance/06-maintenance-corrective', '6. Maintenance corrective'),
+      //       chapitre('02-operations-de-maintenance/07-changements-et-configurations', '7. Changements et configurations'),
+      //       chapitre('02-operations-de-maintenance/08-correctifs', '8. Gestion des correctifs'),
+    ],
+  },
+  {
     label: 'III. Sauvegarde et continuité',
     items: [
       { slug: '03-sauvegarde-continuite' },
