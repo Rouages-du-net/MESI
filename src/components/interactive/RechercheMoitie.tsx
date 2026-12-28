@@ -21,7 +21,7 @@ export default function RechercheMoitie() {
               <td>{i < r.min || i > r.max ? '✓ hors de cause' : trouve ? '❌ en panne' : '❓ suspect'}</td>
               <td>
                 {!trouve && i >= r.min && i < r.max && (
-                  <button type="button" className="outil-puce" aria-label={`Tester jusqu’à ${m}`} onClick={() => setR(tester(r, i, panne))}>Tester ici</button>
+                  <button type="button" className="outil-puce" aria-label={`Tester ici : ${m}`} onClick={() => setR(tester(r, i, panne))}>Tester ici</button>
                 )}
               </td>
             </tr>

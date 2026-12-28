@@ -1,5 +1,6 @@
 // Audit d'accessibilité (axe, WCAG 2.2 A et AA) de toutes les pages du build, thèmes clair et sombre.
 // Usage : npm run build && npm run check:a11y
+//         npm run check:a11y -- /02-operations  (seulement les pages dont le chemin commence ainsi)
 // Lance un serveur statique sur dist/ ; chaque page est parcourue jusqu'en bas pour activer
 // les composants interactifs (client:visible) avant l'audit.
 import { createServer } from 'node:http';
@@ -38,7 +39,12 @@ const serveur = createServer(async (req, res) => {
 }).listen(0);
 const base = `http://localhost:${serveur.address().port}`;
 
-const liste = (await pages()).sort();
+const prefixes = process.argv.slice(2);
+const liste = (await pages()).filter((p) => !prefixes.length || prefixes.some((x) => p.startsWith(x))).sort();
+if (!liste.length) {
+  console.error('Aucune page à auditer : vérifiez le préfixe, et que le build est fait.');
+  process.exit(1);
+}
 const navigateur = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
 let violations = 0;
 // Plusieurs onglets à la fois (variable PW_CONCURRENCE), un contexte par onglet
