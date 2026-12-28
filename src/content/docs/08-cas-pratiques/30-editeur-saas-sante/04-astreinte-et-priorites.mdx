@@ -1,6 +1,6 @@
 ---
 title: Astreinte et priorités
-description: Remplacer une « garde » informelle par une astreinte organisée (rotation, délais, contreparties, repos), calculer sa charge réelle, et adapter les critères d'impact au soin sans casser la matrice de priorités.
+description: "Une astreinte organisée et tenable, et des priorités d'incident adaptées au soin."
 sidebar:
   order: 4
 ---
@@ -15,47 +15,38 @@ import PlanificateurAstreinte from '@/components/interactive/PlanificateurAstrei
 
 ## De la « garde » à l'astreinte
 
-Le constat n° 4 décrivait une astreinte de fait : deux ingénieurs joignables en permanence, sans
-planning ni contrepartie, censés réagir en 5 minutes. Elle est remplacée par une **astreinte
-organisée** selon le [chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/05-astreinte/)
-et le cadre du Code du travail (articles L. 3121-9 et suivants).
+Deux ingénieurs joignables en permanence, sans planning ni contrepartie, censés réagir en 5 minutes : c'est
+fini. Une **astreinte organisée** les remplace
+([chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/05-astreinte/)).
 
 | Élément | Avant | Après |
 |---|---|---|
-| Organisation | Deux personnes « toujours joignables » | Rotation hebdomadaire sur 6 personnes (5 exploitants et un développeur volontaire), passation le lundi à 10 h ; chaque semaine, un primaire et un secondaire |
+| Organisation | Deux personnes « toujours joignables » | Rotation chaque lundi entre 6 personnes (5 exploitants, un développeur volontaire) ; chaque semaine, un primaire et un secondaire |
 | Charge | Permanente | Environ 9 semaines par an comme primaire, et autant comme secondaire |
-| Délai attendu | 5 minutes, de jour comme de nuit | Accusé de réception sous 15 minutes, intervention sous 30 minutes |
-| Contreparties | Aucune | Indemnité d'astreinte, et interventions payées comme temps de travail effectif, selon l'accord d'entreprise de janvier 2026 |
-| Repos | Non suivi | Après une intervention de nuit, reprise décalée : l'accord prévoit 11 heures de repos consécutives à compter de la fin de l'intervention |
-| Bruit | 30 alertes par semaine en moyenne | Seules les alertes `critical` appellent ; objectif de moins de deux appels nocturnes par semaine d'astreinte, revu chaque mois |
+| Délai | 5 minutes, jour et nuit | Accusé de réception en 15 minutes, intervention en 30 |
+| Contreparties | Aucune | Indemnité d'astreinte ; interventions payées comme temps de travail |
+| Repos | Non suivi | 11 heures à partir de la fin d'une intervention de nuit |
+| Bruit | 30 alertes par semaine | Seules les alertes `critical` appellent ; objectif : moins de deux appels de nuit par semaine |
 
-La mise en place passe par un accord collectif ou, à défaut, par une décision de l'employeur
-après avis du comité social et économique (CSE) et information de l'inspection du travail
-(articles L. 3121-11 et L. 3121-12). Les modalités précises (montant de l'indemnité,
-récupération) relèvent de cet accord et de la convention collective : les ressources humaines
-les valident.
+Une astreinte se met en place par accord collectif. À défaut, l'employeur décide, après avis du comité
+social et économique et information de l'inspection du travail (Code du travail, art. L. 3121-11 et
+L. 3121-12). L'accord fixe aussi l'indemnité et la récupération : ici, il date de janvier 2026.
 
 <CommonError title="Oublier le secondaire dans le calcul de la charge">
-  « Une semaine sur six, soit environ 9 semaines par an » : la première version du plan comptait
-  ainsi. Mais si le secondaire est pris dans la même rotation, chacun est **aussi** secondaire
-  environ 9 semaines par an : 17 semaines d'astreinte au total, toutes à compenser, même si le
-  secondaire est rarement appelé. C'est un tiers de l'année : un argument pour élargir la
-  rotation, ou confier le second niveau à une autre équipe.
+  « Une semaine sur six, soit 9 semaines par an. » Mais chacun est **aussi** secondaire 9 semaines : cela
+  fait 17 semaines, un tiers de l'année, toutes à compenser. C'est un argument pour élargir la rotation.
 </CommonError>
 
 ## Calculer la charge et vérifier les délais
 
-Le planificateur reprend les valeurs du plan. Comparez les trois scénarios, puis cherchez une
-organisation qui tienne le délai d'intervention même quand le primaire ne répond pas. Dans le
-scénario « avant », on suppose, au pire, que les 30 alertes hebdomadaires pouvaient toutes
-appeler de nuit.
+Comparez les trois scénarios. Puis cherchez une organisation qui tient le délai même quand le primaire ne
+répond pas. (Scénario « avant » : on suppose que les 30 alertes peuvent toutes appeler de nuit.)
 
 <PlanificateurAstreinte client:visible />
 
-Le planificateur révèle un défaut du plan : avec un accusé de réception sous 15 minutes et une
-escalade au secondaire au bout de 15 minutes, le secondaire peut n'accuser réception qu'à la
-30ᵉ minute, c'est-à-dire au moment où l'intervention devrait déjà avoir commencé. Le plan
-corrigé ramène l'escalade à 10 minutes : prise en charge au plus tard à 25 minutes.
+L'outil révèle un défaut du plan. Si l'escalade part à 15 minutes, le secondaire peut ne répondre qu'à la
+30ᵉ, quand l'intervention devrait déjà avoir commencé. L'escalade est donc ramenée à 10 minutes : prise en
+charge à 25 minutes au plus tard.
 
 <ExerciseBlock title="Charge et repos" difficulty={1}>
   <ReponseNumerique
@@ -77,22 +68,16 @@ corrigé ramène l'escalade à 10 minutes : prise en charge au plus tard à 25 m
 </ExerciseBlock>
 
 <KeyConcept title="Le mode dégradé, pas l'ingénieur, protège le patient pendant les premières minutes">
-  Un délai d'intervention de 30 minutes est compatible avec un service dont l'arrêt touche la
-  sécurité des patients **grâce au mode dégradé** : dès que le service ne répond plus, l'équipe
-  de soins imprime des plans à jour. Exiger 5 minutes de jour comme de nuit serait à la fois
-  intenable humainement et risqué juridiquement : la Cour de justice de l'Union européenne admet
-  qu'une astreinte aux contraintes très fortes, comme un délai d'intervention de quelques
-  minutes, puisse être requalifiée en temps de travail (chapitre 17). On fait reposer la
-  sécurité sur une organisation robuste, pas sur la vitesse de réaction d'une personne réveillée
-  en pleine nuit.
+  Trente minutes, est-ce acceptable quand des patients attendent ? Oui, **grâce au mode dégradé** : les
+  soignants impriment aussitôt des plans à jour. Exiger 5 minutes épuiserait l'équipe. Et la Cour de justice
+  de l'Union européenne admet qu'une astreinte aussi contraignante puisse devenir du temps de travail.
 </KeyConcept>
 
 ## Priorités : adapter les critères, pas la matrice
 
-La priorité « P1-médical » disparaît : elle n'avait pas sa place hors de la
-[matrice impact × urgence](/05-gestion-incidents/18-classification-priorisation/02-impact-urgence-matrice/).
-Les critères d'**impact** sont en revanche précisés pour le contexte de soins, ce que le
-chapitre 18 recommande : des critères observables, propres au service.
+La priorité « P1-médical » disparaît. La
+[matrice impact × urgence](/05-gestion-incidents/18-classification-priorisation/02-impact-urgence-matrice/)
+suffit, à condition d'écrire des critères d'**impact** propres au soin :
 
 | Impact | Critères propres à Soins Connect |
 |---|---|
@@ -100,24 +85,22 @@ chapitre 18 recommande : des critères observables, propres au service.
 | **Moyen** | Lenteur forte (plus de 5 s) aux heures de transmission ; fonction secondaire indisponible (facturation, statistiques, messagerie interne) |
 | **Faible** | Gêne d'un utilisateur, défaut d'affichage sans conséquence sur le soin |
 
-Avec une urgence élevée (des soignants bloqués maintenant), un plan de soins indisponible dans
-un seul EHPAD la nuit est un **P1** : c'est exactement ce que voulait exprimer « P1-médical »,
-sans casser la matrice. Le dernier critère d'impact élevé compte particulièrement : **un plan de
-soins faux est plus dangereux qu'un plan de soins absent**, parce qu'on ne s'en méfie pas.
+Un plan de soins indisponible la nuit dans un seul EHPAD est donc un **P1**. Retenez surtout le dernier
+critère d'impact élevé : **un plan de soins faux est plus dangereux qu'un plan absent**, car on ne s'en
+méfie pas.
 
-Pour chaque incident P1, la procédure ajoute deux étapes propres au secteur :
+Pour chaque P1, deux étapes s'ajoutent :
 
-- **informer les établissements touchés** par téléphone, en plus de la page d'état, pour qu'ils
-  passent en mode dégradé sans attendre ([chapitre 19](/05-gestion-incidents/19-communication/04-page-de-statut-et-crise/)) ;
-- **poser la question réglementaire** dès la qualification : des données de santé sont-elles
-  exposées ou altérées ? Si oui, le délégué à la protection des données (DPO) est appelé
-  immédiatement et les établissements clients sont informés, pour qu'ils puissent notifier la
-  CNIL dans les 72 heures et, s'il s'agit d'un incident significatif ou grave de
-  sécurité de leur système d'information, le signaler **sans délai** au CERT Santé de l'Agence
-  du numérique en santé, par le portail de signalement (code de la santé publique, articles
-  L. 1111-8-2 et D. 1111-16-2 à D. 1111-16-4). Cette obligation vise les établissements de santé
-  et les établissements médico-sociaux, dont les EHPAD clients ; la déclaration revient au
-  directeur de l'établissement ou à son délégué, pas à l'éditeur ([chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/06-securite-et-notifications/)).
+- **prévenir les établissements par téléphone**, en plus de la page d'état, pour qu'ils passent en mode
+  dégradé sans attendre ;
+- **poser la question réglementaire** : des données de santé sont-elles exposées ou altérées ? Si oui, le
+  délégué à la protection des données (DPO) est appelé et les établissements sont prévenus. À eux ensuite
+  de déclarer :
+  - à la **CNIL**, sous 72 heures ;
+  - au **CERT Santé**, **sans délai**, si l'incident de sécurité est significatif ou grave (code de la
+    santé publique, art. L. 1111-8-2 et D. 1111-16-2 à D. 1111-16-4). Les EHPAD sont concernés ; c'est le
+    directeur qui déclare, pas l'éditeur
+    ([chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/06-securite-et-notifications/)).
 
 <Quiz
   client:visible

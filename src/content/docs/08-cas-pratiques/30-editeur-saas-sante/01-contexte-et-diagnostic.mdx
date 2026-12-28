@@ -1,6 +1,6 @@
 ---
 title: "Cas : un éditeur SaaS dans la santé"
-description: Soins Connect, éditeur d'un logiciel de plan de soins utilisé jour et nuit par des soignants, son statut au regard du RGPD et de la certification HDS, et les neuf constats du diagnostic à classer vous-même avant de lire le plan.
+description: "Soins Connect, éditeur d'un logiciel de plan de soins : son statut (RGPD, HDS) et neuf constats à classer."
 sidebar:
   order: 1
 ---
@@ -15,10 +15,11 @@ import PrioritesSoinsConnect from '@/components/interactive/PrioritesSoinsConnec
 > Quand un logiciel sert à soigner, une panne n'est plus seulement une perte de chiffre
 > d'affaires.
 
-Une infirmière de nuit qui ne peut plus consulter le plan de soins d'un résident ne sait plus
-avec certitude quel traitement donner à 2 heures du matin. Ce cas montre ce que changent, pour
-l'exploitation, des données de santé, une certification obligatoire et un service utilisé jour
-et nuit par des soignants. L'entreprise, les personnes et les incidents sont **fictifs**.
+Il est 2 heures du matin dans une maison de retraite. L'infirmière de nuit ne peut plus ouvrir le plan de
+soins. Quel traitement donner ? Ce cas montre ce que changent, pour l'exploitation, des données de santé,
+une certification obligatoire et un service utilisé jour et nuit.
+
+L'entreprise, les personnes et les incidents sont **fictifs**.
 
 **Objectifs du cas**
 
@@ -46,55 +47,48 @@ et nuit par des soignants. L'entreprise, les personnes et les incidents sont **f
 
 ## Soins Connect
 
-**Soins Connect** édite un logiciel de **dossier et de plan de soins** utilisé par des
-établissements médico-sociaux et de santé : établissements d'hébergement pour personnes âgées
-dépendantes (EHPAD), services de soins infirmiers à domicile, centres de santé. Le service est
-accessible à l'adresse `soins.exemple.fr` et par une **application mobile** installée sur les
-tablettes et téléphones des soignants.
+**Soins Connect** édite un logiciel de **plan de soins** pour des maisons de retraite médicalisées
+(EHPAD), des services de soins à domicile et des centres de santé. On y accède par le site
+`soins.exemple.fr` ou par une **application mobile**.
 
 | Critère | Valeur |
 |---|---|
-| Effectif | 45 salariés, dont une équipe d'exploitation de 5 personnes et un responsable de la sécurité des systèmes d'information (RSSI) à temps plein |
+| Effectif | 45 salariés, dont 5 exploitants et un responsable de la sécurité (RSSI) |
 | Chiffre d'affaires | 7 M€ |
-| Clients | 150 établissements, dont 40 publics (EHPAD publics, unités de long séjour de centres hospitaliers) |
-| Utilisateurs | 18 000 professionnels : infirmiers, aides-soignants, médecins coordonnateurs, cadres de santé |
+| Clients | 150 établissements, dont 40 publics |
+| Utilisateurs | 18 000 soignants |
 | Personnes suivies | Environ 120 000 résidents ou patients |
-| Usage | 24 h sur 24 : la nuit, des équipes réduites consultent le plan de soins et enregistrent les soins réalisés ; pics à 7 h et à 19 h, aux transmissions entre équipes |
-| Données | Données de santé (traitements, soins, observations) et d'identification, dont l'identité nationale de santé (INS), dont l'usage est encadré par un référentiel national |
+| Usage | 24 h sur 24, avec des équipes réduites la nuit ; pics à 7 h et à 19 h, aux transmissions |
+| Données | Traitements, soins, observations, identité nationale de santé (INS) |
 | Base de données | PostgreSQL, 400 Go ; 2 To de pièces jointes (comptes rendus, photos de plaies) |
 
-**L'hébergement** repose sur une seule plateforme, certifiée HDS, qui propose en France deux
-**régions** distantes d'environ 400 km, chacune composée de trois zones. Soins Connect y utilise
-des machines virtuelles, un stockage objet avec verrouillage des objets et un service de gestion
-des clés de chiffrement adossé à des modules matériels de sécurité (HSM). Il ne possède aucun
-centre de données.
+**L'hébergement** repose sur une seule plateforme, certifiée HDS : deux **régions** en France, à environ
+400 km l'une de l'autre, avec trois zones chacune. Soins Connect y loue des machines virtuelles, un
+stockage objet verrouillable et un service de gestion des clés. Il ne possède aucun centre de données.
 
 ## Un double statut juridique
 
-Le statut de l'éditeur conditionne tout le reste.
+Tout dépend de ce double statut :
 
-- **Au sens du RGPD**, chaque établissement est **responsable du traitement** des données de
-  ses résidents ; Soins Connect est son **sous-traitant** (article 28), lié par un contrat qui
-  fixe ses obligations ([chapitre 25](/07-conformite-accessibilite/25-rgpd-et-exploitation/02-roles-registre-delegue/)).
-- **Au sens du code de la santé publique**, Soins Connect **héberge des données de santé pour
-  le compte de tiers** : il doit être **certifié HDS** pour les activités qu'il exerce (article
-  L. 1111-8, [chapitre 27](/07-conformite-accessibilite/27-normes-certifications-reglementations/05-hds-et-secnumcloud/)).
+- **pour le RGPD**, chaque établissement est **responsable du traitement**. Soins Connect est son
+  **sous-traitant** ([chapitre 25](/07-conformite-accessibilite/25-rgpd-et-exploitation/02-roles-registre-delegue/)) ;
+- **pour le code de la santé publique**, Soins Connect **héberge des données de santé pour des tiers** :
+  il doit être **certifié HDS** pour les activités qu'il exerce
+  ([chapitre 27](/07-conformite-accessibilite/27-normes-certifications-reglementations/05-hds-et-secnumcloud/)).
 
-Le code de la santé publique (article R. 1111-9) découpe l'hébergement en six activités, et la
-certification est délivrée activité par activité :
+Le certificat est délivré activité par activité (article R. 1111-9) :
 
 | N° | Activité | Qui l'exerce ici |
 |---|---|---|
-| 1 | Mise à disposition et maintien en condition opérationnelle des sites physiques | La plateforme |
-| 2 | … de l'infrastructure matérielle | La plateforme |
-| 3 | … de l'infrastructure virtuelle | La plateforme |
-| 4 | … de la plateforme d'hébergement d'applications | La plateforme |
-| 5 | Administration et exploitation du système d'information contenant les données de santé | **Soins Connect** |
-| 6 | Sauvegarde des données de santé | La plateforme, pour son service de sauvegarde |
+| 1 | Sites physiques | La plateforme |
+| 2 | Infrastructure matérielle | La plateforme |
+| 3 | Infrastructure virtuelle | La plateforme |
+| 4 | Plateforme d'hébergement d'applications | La plateforme |
+| 5 | Administration et exploitation du système d'information | **Soins Connect** |
+| 6 | Sauvegarde, dont l'archivage électronique | La plateforme, pour son service de sauvegarde |
 
-Soins Connect **administre et exploite** le système qui contient les données (comptes
-d'administration, bases, déploiements, accès aux données pendant le support) : il doit être
-certifié pour l'**activité 5**, qu'aucun certificat de la plateforme ne couvre.
+Soins Connect gère les comptes d'administration, les bases et les déploiements, et accède aux données
+pendant le support : c'est l'**activité 5**. Aucun certificat de la plateforme ne la couvre.
 
 <Quiz
   client:visible
@@ -109,56 +103,41 @@ certifié pour l'**activité 5**, qu'aucun certificat de la plateforme ne couvre
 
 ## Le diagnostic de septembre 2025
 
-Le référentiel de certification HDS a été révisé : sa version 2.0 a été approuvée par un arrêté
-du 26 avril 2024, et les hébergeurs déjà certifiés selon l'ancien référentiel (version 1.1, de
-2018) disposaient de 24 mois, jusqu'au **16 mai 2026**, pour passer à la nouvelle version
-([chapitre 27](/07-conformite-accessibilite/27-normes-certifications-reglementations/05-hds-et-secnumcloud/)). Soins Connect, certifié depuis 2022, prépare donc un audit selon la
-version 2 pour **avril 2026**. Le RSSI profite de la préparation pour faire un état des lieux de
-l'exploitation.
+Le référentiel HDS a changé : les hébergeurs déjà certifiés ont jusqu'au **16 mai 2026** pour passer à la
+version 2. Soins Connect, certifié depuis 2022, prépare donc un audit pour **avril 2026**. Le RSSI en
+profite pour examiner toute l'exploitation.
 
 | N° | Constat | Pourquoi c'est grave |
 |---|---|---|
-| 1 | L'outil de suivi des erreurs applicatives est un service en ligne hébergé **hors de l'Espace économique européen (EEE)** ; les traces d'erreur qu'il reçoit contiennent parfois des noms de patients et des extraits d'observations | Données de santé stockées hors de l'EEE, ce que le référentiel HDS interdit ; transfert hors de l'Union au sens du chapitre V du RGPD, sans analyse ni contrat adapté |
-| 2 | Pas de **mode dégradé** : quand le service est indisponible, les soignants n'ont plus accès aux plans de soins | En mars 2025, une panne nocturne de 2 h 10 a obligé les équipes de nuit de plusieurs EHPAD à administrer les traitements « de mémoire » ; un établissement a déclaré un événement indésirable |
-| 3 | Instantanés des volumes **dans la même région**, conservés 7 jours ; aucune copie immuable ; aucune restauration complète chronométrée ; pièces jointes copiées une fois par jour | Le contrat promet un RPO d'une heure, non tenu pour les pièces jointes ; rien ne prouve le RTO de 4 heures ; un rançongiciel pourrait détruire les instantanés |
-| 4 | « Garde » informelle : deux ingénieurs gardent leur téléphone allumé en permanence, sans planning ni contrepartie ; on attend d'eux une réaction en **5 minutes** | Astreinte de fait, non rémunérée ; délai qui expose au risque de requalification en temps de travail ; épuisement |
-| 5 | Une priorité « P1-médical » a été ajoutée hors de la matrice ; personne ne sait qui la déclenche | Priorisation incohérente, délais non mesurables |
-| 6 | Journaux d'accès aux dossiers stockés dans la base de l'application ; un administrateur peut les modifier ; personne ne les lit | Pas de détection des accès injustifiés ; preuve contestable |
-| 7 | Engagement contractuel de 99,9 % par mois, sans aucune mesure ; plaintes de lenteur à 7 h | Un SLA sans SLI : aucun pilotage |
-| 8 | Bibliothèques de l'application mobile non inventoriées ; aucune procédure de signalement des vulnérabilités | Les obligations de signalement du Cyber Resilience Act s'appliquent à partir du 11 septembre 2026 |
-| 9 | Les clients publics exigent la conformité au RGAA dans leurs appels d'offres ; aucune évaluation n'a été faite | Marchés publics perdus ; agents en situation de handicap exclus |
+| 1 | Un outil de suivi d'erreurs, hébergé **hors de l'Espace économique européen (EEE)**, reçoit parfois des noms de patients et des extraits d'observations | Stockage interdit par le référentiel HDS ; transfert hors de l'Union sans analyse ni contrat adapté |
+| 2 | Pas de **mode dégradé** | En mars 2025, une panne nocturne de 2 h 10 a obligé des équipes à donner les traitements « de mémoire » ; un établissement a déclaré un événement indésirable |
+| 3 | Instantanés **dans la même région**, gardés 7 jours ; pas de copie immuable ; aucune restauration complète ; pièces jointes copiées une fois par jour | Le contrat promet un RPO d'une heure et un RTO de 4 heures : le premier n'est pas tenu, le second n'est pas prouvé |
+| 4 | « Garde » informelle : deux ingénieurs joignables en permanence, sans planning ni contrepartie, attendus en **5 minutes** | Astreinte non rémunérée, risque de requalification en temps de travail, épuisement |
+| 5 | Une priorité « P1-médical » ajoutée hors de la matrice | Personne ne sait qui la déclenche |
+| 6 | Journaux d'accès aux dossiers stockés dans la base de l'application, modifiables, jamais lus | Accès injustifiés invisibles ; preuve contestable |
+| 7 | Engagement de 99,9 % par mois, jamais mesuré ; plaintes de lenteur à 7 h | Personne ne sait si le contrat est tenu |
+| 8 | Bibliothèques de l'application mobile non inventoriées ; aucune procédure pour signaler une faille | Signalement obligatoire à partir du 11 septembre 2026 (Cyber Resilience Act) |
+| 9 | Aucune évaluation d'accessibilité, alors que les clients publics exigent le RGAA | Marchés perdus ; agents handicapés exclus |
 
 <CommonError title="Tout traiter en même temps, ou dans l'ordre du tableau">
-  Neuf constats, une équipe d'exploitation de cinq personnes et un audit dans sept mois :
-  tout lancer en parallèle garantit de ne rien finir. L'ordre du tableau n'est pas non plus un
-  ordre de priorité. On classe selon trois questions : qu'est-ce qui expose les patients ou des
-  données **maintenant** ? Qu'est-ce que l'auditeur examinera ? Quelle échéance légale tombe
-  ensuite ?
+  Neuf constats, cinq exploitants, sept mois : tout lancer en parallèle, c'est ne rien finir. Trois
+  questions pour classer : qu'est-ce qui expose des patients ou des données **maintenant** ? Que verra
+  l'auditeur ? Quelle échéance légale vient ensuite ?
 </CommonError>
 
 ## À vous : établir les priorités
 
-Avant de lire la suite, placez chaque constat dans le temps. C'est l'exercice le plus formateur
-du cas : le plan proposé dans les pages suivantes n'est qu'une réponse argumentée parmi
-d'autres.
+Placez chaque constat dans le temps **avant** de lire la suite. Le plan des pages suivantes n'est qu'une
+réponse argumentée parmi d'autres.
 
 <ExerciseBlock title="Prioriser les neuf constats" difficulty={2}>
   <PrioritesSoinsConnect client:visible />
 </ExerciseBlock>
 
 <KeyConcept title="Trois horizons, trois raisons">
-  <strong>Tout de suite</strong> : ce qui continue de faire des dégâts chaque heure (le flux de
-  données hors de l'EEE). <strong>Avant l'audit</strong> : ce qui protège les patients et ce que
-  la certification exige (mode dégradé, sauvegardes, astreinte, incidents, traçabilité).
-  <strong>Ensuite</strong> : ce qui a une échéance plus lointaine (Cyber Resilience Act au
-  11 septembre 2026, accessibilité, pilotage par les SLO). Le plan est piloté par le RSSI avec le
-  responsable d'exploitation.
+  - **Tout de suite** : ce qui fait des dégâts chaque heure, le flux de données hors de l'EEE.
+  - **Avant l'audit** : ce qui protège les patients et ce que la certification exige.
+  - **Ensuite** : ce qui a une échéance plus lointaine (signalement des failles, accessibilité, SLO).
 </KeyConcept>
 
-La suite du cas suit le plan d'action dans cet ordre :
-[données hors de l'EEE et mode dégradé](/08-cas-pratiques/30-editeur-saas-sante/02-donnees-et-mode-degrade/),
-[sauvegardes et reprise](/08-cas-pratiques/30-editeur-saas-sante/03-sauvegardes-et-reprise/),
-[astreinte et priorités](/08-cas-pratiques/30-editeur-saas-sante/04-astreinte-et-priorites/),
-[traçabilité et mesure du service](/08-cas-pratiques/30-editeur-saas-sante/05-tracabilite-et-mesure/),
-[certification HDS et autres textes](/08-cas-pratiques/30-editeur-saas-sante/06-hds-et-autres-textes/),
-puis les [résultats mesurés et les questions](/08-cas-pratiques/30-editeur-saas-sante/07-resultats-et-questions/).
+Première étape : [les données hors de l'EEE et le mode dégradé](/08-cas-pratiques/30-editeur-saas-sante/02-donnees-et-mode-degrade/).

@@ -1,6 +1,6 @@
 ---
 title: "Le plan : voir et réagir"
-description: Phase 3 du plan de Maison Lainière ; supervision reprise des chapitres 13 et 16, sonde externe et alerte homme mort, où envoyer les alertes sans astreinte, et gestion des incidents à l'échelle d'une PME.
+description: "Supervision, alertes et gestion des incidents dans une PME sans astreinte."
 sidebar:
   order: 3
 ---
@@ -15,42 +15,38 @@ import ReponseNumerique from '@/components/interactive/ReponseNumerique';
 
 ### La supervision
 
-Elle reprend la configuration du
-[chapitre 13](/04-supervision-journalisation/13-superviser/03-prometheus/) : Prometheus, node
-exporter sur chaque serveur, blackbox exporter pour sonder le site de l'extérieur. Les règles
-sont celles de la boutique du chapitre 16 : le fichier
-[`boutique.yml`](/04-supervision-journalisation/16-analyser-alerter-detecter/03-regles-d-alerte/)
-(accessibilité du site depuis l'extérieur, expiration du certificat, remplissage des disques,
-tests de restauration), complété par les règles de la validation de commande écrites dans
-l'[exercice final du chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/07-exercice-validation-commande/),
-calculées pour un objectif de 99,5 % : consommation rapide du budget d'erreur, lenteur,
-saturation du pool de connexions, absence de métriques. Le tout est testé avec `promtool` avant chaque
-rechargement. Deux ajouts seulement :
+Prometheus surveille chaque serveur, et une sonde teste le site de l'extérieur
+([chapitre 13](/04-supervision-journalisation/13-superviser/03-prometheus/)). Les règles viennent du
+chapitre 16 :
+
+- [`boutique.yml`](/04-supervision-journalisation/16-analyser-alerter-detecter/03-regles-d-alerte/) :
+  accès au site, certificat, disques, tests de restauration ;
+- les règles de l'[exercice final](/04-supervision-journalisation/16-analyser-alerter-detecter/07-exercice-validation-commande/) :
+  validation de commande, avec un objectif de 99,5 %.
+
+Deux ajouts seulement :
 
 - les alertes de sauvegarde du chapitre 16 sur `sauvegarde_succes` et
   `sauvegarde_derniere_execution_secondes`, publiées par `nuit_boutique.sh` ;
 - une sonde externe placée chez **un autre fournisseur** que la plateforme d'hébergement :
   une sonde hébergée au même endroit que le site tombe en même temps que lui.
 
-Le serveur Prometheus lui-même est un point faible : s'il s'arrête, plus aucune alerte
-n'arrive. L'[alerte « homme mort »](/04-supervision-journalisation/16-analyser-alerter-detecter/05-superviser-la-supervision/)
-`Watchdog`, envoyée **en permanence** à un service externe qui s'inquiète quand elle cesse,
-signale ce silence.
+Et si Prometheus lui-même s'arrête ? L'alerte
+[`Watchdog`](/04-supervision-journalisation/16-analyser-alerter-detecter/05-superviser-la-supervision/)
+est envoyée **en permanence** à un service externe, qui prévient quand elle cesse.
 
 <CommonError title="Reprendre les règles sans relire leurs seuils">
-  Le fichier `boutique.yml` du chapitre 16 calcule ses seuils de budget pour un objectif de
-  99,9 % sur toutes les requêtes (14,4 × 0,1 % = 1,44 % d'erreurs). Maison Lainière s'engage
-  sur 99,5 % pour la validation de commande : le seuil de consommation rapide devient
-  14,4 × 0,5 % = 7,2 %. Une règle copiée sans relecture alerte trop tôt, ou trop tard.
+  `boutique.yml` vise 99,9 % : son seuil est de 14,4 × 0,1 % = 1,44 % d'erreurs. Maison Lainière vise
+  99,5 % pour la commande : le seuil devient 14,4 × 0,5 % = 7,2 %. Une règle copiée sans relecture
+  alerte trop tôt, ou trop tard.
 </CommonError>
 
 ### Où envoyer les alertes ?
 
-Maison Lainière n'a pas d'astreinte, et n'a pas les moyens d'en organiser une légalement et
-humainement. La [page sur l'astreinte](/05-gestion-incidents/17-cycle-de-vie-incident/05-astreinte/)
-l'explique : en dessous de quatre ou cinq personnes, la charge pèse trop lourd sur la vie
-personnelle, et l'astreinte donne droit à une contrepartie, même sans intervention ; une
-astreinte « de fait », non organisée et non rémunérée, pose donc un problème juridique.
+Maison Lainière n'a pas d'astreinte permanente. Il faut quatre ou cinq personnes pour en tenir une
+([chapitre 3](/01-fondamentaux/03-organisation-et-documentation/04-presence-ou-astreinte/)), et elle
+donne toujours droit à une contrepartie. Demander à deux salariés de « rester joignables » serait une
+astreinte déguisée, donc un problème juridique.
 
 | Période | Alertes critiques | Qui |
 |---|---|---|
@@ -80,35 +76,25 @@ astreinte « de fait », non organisée et non rémunérée, pose donc un probl�
   />
 </ExerciseBlock>
 
-C'est un choix assumé : mesuré en temps, le budget ne supporterait pas une panne nocturne
-traitée le matin ; mesuré en requêtes, comme le fait Maison Lainière
-([que mesurer](/06-disponibilite-resilience/24-mesurer-la-disponibilite/01-que-mesurer/)), il
-pèse beaucoup moins. La décision sera revue si les pannes nocturnes se multiplient. Pendant les
-pics, où une heure d'arrêt coûte beaucoup plus cher, l'astreinte est **achetée**.
+C'est un choix assumé, revu si les pannes nocturnes se multiplient. Pendant les pics, où une heure
+d'arrêt coûte bien plus cher, l'astreinte est **achetée**.
 
 ### La gestion des incidents
 
-Les chapitres 17 à 20 s'appliquent à petite échelle :
+Les chapitres 17 à 20 s'appliquent, en plus petit :
 
-- la [matrice impact × urgence](/05-gestion-incidents/18-classification-priorisation/02-impact-urgence-matrice/)
-  est affichée telle quelle, avec la liste des services critiques : **validation de
-  commande**, **paiement**, **catalogue** ; « le site est inaccessible » ou « les paiements
-  échouent » sont des P1 ;
-- un incident majeur a un responsable (l'administratrice, ou le prestataire pendant les pics)
-  et un canal dédié ; la gérante est prévenue dans les 15 minutes
-  ([déclarer et organiser](/05-gestion-incidents/17-cycle-de-vie-incident/03-declarer-et-organiser/)) ;
-- une [page d'état](/05-gestion-incidents/19-communication/04-page-de-statut-et-crise/)
-  hébergée hors de la plateforme, et trois messages types préparés à l'avance (incident en
-  cours, mise à jour, rétablissement) ;
-- un [retour d'expérience sans reproche](/05-gestion-incidents/20-retours-experience/01-culture-sans-reproche/)
+- **priorités** : la [matrice impact × urgence](/05-gestion-incidents/18-classification-priorisation/02-impact-urgence-matrice/)
+  telle quelle. « Le site est inaccessible » ou « les paiements échouent » : P1 ;
+- **rôles** : un responsable (l'administratrice, ou le prestataire pendant les pics), un canal, et la
+  gérante prévenue dans les 15 minutes ;
+- **messages** : une [page d'état](/05-gestion-incidents/19-communication/04-page-de-statut-et-crise/)
+  hors de la plateforme, et trois messages prêts (incident, mise à jour, rétablissement) ;
+- **apprentissage** : un [retour d'expérience sans reproche](/05-gestion-incidents/20-retours-experience/01-culture-sans-reproche/)
   pour chaque P1.
 
-La question de la protection des données est posée dès la qualification d'un incident
-([sécurité et notifications](/05-gestion-incidents/17-cycle-de-vie-incident/06-securite-et-notifications/)) :
-si des données personnelles sont touchées, la gérante, qui fait office de référente RGPD,
-décide avec le prestataire de la notification à la CNIL, à faire dans les 72 heures après en
-avoir pris connaissance (article 33 du RGPD ;
-[chapitre 25](/07-conformite-accessibilite/25-rgpd-et-exploitation/07-violations-et-sanctions/)).
+Dès la qualification, on se demande si des données personnelles sont touchées. Si oui, la gérante décide
+de la notification à la CNIL, à faire sous 72 heures
+([chapitre 25](/07-conformite-accessibilite/25-rgpd-et-exploitation/07-violations-et-sanctions/)).
 
 <KeyConcept title="Une PME garde le cycle, pas l'organisation">
   Pas de cellule de crise ni de rôles multiples : une seule personne responsable, un canal, une

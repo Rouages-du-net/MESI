@@ -1,6 +1,6 @@
 ---
 title: Synthèse finale et ressources
-description: Ce qu'il faut retenir des huit parties du livre en une page, la liste de contrôle de l'exploitant, et une sélection d'ouvrages, de sites officiels et de normes pour continuer.
+description: "L'essentiel du cours en une page, la liste de contrôle de l'exploitant et des ressources pour continuer."
 sidebar:
   order: 7
 ---
@@ -9,9 +9,8 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import Diagramme from '@/components/pedagogy/Diagramme.astro';
 import Quiz from '@/components/interactive/Quiz';
 
-Le livre et ce cours ont suivi le parcours d'un service, de sa mise en exploitation à sa mise en
-conformité, en posant à chaque étape la même question : **comment savoir que cela marche
-vraiment ?**
+Ce cours a suivi la vie d'un service, de sa mise en exploitation à sa mise en conformité, avec toujours la
+même question : **comment savoir que cela marche vraiment ?**
 
 <Diagramme
   titre="Carte de l'exploitation d'un système d'information : maintenir, changer, sauvegarder, voir, réagir, tenir, respecter"
@@ -54,47 +53,33 @@ vraiment ?**
 
 ## Les huit parties en une phrase chacune
 
-- **Maintenir** ([partie I](/01-fondamentaux/)) suppose un vocabulaire commun (les types de maintenance des
-  normes NF EN 13306 et ISO/IEC/IEEE 14764), une organisation (rôles, astreinte légale,
-  documentation et fiches réflexes) et des indicateurs définis avant d'être mesurés.
-- **Changer sans casser** ([partie II](/02-operations-de-maintenance/)) repose sur un circuit proportionné au risque, une
-  connaissance des dépendances (CMDB) et une politique de correctifs qui juge le risque réel
-  plutôt que le seul score.
-- **Sauvegarder** ([partie III](/03-sauvegarde-continuite/)) n'a de sens que si l'on sait
-  restaurer : objectifs fixés avec le métier, copie hors site et immuable, restaurations testées
-  et chronométrées, plans de continuité et de reprise exercés, scénario cyber distinct.
-- **Voir** ([partie IV](/04-supervision-journalisation/)), c'est mesurer ce que vivent les
-  utilisateurs, garder des journaux utiles, protégés et conservés le temps nécessaire, et
-  n'alerter que sur ce qui demande une action.
-- **Réagir** ([partie V](/05-gestion-incidents/)), c'est déclarer tôt, prioriser selon des
-  critères écrits, communiquer régulièrement, notifier dans les délais légaux, et apprendre sans
-  chercher de coupable.
-- **Tenir** ([partie VI](/06-disponibilite-resilience/)), c'est supprimer les points de
-  défaillance unique en comprenant ce que coûte chaque redondance, choisir entre réplication
-  synchrone et asynchrone selon la distance et le risque, tester les pannes avant qu'elles
-  n'arrivent, et piloter la fiabilité par un budget d'erreur.
-- **Respecter le droit** ([partie VII](/07-conformite-accessibilite/)), c'est connaître les textes qui s'appliquent
-  vraiment à son organisation (RGPD, accessibilité, HDS, NIS 2, DORA…), distinguer l'obligation
-  de la recommandation, et conserver les preuves.
-- **Assembler** (partie VIII) : les cas de la
-  [PME](/08-cas-pratiques/29-pme-commerce-en-ligne/01-contexte-et-diagnostic/), de
-  l'[éditeur de santé](/08-cas-pratiques/30-editeur-saas-sante/01-contexte-et-diagnostic/) et de
-  la [banque](/08-cas-pratiques/31-banque-en-ligne/01-contexte-et-diagnostic/) montrent que les
-  mêmes principes valent pour une entreprise de douze personnes et pour une banque, à des
-  échelles très différentes, et que la meilleure solution est celle que l'équipe peut réellement
-  maîtriser.
+- **Maintenir** ([partie I](/01-fondamentaux/)) : des mots communs, des rôles, une astreinte légale, et des
+  indicateurs définis avant d'être mesurés.
+- **Changer sans casser** ([partie II](/02-operations-de-maintenance/)) : un circuit proportionné au risque,
+  des dépendances connues, des correctifs choisis selon le risque réel.
+- **Sauvegarder** ([partie III](/03-sauvegarde-continuite/)) : savoir **restaurer**. Une copie hors site et
+  immuable, des restaurations chronométrées, des plans exercés.
+- **Voir** ([partie IV](/04-supervision-journalisation/)) : mesurer ce que vivent les utilisateurs, et
+  n'alerter que si quelqu'un doit agir.
+- **Réagir** ([partie V](/05-gestion-incidents/)) : déclarer tôt, prioriser, informer, notifier à temps, et
+  apprendre sans chercher de coupable.
+- **Tenir** ([partie VI](/06-disponibilite-resilience/)) : supprimer les points de défaillance unique, tester
+  les pannes avant qu'elles n'arrivent, piloter par le budget d'erreur.
+- **Respecter le droit** ([partie VII](/07-conformite-accessibilite/)) : savoir quels textes s'appliquent, et
+  garder les preuves.
+- **Assembler** ([partie VIII](/08-cas-pratiques/)) : les mêmes principes valent pour douze personnes et pour
+  une banque. La meilleure solution est celle que l'équipe sait exploiter.
 
 <KeyConcept title="La question qui traverse tout le cours">
-  Une sauvegarde jamais restaurée, une alerte jamais déclenchée, une bascule jamais exercée, une
-  obligation jamais vérifiée dans le texte : à chaque fois, on croit que cela marche. Le métier
-  de l'exploitant consiste à remplacer ces croyances par des preuves.
+  Une sauvegarde jamais restaurée, une alerte jamais déclenchée, une bascule jamais exercée : chaque fois, on
+  **croit** que cela marche. Le métier de l'exploitant est de remplacer ces croyances par des preuves.
 </KeyConcept>
 
 ## Liste de contrôle de l'exploitant
 
 À copier dans le wiki de l'équipe et à revoir chaque trimestre.
 
-```markdown
+```markdown wrap
 ## Données et continuité
 - [ ] Objectifs de RPO et de RTO fixés par scénario, avec le métier
 - [ ] Sauvegardes chiffrées, dont une copie hors site et immuable, administrée par des comptes séparés
@@ -165,6 +150,5 @@ ISO/IEC/IEEE 14764 (maintenance du logiciel), ISO/IEC 20000-1 (management des se
 ISO/IEC 27001 et 27002 (sécurité de l'information), ISO 22301 (continuité d'activité), ITIL 4
 (gestion des services), référentiel HDS, RGAA et norme EN 301 549.
 
-Le droit et les référentiels évoluent vite : les dates du livre sont arrêtées au
-7 décembre 2026. Avant d'appliquer une règle juridique ou normative, vérifiez sa version en
-vigueur sur la source officielle.
+Le droit et les référentiels changent vite. Ceux de ce cours sont vérifiés à **fin décembre 2026** : avant
+d'appliquer une règle, lisez sa version en vigueur.

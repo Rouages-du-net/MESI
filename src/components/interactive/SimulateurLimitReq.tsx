@@ -12,7 +12,7 @@ interface Reglage {
 }
 
 const SCENARIOS: Reglage[] = [
-  { libelle: 'Essai du livre : 10 validations simultanées', debit: '2', burst: '5', nodelay: false, nombre: '10', cadence: '0' },
+  { libelle: 'Essai du cas : 10 validations simultanées', debit: '2', burst: '5', nodelay: false, nombre: '10', cadence: '0' },
   { libelle: 'Client normal : 2 validations à environ 3 s d’écart', debit: '2', burst: '5', nodelay: false, nombre: '2', cadence: '0,33' },
   { libelle: 'Robot : 30 requêtes à 10 par seconde', debit: '2', burst: '5', nodelay: false, nombre: '30', cadence: '10' },
   { libelle: 'Catalogue : 60 requêtes simultanées, nodelay', debit: '20', burst: '40', nodelay: true, nombre: '60', cadence: '0' },

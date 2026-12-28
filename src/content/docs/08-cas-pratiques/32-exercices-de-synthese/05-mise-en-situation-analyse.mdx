@@ -1,6 +1,6 @@
 ---
 title: "Mise en situation (1/2) : analyse et architecture"
-description: "Exercice intégral guidé sur une plateforme fictive de cours en ligne : traduire une disponibilité de 96,2 % en heures et en incidents, classer les risques, chiffrer une heure d'arrêt, fixer RPO et RTO, puis proposer une architecture, une stratégie de sauvegarde et une diffusion des vidéos."
+description: "Une plateforme de cours en ligne à redresser : mesurer, classer les risques, fixer RPO et RTO, choisir une architecture."
 sidebar:
   order: 5
 ---
@@ -16,17 +16,15 @@ import ReponseNumerique from '@/components/interactive/ReponseNumerique';
 import ExplorateurMtbfMttr from '@/components/interactive/ExplorateurMtbfMttr';
 import CalculateurDiffusionVideo from '@/components/interactive/CalculateurDiffusionVideo';
 
-Cet exercice mobilise tout le cours. Il se fait en cinq parties : **A** analyse, **B**
-architecture (cette page), puis **C** supervision, **D** conformité et **E** plan d'action
-([page suivante](/08-cas-pratiques/32-exercices-de-synthese/06-mise-en-situation-plan/)).
-Chaque étape propose d'abord une question à traiter seul, des vérifications interactives, puis un
-corrigé replié : ouvrez-le **après** avoir rédigé votre réponse.
+Cet exercice mobilise tout le cours, en cinq parties : **A** analyse, **B** architecture (cette page), puis
+**C** supervision, **D** conformité et **E** plan d'action
+([page suivante](/08-cas-pratiques/32-exercices-de-synthese/06-mise-en-situation-plan/)). À chaque étape,
+rédigez d'abord votre réponse, puis ouvrez le corrigé.
 
 <TeacherNote title="Déroulement conseillé">
-  Distribuer le contexte la veille. Partie A en 1 h 30 (le calculateur de la page suivante permet
-  de reprendre les chiffres de A1 et A3), partie B en 1 h 30 avec un schéma au tableau. Les
-  corrigés sont des propositions argumentées : accepter toute réponse qui justifie ses choix par
-  les contraintes du cas (équipe de cinq personnes, croissance × 3, données de mineurs).
+  Distribuez le contexte la veille. Partie A : 1 h 30 ; partie B : 1 h 30, avec un schéma au tableau. Les
+  corrigés sont des propositions : acceptez toute réponse justifiée par les contraintes du cas (équipe de
+  cinq personnes, croissance × 3, données de mineurs).
 </TeacherNote>
 
 ## Le contexte
@@ -45,14 +43,13 @@ de cours en ligne pour lycéens et étudiants, accessible à l'adresse `cours.ex
 
 **L'état initial** :
 
-- un seul serveur virtuel (8 vCPU, 16 Go de mémoire) porte l'application, la base PostgreSQL et
-  les vidéos, servies directement depuis le disque ;
-- une sauvegarde hebdomadaire de la base, sur un disque du même fournisseur, jamais restaurée ;
-- journaux locaux, jamais lus, conservés sans limite ; aucune supervision ;
-- un prestataire de mesure d'audience et un outil d'envoi de courriels, tous deux hébergés hors de
-  l'Union européenne ;
-- disponibilité mesurée sur les douze derniers mois (reconstituée à partir des journaux du serveur
-  web) : **96,2 %** ; temps moyen de rétablissement : **4 h 30**.
+- un seul serveur virtuel (8 vCPU, 16 Go de mémoire) porte l'application, la base PostgreSQL et les vidéos ;
+- la base est sauvegardée une fois par semaine, sur un disque du même fournisseur, et n'a jamais été
+  restaurée ;
+- les journaux sont locaux, jamais lus, gardés sans limite ; aucune supervision ;
+- la mesure d'audience et l'envoi de courriels sont hébergés hors de l'Union européenne ;
+- disponibilité des douze derniers mois, d'après les journaux du serveur web : **96,2 %** ; temps moyen de
+  rétablissement : **4 h 30**.
 
 ## A. Analyse
 
@@ -82,33 +79,26 @@ de cours en ligne pour lycéens et étudiants, accessible à l'adresse `cours.ex
   />
 </ExerciseBlock>
 
-L'explorateur du [chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/02-mtbf-mttr/)
-est réglé sur le cas : un incident toutes les 114 heures environ (MTBF) et 4 h 30 pour rétablir
-(MTTR). Ramenez le MTTR à 45 minutes sans toucher au nombre de pannes : que devient la
-disponibilité ?
+L'explorateur du [chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/02-mtbf-mttr/) est
+réglé sur le cas : un incident toutes les 114 heures environ (MTBF), 4 h 30 pour rétablir (MTTR). Ramenez le
+MTTR à 45 minutes, avec autant de pannes : que devient la disponibilité ?
 
 <ExplorateurMtbfMttr client:visible mtbfInitial={114} mttrInitial={4.5} />
 
 <details>
   <summary>Corrigé de A1</summary>
 
-  Une année compte 8 760 heures ; 3,8 % d'indisponibilité représentent 8 760 × 0,038 ≈
-  **333 heures**, près de 28 heures par mois. Avec un temps moyen de rétablissement de 4 h 30,
-  cela correspond à environ 333 ÷ 4,5 ≈ **74 incidents** dans l'année, plus d'un par semaine.
-  C'est très mauvais : un objectif courant pour ce type de service se situe entre 99,5 %
-  (43,8 heures par an) et 99,9 % (8,8 heures par an).
+  8 760 h × 3,8 % ≈ **333 heures** par an. À 4 h 30 par incident, cela fait environ **74 incidents**, plus
+  d'un par semaine. C'est très mauvais : un tel service vise plutôt 99,5 % (43,8 h par an) à 99,9 % (8,8 h).
 
-  L'explorateur montre les deux leviers : en ramenant seulement le MTTR de 4 h 30 à 45 minutes,
-  la disponibilité passe d'environ 96,2 % à 99,3 %. Détecter et rétablir plus vite rapporte
-  beaucoup, et plus tôt, que d'éviter les pannes.
+  Rétablir en 45 minutes au lieu de 4 h 30 suffit pour passer de 96,2 % à 99,3 %. Détecter et rétablir plus
+  vite rapporte beaucoup, et plus tôt, que d'éviter les pannes.
 
-  Deux réserves de méthode ([chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/01-que-mesurer/)) :
+  Deux réserves ([chapitre 24](/06-disponibilite-resilience/24-mesurer-la-disponibilite/01-que-mesurer/)) :
 
-  - la mesure **en temps** compte une panne à 3 h du matin comme une panne à 20 h, alors que les
-    lycéens travaillent surtout le soir ;
-  - la mesure reconstituée **depuis le serveur web** ne voit pas les pannes du serveur web
-    lui-même (quand il est arrêté, il n'écrit rien). Il faudra mesurer autrement : sonde externe,
-    mesure en requêtes au répartiteur.
+  - une panne à 3 h du matin compte autant qu'une panne à 20 h, alors que les lycéens travaillent le soir ;
+  - un serveur web arrêté n'écrit rien : ses propres pannes manquent au calcul. Il faut une sonde externe et
+    une mesure au répartiteur.
 </details>
 
 ### A2. Les cinq risques principaux
@@ -152,8 +142,8 @@ disponibilité ?
   | 4 | Vidéos servies par le serveur unique : saturation à chaque pointe du soir, impossibilité de tripler l'audience | Moyenne | Élevée | **Élevé** |
   | 5 | Transferts de données hors UE sans analyse ; données de mineurs ; journaux conservés sans limite | Moyenne (sanction, atteinte aux personnes) | Moyenne | Moyen |
 
-  Les quatre premiers sont au même niveau ; la perte de la base passe en tête parce qu'elle est
-  **irréversible**. La grille donne des niveaux, pas des scores.
+  Les quatre premiers sont au même niveau. La perte de la base passe en tête parce qu'elle est
+  **irréversible**.
 </details>
 
 ### A3. Combien coûte une heure d'arrêt ?
@@ -187,11 +177,10 @@ disponibilité ?
   Total :                                                    1 085 € par heure
   ```
 
-  **Limite principale** : dans un modèle par abonnement, une heure d'arrêt ne fait pas perdre
-  directement 285 € : les abonnés ont déjà payé. La perte réelle passe par les
-  **désabonnements**, qui dépendent de la fréquence et du moment des pannes (veille d'examen)
-  plus que de leur durée cumulée. Le chiffre sert à **comparer des options**, pas à établir une
-  comptabilité.
+  **La limite principale.** Le [chapitre 1](/01-fondamentaux/01-introduction/01-definition/) compte la marge
+  perdue, pas le chiffre d'affaires. Ici, même les 285 € sont un maximum : les abonnés ont déjà payé. La vraie
+  perte vient des **désabonnements**, qui dépendent surtout de la fréquence et du moment des pannes (la veille
+  d'un examen). Ce chiffre sert à **comparer des options**, pas à tenir une comptabilité.
 </details>
 
 ### A4. Objectifs de reprise
@@ -273,15 +262,14 @@ disponibilité ?
 
   Choix justifiés :
 
-  - deux serveurs d'application dans deux zones, chacun capable de porter seul la charge
-    actuelle ([chapitre 21](/06-disponibilite-resilience/21-architectures-haute-disponibilite/01-points-de-defaillance/)) ;
-  - une réplique **asynchrone** et une bascule **manuelle**, adaptées à une petite équipe : une
-    bascule automatique mal réglée crée plus de pannes qu'elle n'en évite
-    ([chapitre 22](/06-disponibilite-resilience/22-redondance-et-bascule/03-bascule-et-split-brain/)) ;
-  - les vidéos sortent du serveur, ce qui supprime à la fois un point de défaillance unique et
-    la principale cause de saturation ;
-  - ni actif-actif multirégion, ni base distribuée. Les prix dépendent du fournisseur et changent
-    souvent : on compare les devis sur la base de ce schéma.
+  - **Deux serveurs d'application**, dans deux zones, chacun capable de porter seul la charge
+    ([chapitre 21](/06-disponibilite-resilience/21-architectures-haute-disponibilite/01-points-de-defaillance/)).
+  - **Réplique asynchrone, bascule manuelle** : mal réglée, une bascule automatique crée plus de pannes
+    qu'elle n'en évite
+    ([chapitre 22](/06-disponibilite-resilience/22-redondance-et-bascule/03-bascule-et-split-brain/)).
+  - **Vidéos hors du serveur** : un point de défaillance et la principale cause de saturation disparaissent.
+  - **Ni actif-actif sur deux régions, ni base distribuée** : trop complexe. Ce schéma sert de base pour
+    comparer des devis.
 </details>
 
 ### B6. Stratégie de sauvegarde
@@ -297,17 +285,16 @@ disponibilité ?
 <details>
   <summary>Corrigé de B6</summary>
 
-  - **Base** : archivage continu des journaux de transactions de PostgreSQL et sauvegarde
-    physique quotidienne vers la seconde région ; export logique quotidien avec la rétention
-    « grand-père, père, fils » ([chapitre 9](/03-sauvegarde-continuite/09-strategies-de-sauvegarde/04-retention/)) ;
-  - **preuve** : test automatique hebdomadaire de restauration et restauration complète
-    chronométrée chaque trimestre ([chapitre 11](/03-sauvegarde-continuite/11-tests-de-restauration/02-controler-et-restaurer-automatiquement/)) ;
-  - **vidéos sources** : stockage objet avec versions et réplication vers la seconde région, plus
-    une copie immuable de la totalité des 5 To ;
-  - **copie immuable** : stockage objet verrouillé en mode conformité, administré par des comptes
-    distincts de ceux de la production ;
-  - **clé de chiffrement** conservée hors de la plateforme : une sauvegarde chiffrée dont la clé a
-    disparu avec le compte est perdue.
+  - **Base** : archivage continu et sauvegarde physique quotidienne vers la seconde région ; export logique
+    quotidien, avec une rétention
+    « [grand-père, père, fils](/03-sauvegarde-continuite/09-strategies-de-sauvegarde/04-retention/) ».
+  - **Vidéos sources** : stockage objet avec versions, répliqué vers la seconde région, plus une copie
+    immuable des 5 To.
+  - **Copie immuable** : stockage verrouillé en mode conformité, avec des comptes distincts de la production.
+  - **Clé de chiffrement** : gardée hors de la plateforme. Si elle disparaît avec le compte, la sauvegarde est
+    perdue.
+  - **Preuve** : [restauration automatique](/03-sauvegarde-continuite/11-tests-de-restauration/02-controler-et-restaurer-automatiquement/)
+    chaque semaine, restauration complète chronométrée chaque trimestre.
 </details>
 
 ### B7. Diffuser les vidéos
@@ -329,8 +316,8 @@ disponibilité ?
   />
 </ExerciseBlock>
 
-Faites varier les hypothèses, en particulier la part d'abonnés connectés en même temps à la
-pointe du soir (5 % est une hypothèse du cours, pas une donnée du cas) :
+Faites varier les hypothèses, surtout la part d'abonnés connectés en même temps le soir (5 % est une
+hypothèse, pas une donnée du cas) :
 
 <CalculateurDiffusionVideo client:visible />
 
@@ -340,25 +327,21 @@ pointe du soir (5 % est une hypothèse du cours, pas une donnée du cas) :
   1,5 Mbit/s × 3 600 s ÷ 8 = 675 Mo par heure, arrondis à 0,7 Go. Volume :
   50 000 × 4 × 0,7 ≈ **140 To par mois**, et trois fois plus dans deux ans.
 
-  Ramené à un débit moyen, 140 To en 30 jours font environ 0,43 Gbit/s, ce qui paraît modeste.
-  Mais l'audience se concentre le soir : si 5 % des abonnés regardent en même temps, il faut
-  2 500 × 1,5 Mbit/s = **3,75 Gbit/s**, et plus de 11 Gbit/s dans deux ans. Un serveur unique
-  relié en 1 Gbit/s plafonne vers 660 flux simultanés. Il faut donc un **réseau de diffusion de
-  contenu**, avec le stockage objet comme origine, et une diffusion en **débit adaptatif** (le
-  lecteur choisit la qualité selon la connexion de l'élève). Ce volume est aussi le premier poste
-  de coût à négocier.
+  - **Débit moyen** : 140 To en 30 jours, soit environ 0,43 Gbit/s. Cela paraît modeste.
+  - **Pointe du soir** : si 5 % des abonnés regardent en même temps, 2 500 × 1,5 Mbit/s = **3,75 Gbit/s**, et
+    plus de 11 Gbit/s dans deux ans. Un serveur relié en 1 Gbit/s plafonne vers 660 flux.
+
+  Il faut donc un **réseau de diffusion de contenu**, avec le stockage objet comme origine, et un **débit
+  adaptatif** : le lecteur choisit la qualité selon la connexion. C'est aussi le premier coût à négocier.
 </details>
 
 <CommonError title="Dimensionner sur le débit moyen">
-  Le débit moyen d'un mois lisse les nuits creuses et les soirées pleines. Une plateforme
-  éducative a des pointes marquées (soirée, veille d'examen) : c'est la pointe qui sature le
-  serveur et qui dimensionne la diffusion.
+  Une moyenne sur un mois mélange les nuits creuses et les soirs d'avant examen. C'est la pointe qui sature.
 </CommonError>
 
 <KeyConcept title="Ce que la partie B doit montrer">
-  Chaque choix d'architecture répond à un risque de la partie A et à un objectif de A4, et reste
-  à la portée de l'équipe. Une architecture qu'on ne sait ni expliquer ni faire basculer est un
-  nouveau risque.
+  Chaque choix répond à un risque de la partie A et à un objectif de A4, et reste à la portée de l'équipe. Une
+  architecture qu'on ne sait pas faire basculer est un nouveau risque.
 </KeyConcept>
 
 La suite de l'exercice : [supervision, conformité et plan d'action](/08-cas-pratiques/32-exercices-de-synthese/06-mise-en-situation-plan/).

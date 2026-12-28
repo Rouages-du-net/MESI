@@ -97,7 +97,7 @@ export default function BilanQuestionnaire() {
                         Chapitre {c} : {page.titre}
                       </a>
                     ) : (
-                      <>Chapitre {c} du livre (pas encore adapté dans le cours)</>
+                      <>Chapitre {c}</>
                     )}
                   </li>
                 );
