@@ -58,7 +58,7 @@ Objectif : 95 % des requêtes en moins de 200 ms`}
     { text: "Moyenne de 264 ms, mais l'objectif est atteint : 95 % des requêtes sont sous 200 ms.", correct: true },
     { text: "Moyenne de 120 ms : l'objectif est atteint.", correct: false },
   ]}
-  explanation="Moyenne : (95 × 120 + 5 × 3 000) / 100 = 264 ms. Elle ne décrit aucune requête réelle : 95 utilisateurs ont attendu 120 ms, 5 ont attendu 3 s. Le 95ᵉ percentile (p95) vaut 120 ms, l'objectif est atteint. Le p99 vaut 3 000 ms et montre les 5 utilisateurs mécontents. On fixe donc les objectifs de latence en percentiles, souvent deux à la fois (par exemple p95 et p99)."
+  explanation="Moyenne : (95 × 120 + 5 × 3 000) / 100 = 264 ms. Elle ne décrit aucune requête réelle : 95 utilisateurs ont attendu 120 ms, 5 ont attendu 3 s. Le 95ᵉ percentile (p95) vaut 120 ms, l'objectif est atteint (un outil qui interpole entre deux valeurs peut afficher un autre p95 : le changement tombe ici exactement au 95ᵉ rang). Le p99 vaut 3 000 ms et montre les 5 utilisateurs mécontents. On fixe donc les objectifs de latence en percentiles, souvent deux à la fois (par exemple p95 et p99)."
 />
 
 ### Où mesurer ?

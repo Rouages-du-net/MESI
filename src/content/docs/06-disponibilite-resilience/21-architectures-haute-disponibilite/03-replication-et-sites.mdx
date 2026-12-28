@@ -100,6 +100,9 @@ wal_level = replica
   écriture et le risque de blocage vu plus haut. Les exigences s'écrivent **par scénario** :
   « RPO = 0 pour la panne d'un équipement ou d'une salle, RPO inférieur à 1 minute pour un
   sinistre régional ».
+
+  Le « zéro perte » porte sur les transactions **confirmées**. Avec PostgreSQL, une transaction
+  annulée par le client pendant qu'elle attend la réplique reste écrite sur le primaire seul.
 </CommonError>
 
 ## Plusieurs sites

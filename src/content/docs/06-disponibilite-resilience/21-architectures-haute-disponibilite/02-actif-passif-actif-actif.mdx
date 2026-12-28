@@ -61,6 +61,11 @@ La durée de la bascule additionne trois étapes :
 
 ```bash wrap
 # /etc/keepalived/keepalived.conf sur le primaire (exemple)
+global_defs {
+    enable_script_security            # refuser un script modifiable par un autre que root
+    script_user root
+}
+
 vrrp_script verifier_nginx {
     script "/usr/bin/pgrep -x nginx"   # le service tourne-t-il ?
     interval 2
@@ -86,7 +91,7 @@ vrrp_instance VI_1 {
 
 `nopreempt` évite une seconde coupure : quand le primaire revient, il ne reprend pas
 l'adresse tout de suite. On choisit le moment du retour, après avoir compris la panne.
-Évitez l'authentification VRRP par mot de passe, abandonnée par la version 3 du protocole et
+Évitez l'authentification VRRP par mot de passe, retirée du protocole depuis 2004 et
 qui ne protège rien : isolez plutôt le réseau sur lequel circulent les signaux.
 
 <CommonError title="Deux nœuds actifs en même temps (split-brain)">
@@ -161,6 +166,9 @@ def pret():
         return jsonify(statut="arrêt en cours"), 503
     return jsonify(statut="ok"), 200
 ```
+
+À l'arrêt, le serveur répond d'abord 503, puis attend que le répartiteur l'ait constaté (nombre
+d'échecs exigé × intervalle entre deux vérifications) avant de s'arrêter vraiment.
 
 <CommonError title="Tester la base de données dans la vérification de santé du répartiteur">
   Si chaque serveur répond « en panne » dès que la base de données est lente, une simple

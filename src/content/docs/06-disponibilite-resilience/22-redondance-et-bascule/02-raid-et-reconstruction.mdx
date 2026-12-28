@@ -106,9 +106,11 @@ Une grappe dégradée ne se signale pas toute seule : le serveur continue de fon
 normalement. Il faut une **alerte** :
 
 ```bash wrap
-# Adresse des alertes (Debian, Ubuntu ; /etc/mdadm.conf sur Red Hat et dérivés)
-echo "MAILADDR exploitation@exemple.fr" | sudo tee -a /etc/mdadm/mdadm.conf
-# Le service de surveillance (mdmonitor) doit être actif ; tester l'envoi d'une alerte :
+# Adresse des alertes. Debian et Ubuntu livrent déjà « MAILADDR root », et mdadm ne lit que
+# la première adresse : on remplace la ligne, en ajouter une seconde serait sans effet.
+sudo sed -i 's/^MAILADDR .*/MAILADDR exploitation@exemple.fr/' /etc/mdadm/mdadm.conf
+# (fichier /etc/mdadm.conf sur Red Hat et dérivés)
+# Il faut un serveur de messagerie local et le service mdmonitor actif. Tester l'envoi :
 sudo mdadm --monitor --scan --test --oneshot
 ```
 

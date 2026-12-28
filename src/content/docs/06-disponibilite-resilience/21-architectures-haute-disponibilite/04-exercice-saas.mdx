@@ -110,6 +110,10 @@ soit 500 req/s. C'est en dessous du pic de 600 req/s : pour tenir la perte d'une
 au pic, il faudrait 3 serveurs par zone. On l'indique au client comme un choix à faire
 (coût contre service dégradé quelques heures par an).
 
+**Répartiteurs.** Un dans chaque zone, sinon la perte d'une zone pourrait tout arrêter.
+L'adresse virtuelle de keepalived suppose un même réseau local : entre zones, on utilise le plus
+souvent l'adresse flottante ou le répartiteur géré du fournisseur.
+
 **Base de données.** Primaire en zone A, réplique synchrone en zone B (RPO = 0 pour une
 salle, 0,5 ms de plus par écriture), bascule automatique gérée par un outil de gestion de
 groupe (par exemple Patroni avec un stockage de consensus sur trois emplacements). Une
@@ -146,6 +150,10 @@ Ordres de grandeur mensuels chez un hébergeur européen, à actualiser avec des
 | Supervision et alertes | Hébergée en interne et service d'alerte | 120 € |
 | **Total infrastructure** | | **2 050 €** |
 | Exploitation | 10 h par mois de travail d'exploitation | 800 € |
+
+Ce total ne compte ni les trois petits serveurs du magasin de consensus, ni les serveurs
+d'application de Francfort. Ces derniers sont créés le jour du sinistre, à partir de
+l'infrastructure décrite en code : à tester.
 
 <KeyConcept title="Ce que vaut une architecture">
   Une architecture haute disponibilité ne vaut que ce que valent ses **tests** : bascule de

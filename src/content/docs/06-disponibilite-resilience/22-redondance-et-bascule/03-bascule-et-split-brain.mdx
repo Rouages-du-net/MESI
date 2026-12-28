@@ -168,6 +168,10 @@ Les anciens noms de paramètres `ipaddr`, `login` et `passwd`, que l'on trouve d
 de documentations, sont encore acceptés mais dépréciés. `password_script` évite de laisser le
 mot de passe en clair dans l'historique du shell et dans la configuration affichée.
 
+Avec deux nœuds, une coupure du lien peut pousser chacun à éteindre l'autre au même instant. On
+donne une avance à l'un des deux : `pcmk_delay_base=5s` sur l'agent `isoler-noeud1` laisse au
+nœud 1 cinq secondes pour agir le premier.
+
 <CommonError title="Croire que la base de données s'en occupe">
   La réplication synchrone de PostgreSQL avec
   `synchronous_standby_names = 'ANY 1 (standby1, standby2)'` est un **commit au quorum** :
