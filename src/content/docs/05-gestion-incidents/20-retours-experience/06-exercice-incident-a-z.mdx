@@ -105,8 +105,8 @@ en charge).
   Depuis 9 h 15 environ, l'application est très lente et beaucoup de pages
   finissent en erreur. Tous les utilisateurs sont concernés.
 
-  Nos équipes sont mobilisées et une piste est à l'étude. Vos données
-  enregistrées ne sont pas en cause.
+  Nos équipes sont mobilisées et une piste est à l'étude. Nous vérifions que
+  vos données enregistrées ne sont pas touchées et vous le confirmerons.
 
   Prochaine information : 10 h 10 au plus tard, sur notre page de statut.
 
@@ -114,7 +114,8 @@ en charge).
   ```
 
   - Ni base de données ni version citées : jargon, et cause non confirmée.
-  - « Vos données ne sont pas en cause » n'est écrit que parce que rien n'indique le contraire.
+  - Rien n'indique que les données soient touchées, mais personne ne l'a vérifié : on l'écrit
+    ainsi.
   - Prochain point environ 30 minutes plus tard : c'est la cadence des P1
     ([chapitre 19](/05-gestion-incidents/19-communication/01-principes-et-publics/)).
   - « 9 h 15 » est l'heure connue à ce moment-là (erreurs massives). L'analyse fera remonter
@@ -165,8 +166,13 @@ en charge).
     FROM pg_stat_activity
     WHERE backend_type = 'client backend'
       AND state = 'active'
-      AND query LIKE 'SELECT * FROM tasks%team_members%';
+      AND pid <> pg_backend_pid()          -- ne pas se couper soi-même
+      AND query ILIKE 'select%from tasks%team_members%';
     ```
+
+    On lance d'abord la même requête avec `SELECT pid, query` pour voir ce qu'elle vise.
+    `pg_cancel_backend(pid)`, moins brutal, annule la requête sans fermer la connexion : on
+    l'essaie en premier.
 
   - **(d) à reporter.** Créer un index sur une base saturée la charge encore plus, et un
     `CREATE INDEX` ordinaire bloque les écritures sur la table : on utilisera
@@ -248,8 +254,8 @@ revenus à la normale. Vous surveillez jusqu'à 10:10, puis déclarez le rétabl
   à la version précédente ; la nouvelle vue « tâches de mon équipe » est
   donc temporairement indisponible.
 
-  Aucune donnée n'a été perdue. Un compte rendu détaillé vous sera adressé
-  dans les cinq jours ouvrés.
+  Nous l'avons vérifié : aucune donnée n'a été perdue. Un compte rendu
+  détaillé vous sera adressé dans les cinq jours ouvrés.
 
   Nous vous prions de nous excuser pour cette interruption.
   ```
@@ -263,7 +269,7 @@ revenus à la normale. Vous surveillez jusqu'à 10:10, puis déclarez le rétabl
 
 L'incident remplit plusieurs critères de REX (page 1) : P1, intervention d'urgence en
 production, budget d'erreur consommé. Listez les facteurs contributifs, barrière par barrière,
-puis proposez trois actions avec type, responsable et critère de vérification.
+puis proposez trois ou quatre actions avec type, responsable et critère de vérification.
 
 <details>
   <summary>Corrigé de la question 7</summary>

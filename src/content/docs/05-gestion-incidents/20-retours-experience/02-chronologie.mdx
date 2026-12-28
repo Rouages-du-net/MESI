@@ -108,7 +108,11 @@ Une fois la chronologie établie, on en tire les durées qui alimentent les indi
 | Rétablissement | Début → retour à la version 2.3.0 vérifié par les sondes (11:45) | 1 h 15 |
 
 Le rétablissement de 10:50 n'a pas tenu : l'incident ne s'arrête qu'au rétablissement
-**durable**, vérifié par les mêmes sondes que la détection. Et le rétablissement n'est pas la
+**durable**, vérifié par les mêmes sondes que la détection. La rechute est bien plus rapide que la
+première saturation : au retour du service, tous les clients bloqués reviennent en même temps, et
+leurs requêtes en attente s'accumulent en mémoire.
+
+Le rétablissement n'est pas la
 résolution : la cause (la fuite de la version 2.3.1) ne disparaît qu'avec la version 2.3.2,
 dans le cadre de la gestion du problème.
 

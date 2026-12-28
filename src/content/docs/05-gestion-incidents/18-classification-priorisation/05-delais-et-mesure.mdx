@@ -71,8 +71,8 @@ Un suivi naïf soustrait l'heure d'ouverture de l'heure de résolution et compar
 Il passe à côté de cinq points : le point de départ (impact ou ticket), les heures ouvrées, les
 jours fériés, les pauses, et les incidents encore ouverts. La version suivante les prend en
 compte. Les pauses sont **ramenées à la durée de l'incident et fusionnées** : sans cette
-précaution, une pause saisie après le rétablissement *allongerait* la durée en décompte
-24 h/24, et deux pauses qui se chevauchent compteraient double.
+précaution, une pause saisie après le rétablissement raccourcirait la durée et masquerait un
+dépassement, et deux pauses qui se chevauchent compteraient double.
 
 <details>
   <summary>Le script delais.py</summary>
