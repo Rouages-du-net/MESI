@@ -52,7 +52,7 @@ Règles de conception :
   rouge à chaque fausse alerte inquiète pour rien ; une page qui reste verte pendant une panne
   réelle se discrédite.
 - **États simples**, et les mêmes partout : opérationnel, dégradé, partiellement
-  indisponible, indisponible, maintenance.
+  indisponible, indisponible, maintenance. L'état général dépend du service le plus touché.
 - **Abonnement** par courriel ou autre canal, pour que les clients n'aient pas à rafraîchir
   la page.
 - **Historique honnête**, avec des règles de calcul annoncées. Un historique vide, alors que
@@ -71,7 +71,7 @@ Ce que montre le simulateur :
 - **Mise à jour par une personne** au moment du premier message, elle reste verte 15 minutes
   pendant la panne, mais ne change d'état que 2 fois. La passer au rouge dès la déclaration,
   à 10 h 40, ramène ces 15 minutes à 10 : la page de statut fait partie du premier message.
-- **La disponibilité affichée** dépend des règles : le soir du 16 février, 99,942 % pour le
+- **La disponibilité affichée** dépend des règles : le soir du 16 février, 99,946 % pour le
   portail sur 90 jours ;
   100 % ou 99,973 % pour l'API partenaires, selon qu'on compte ou non ses 35 minutes de
   lenteurs. Peu importe la règle, pourvu qu'elle soit écrite sur la page et la même que celle

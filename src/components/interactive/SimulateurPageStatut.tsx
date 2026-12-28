@@ -216,8 +216,9 @@ export default function SimulateurPageStatut() {
           </dl>
         </div>
         <p className="outil-note">
-          Scénario reconstitué : la sonde passe en alerte après 7 minutes d’échecs consécutifs (10 h 36, comme dans le
-          ticket) et revient au vert au premier succès. La fausse alerte de 10 h 10 (4 minutes, incident réseau du côté
+          Scénario reconstitué : la sonde passe en alerte après 7 échecs de suite, à raison d’un essai par minute
+          (de 10 h 30 à 10 h 36, comme dans le ticket) et revient au vert au premier succès.
+          La fausse alerte de 10 h 10 (4 minutes, incident réseau du côté
           de la sonde) est ajoutée pour l’exercice.
         </p>
       </div>

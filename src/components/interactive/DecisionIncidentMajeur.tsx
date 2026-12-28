@@ -27,12 +27,12 @@ const SCENARIOS: { libelle: string; s: Situation }[] = [
     s: { ...INITIALE, symptome: 'oui', serviceCritique: true, partUtilisateurs: 1, priorite: 'P1', dureeMin: 30, piste: false },
   },
   {
-    libelle: 'Export PDF en panne depuis 2 h',
+    libelle: 'Paie très lente depuis 2 h',
     s: { ...INITIALE, symptome: 'oui', partUtilisateurs: 0.4, priorite: 'P2', dureeMin: 120, piste: true },
   },
   {
     libelle: 'Clic sur un lien d’hameçonnage',
-    s: { ...INITIALE, symptome: 'doute', partUtilisateurs: 0.01, priorite: 'P3', securite: true, douteCritere: true, dureeMin: 5 },
+    s: { ...INITIALE, symptome: 'doute', partUtilisateurs: 0.01, priorite: 'P2', securite: true, douteCritere: true, dureeMin: 5 },
   },
 ];
 
