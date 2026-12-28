@@ -16,7 +16,7 @@ import DimensionnementJournaux from '@/components/interactive/DimensionnementJou
 
 Centraliser les journaux ne suffit pas à détecter une attaque : encore faut-il les **analyser**
 en continu, ce que demandent la recommandation de la CNIL comme le guide de l'ANSSI
-([chapitre 14](/04-supervision-journalisation/14-journalisation/01-evenements-et-syslog/)). Un **SIEM** (*Security
+([chapitre 14](/04-supervision-journalisation/14-journalisation/05-cadre-et-protection/)). Un **SIEM** (*Security
 Information and Event Management*) est un système de centralisation spécialisé dans la sécurité :
 il normalise les journaux de sécurité, applique des **règles de détection** et des corrélations,
 produit des **alertes** et gère leur traitement par des analystes.
@@ -113,7 +113,7 @@ La répartition des rôles doit être écrite :
 |---|---|
 | Fait fonctionner la chaîne de collecte, garantit sa couverture et sa disponibilité | Écrit et ajuste les règles de détection |
 | Applique les durées de conservation et les droits d'accès | Traite les alertes de sécurité, qualifie les incidents |
-| Traite les alertes d'exploitation ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/)) | Pilote la réponse aux incidents de sécurité avec l'exploitation |
+| Traite les alertes d'exploitation ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/03-regles-d-alerte/)) | Pilote la réponse aux incidents de sécurité avec l'exploitation |
 
 En cas d'externalisation de la détection, le guide de l'ANSSI recommande de recourir à un
 prestataire qualifié **PDIS** (prestataire de détection des incidents de sécurité,
@@ -265,7 +265,7 @@ périodes. Si la sécurité et la recherche plein texte priment (enquêtes, règ
 conservation d'un an des journaux d'authentification), la pile Elastic ou OpenSearch,
 correctement sécurisée, est plus adaptée. Dans les deux cas : même schéma de champs, agents
 parlant un protocole ouvert, durées de conservation automatisées, et une alerte quand une source
-cesse d'envoyer ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/01-ligne-de-commande/)).
+cesse d'envoyer ([chapitre 16](/04-supervision-journalisation/16-analyser-alerter-detecter/05-superviser-la-supervision/)).
 
 </details>
 

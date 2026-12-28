@@ -47,11 +47,10 @@ problème.
 
 <TeacherNote title="D'où viennent ces chiffres">
   <p>
-    Le livre tire les durées au hasard (script Python, graine 42) et obtient 265, 121, 154,
-    195 et 3 417 ms. L'outil utilise des durées réparties de façon déterministe selon les
+    Un tirage au hasard (script Python, graine 42) donne 265, 121, 154, 195 et 3 417 ms. L'outil utilise des durées réparties de façon déterministe selon les
     mêmes lois normales (120 ± 20 ms et 3 000 ± 400 ms), d'où des valeurs voisines et
     stables. La conclusion est la même. Les centiles sont calculés par la méthode du rang le
-    plus proche, comme dans le script du livre.
+    plus proche.
   </p>
 </TeacherNote>
 
@@ -77,7 +76,8 @@ http_request_duration_seconds_bucket{route="/commande",le="+Inf"} 1000
 Sur cet exemple, le p50 vaut environ 0,107 s, le p90 0,247 s, le p95 0,404 s. Le p99, lui,
 vaut… exactement 1 : le rang visé (990) est atteint pile à la borne de la tranche `le="1"`.
 Au-delà, pour le p99,9, la fonction renvoie encore 1, faute de mieux. L'explorateur de la page
-[PromQL](/04-supervision-journalisation/13-superviser/04-promql/) permet de le vérifier.
+[PromQL](/04-supervision-journalisation/13-superviser/04-promql/) permet de vérifier les valeurs du
+p50 au p99.
 
 Deux conséquences pratiques :
 
@@ -91,7 +91,7 @@ l'application. La documentation de Prometheus le dit : ces centiles **ne s'agrè
 entre instances. Pour un service à plusieurs instances, l'histogramme est le bon choix.
 
 <CommonError title="Faire la moyenne de centiles">
-  La moyenne des p95 de deux serveurs n'est pas le p95 de l'ensemble. Dans l'exemple du livre,
+  La moyenne des p95 de deux serveurs n'est pas le p95 de l'ensemble. Prenons deux serveurs :
   la moyenne des p95 de `web1` (0,338 s) et `web2` (1,734 s) donne 1,036 s, alors que le p95
   réel du service, calculé sur la somme des histogrammes, est de 1,61 s : `web2` sert deux
   fois plus de requêtes et pèse deux fois plus. Pour agréger, on additionne les histogrammes.

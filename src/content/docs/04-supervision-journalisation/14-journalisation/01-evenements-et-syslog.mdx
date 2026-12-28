@@ -72,7 +72,7 @@ Chaque famille a ses lecteurs, ses règles d'accès et sa durée de conservation
 | **Applicatifs** | Traitements, erreurs, appels externes | Journal JSON d'une API, journal de PostgreSQL | Développement, exploitation |
 | **D'accès** | Une ligne par requête reçue | Journal d'accès nginx ou Apache, journal d'un mandataire (*proxy*) | Exploitation, sécurité |
 | **D'audit** | Qui a fait quoi sur quelle ressource, surtout les actions privilégiées | `auditd`, journal d'audit d'une base, historique d'administration d'un service en nuage | Sécurité, contrôle interne |
-| **De sécurité** | Authentifications, élévations de privilèges, blocages | `auth.log`, journal de sécurité Windows, pare-feu, VPN, antivirus | Sécurité (SOC) |
+| **De sécurité** | Authentifications, élévations de privilèges, blocages | `auth.log`, journal de sécurité Windows, pare-feu, VPN, antivirus | Équipe de surveillance de la sécurité (SOC) |
 
 <KeyConcept title="Classer aussi par contenu et par usage">
   Les frontières ne sont pas étanches : une ligne d'accès contient une adresse IP, donc une

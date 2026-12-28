@@ -32,7 +32,7 @@ parcourt leur contenu.
 Chaque combinaison distincte d'étiquettes crée un flux. Une étiquette dont les valeurs sont
 nombreuses (identifiant de trace, d'utilisateur, adresse IP, chemin d'URL avec identifiants)
 multiplie les flux et dégrade fortement Loki. Comme pour les métriques Prometheus
-([chapitre 13](/04-supervision-journalisation/13-superviser/01-superviser-et-observer/)), les étiquettes doivent avoir peu de
+([chapitre 13](/04-supervision-journalisation/13-superviser/02-lire-une-mesure/)), les étiquettes doivent avoir peu de
 valeurs possibles ; le reste reste dans la ligne et se filtre à la lecture.
 
 Le nombre maximal de flux est le produit des nombres de valeurs de chaque étiquette. Cochez les
@@ -107,7 +107,7 @@ dans l'expression JSON.
 </CommonError>
 
 Testé avec Loki 3.7 et Alloy 1.22 (Loki publié sur `127.0.0.1` uniquement, car il n'a pas
-d'authentification dans cette configuration mono-locataire) : les 1 800 lignes arrivent avec les
+d'authentification dans cette configuration, prévue pour une seule organisation) : les 1 800 lignes arrivent avec les
 étiquettes `env`, `filename`, `level` et `service_name`.
 
 ## Interroger avec LogQL

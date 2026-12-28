@@ -84,7 +84,7 @@ intégré.
 
 PromQL permet le même raisonnement sans script, avec le modificateur `offset`, qui décale une
 requête dans le passé. L'alerte suivante se déclenche si les validations de commande de la
-dernière heure sont moins de moitié de celles de la même heure, une semaine plus tôt :
+dernière heure représentent moins de la moitié de celles de la même heure, une semaine plus tôt :
 
 ```promql
 sum(rate(commandes_validees_total[1h]))
@@ -179,13 +179,13 @@ surveiller l'apparition de gabarits **nouveaux** ou la variation brutale de leur
 <ExerciseBlock title="Choisir une méthode" difficulty={2}>
   <Quiz
     client:visible
-    question="Un fournisseur propose une détection d'anomalies « réglée à contamination = 0,05 », qui signale en moyenne 30 fenêtres par jour sur votre historique. Qu'en déduisez-vous ?"
+    question="Un fournisseur propose une détection d'anomalies « réglée à contamination = 0,05 », qui signale en moyenne 72 fenêtres d'une minute par jour sur votre historique. Qu'en déduisez-vous ?"
     options={[
-      { text: "Votre système a 30 anomalies par jour à corriger.", correct: false },
+      { text: "Votre système a 72 anomalies par jour à corriger.", correct: false },
       { text: "Rien sur votre système : le réglage impose de signaler 5 % des fenêtres de l'historique, quelles qu'elles soient.", correct: true },
       { text: "Il faut passer à contamination = auto pour n'avoir plus aucune alerte.", correct: false },
     ]}
-    explanation="contamination fixe la proportion de points déclarés anormaux à l'entraînement. Le nombre d'alertes découle du réglage, pas de l'état du système. La valeur auto n'est pas zéro : sur des données saines, elle a signalé un quart des fenêtres."
+    explanation="contamination fixe la proportion de points déclarés anormaux à l'entraînement : 5 % des 1 440 minutes d'une journée font 72. Le nombre d'alertes découle du réglage, pas de l'état du système. La valeur auto n'est pas zéro : sur des données saines, elle a signalé un quart des fenêtres."
   />
   <SelectionMultiple
     client:visible
