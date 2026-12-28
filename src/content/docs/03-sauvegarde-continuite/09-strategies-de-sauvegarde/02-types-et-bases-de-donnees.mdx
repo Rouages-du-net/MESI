@@ -75,8 +75,8 @@ Trois méthodes sûres :
 | Méthode | Principe | Restauration | Exemples |
 |---|---|---|---|
 | **Export logique** | La base exporte son contenu dans un état cohérent | Recharger l'export : lent pour une grosse base, mais portable d'une version à l'autre | `pg_dump`, `mysqldump --single-transaction` |
-| **Sauvegarde physique et journaux** | Copie des fichiers de la base, plus l'archivage continu de son journal des transactions | Restaurer la copie, puis rejouer le journal jusqu'à **n'importe quel instant** | `pg_basebackup` et archivage des WAL ; pgBackRest, Barman ; Percona XtraBackup pour MySQL |
-| **Instantané cohérent** | Instantané du volume pris pendant que la base est mise en pause ou prévenue | Revenir à l'instantané | Instantanés de stockage ou de cloud, avec gel du système de fichiers (`fsfreeze`) ou VSS sous Windows |
+| **Sauvegarde physique et journaux** | Copie des fichiers de la base, plus l'archivage continu de son journal des transactions (appelé WAL dans PostgreSQL) | Restaurer la copie, puis rejouer le journal jusqu'à **n'importe quel instant** | `pg_basebackup` et archivage des WAL ; pgBackRest, Barman ; Percona XtraBackup pour MySQL |
+| **Instantané cohérent** | Instantané du volume pris pendant que la base est mise en pause ou prévenue | Revenir à l'instantané | Instantanés de stockage ou de cloud, avec gel du système de fichiers (`fsfreeze`) ou VSS, le service de clichés instantanés de Windows |
 
 ### La restauration à un instant donné
 

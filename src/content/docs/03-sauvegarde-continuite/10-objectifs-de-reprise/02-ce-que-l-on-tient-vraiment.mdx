@@ -18,8 +18,8 @@ erreurs reviennent sans cesse.
 
 ## Le RPO n'est pas l'intervalle des sauvegardes
 
-Une sauvegarde quotidienne qui dure 2 heures, et n'est copiée hors site qu'une heure après sa
-fin. Le pire moment pour un incendie : juste avant que la copie de la nuit suivante soit
+Prenons une sauvegarde quotidienne qui dure 2 heures et n'est copiée hors site qu'une heure après
+sa fin. Le pire moment pour un incendie : juste avant que la copie de la nuit suivante soit
 arrivée hors site. Le dernier point qui survit est alors celui de la veille, et l'on perd
 24 + 2 + 1 = **27 heures**, pas 24.
 
@@ -35,7 +35,7 @@ On oublie tout ce qui précède et suit la copie des données : **détecter** la
 de restaurer, **préparer** des serveurs, **copier**, **remettre en service** les données
 (recharger un export, rejouer des journaux), **vérifier** avant de rouvrir.
 
-Le calculateur reprend l'exemple du livre : restaurer 2 To depuis un stockage objet distant,
+Le calculateur part de cet exemple : restaurer 2 To depuis un stockage objet distant,
 sur un lien de 1 Gbit/s. Essayez ensuite les deux autres scénarios.
 
 <CalculateurReprise client:visible />
@@ -58,7 +58,7 @@ def debit_reseau_mo_s(gbit_s, efficacite=0.8):
     return gbit_s * 1000 / 8 * efficacite
 
 def perte_max_h(intervalle_sauvegarde_h, duree_sauvegarde_h, delai_copie_hors_site_h=0):
-    """Pire cas : la panne survient juste avant la fin de la sauvegarde suivante."""
+    """Pire cas : le sinistre survient juste avant que la sauvegarde suivante soit à l'abri."""
     return intervalle_sauvegarde_h + duree_sauvegarde_h + delai_copie_hors_site_h
 
 debit = debit_reseau_mo_s(1)                                   # 100 Mo/s

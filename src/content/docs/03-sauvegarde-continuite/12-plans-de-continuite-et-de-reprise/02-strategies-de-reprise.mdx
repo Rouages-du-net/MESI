@@ -50,7 +50,8 @@ site tiède, selon AWS).
   gestion des conflits d'écriture.
 - **Le *split-brain*** (cerveau divisé) : après une coupure entre sites, chacun se croit seul
   survivant et accepte des écritures ; les données divergent. Le remède est un **arbitre**
-  (quorum, témoin sur un troisième site) qui décide quel site reste actif.
+  qui décide quel site reste actif : un vote à la majorité (*quorum*), ou un témoin sur un troisième
+  site.
 - **Un site de secours qui tourne n'est pas un site testé.** Seule une bascule réelle, exercée,
   prouve qu'il peut porter la production.
 - **Aucune de ces stratégies ne remplace la sauvegarde** : la réplication recopie la

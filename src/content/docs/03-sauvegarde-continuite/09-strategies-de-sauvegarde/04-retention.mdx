@@ -44,10 +44,13 @@ la fin de janvier, il y a 312 jours. La règle ne couvre pas une année entière
 
 <CommonError title="« 12 mensuelles » pour couvrir un an">
   Une politique écrite « conservation 12 mois » doit se vérifier sur l'outil : avec
-  `--keep-monthly 12`, le point le plus ancien a entre 10 et 11 mois selon le jour du mois. Pour
-  couvrir réellement l'année, gardez 13 mensuelles, ajoutez une annuelle
-  (`--keep-yearly 1`), ou exprimez la règle en durée quand l'outil le permet
-  (`--keep-within-monthly 1y` avec restic).
+  `--keep-monthly 12`, le point le plus ancien a entre 10 et 11 mois selon le jour du mois. Gardez
+  13 mensuelles : vous aurez les fins des douze mois écoulés, en plus du mois en cours. Vous
+  pouvez aussi exprimer la règle en durée quand l'outil le permet (`--keep-within-monthly 1y`
+  avec restic). Dans les deux cas, le point le plus ancien a entre 11 et 12 mois ; pour toujours
+  remonter à 12 mois révolus, il faut 14 mensuelles. Ajouter une seule annuelle
+  (`--keep-yearly 1`) ne change rien : c'est la dernière sauvegarde de l'année **en cours**,
+  donc celle d'aujourd'hui.
 </CommonError>
 
 ## Le script
@@ -64,7 +67,7 @@ if [ "$#" -gt 0 ]; then SOURCES=("$@"); else SOURCES=(/etc /srv/app); fi   # che
 # 1. Sauvegarde (incrémentale : seuls les blocs nouveaux sont envoyés)
 restic backup --tag quotidienne "${SOURCES[@]}"
 
-# 2. Rétention : 7 quotidiennes, 4 hebdomadaires, 13 mensuelles (une année complète)
+# 2. Rétention : 7 quotidiennes, 4 hebdomadaires, 13 mensuelles (douze mois écoulés et le mois en cours)
 restic forget --tag quotidienne --keep-daily 7 --keep-weekly 4 --keep-monthly 13 --prune
 
 # 3. Contrôle de la structure du dépôt et relecture de 5 % des données
@@ -131,7 +134,7 @@ restaurés. La question se traite avec le délégué à la protection des donné
     attendu={21}
     tolerance={0}
     indice="Saisissez 7, 4 et 13 dans le simulateur ; le point le plus ancien doit être le 31 décembre 2025."
-    solution="21 points : une mensuelle de plus, celle de décembre 2025, qui fait couvrir l'année entière."
+    solution="21 points : une mensuelle de plus, celle de décembre 2025. Le point le plus ancien a 343 jours : les douze mois écoulés ont chacun leur point."
   />
 </ExerciseBlock>
 

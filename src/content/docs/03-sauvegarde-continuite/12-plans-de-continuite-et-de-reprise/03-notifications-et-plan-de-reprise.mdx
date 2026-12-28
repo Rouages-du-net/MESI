@@ -19,15 +19,15 @@ import ReponseNumerique from '@/components/interactive/ReponseNumerique';
 |---|---|---|---|
 | **CNIL** | Violation de données personnelles, sauf si elle est peu susceptible d'engendrer un risque pour les personnes | RGPD, art. 33 | 72 heures après en avoir pris connaissance |
 | **Personnes concernées** | Violation présentant un risque **élevé** | RGPD, art. 34 | Dans les meilleurs délais |
-| **ANSSI (CSIRT)** | Incident important, pour les entités soumises à NIS 2 | Directive NIS 2, art. 23, et loi de transposition | Alerte précoce sous 24 heures, notification sous 72 heures, rapport final sous un mois |
-| **Autorité financière** (ACPR, AMF en France) | Incident majeur lié aux TIC, pour les entités soumises à DORA | DORA, art. 19, et règlement délégué (UE) 2025/301 | Notification initiale sous 4 heures après la classification de l'incident comme majeur (au plus tard 24 heures après sa détection), rapport intermédiaire sous 72 heures, rapport final sous un mois |
+| **ANSSI**, au titre de centre de réponse aux incidents (CSIRT) | Incident important, pour les entités soumises à NIS 2 | Directive NIS 2, art. 23, et loi n° 2026-1234, art. 19 | Alerte précoce sous 24 heures, notification sous 72 heures, rapport final sous un mois |
+| **Autorité financière** (en France : ACPR pour les banques et les assurances, AMF pour les marchés) | Incident majeur lié aux TIC, pour les entités soumises à DORA | DORA, art. 19, et règlement délégué (UE) 2025/301 | Notification initiale sous 4 heures après la classification de l'incident comme majeur (au plus tard 24 heures après sa détection), rapport intermédiaire sous 72 heures, rapport final sous un mois |
 | **Police ou gendarmerie** | Pour être indemnisé d'une cyberattaque par une assurance (assurés professionnels) | Code des assurances, art. L. 12-10-1 | Plainte sous 72 heures |
 | **Clients, partenaires** | Selon les contrats | Contrats | Selon les contrats |
 
 En France, la loi de transposition de NIS 2 (n° 2026-1234 du 23 décembre 2026) reprend les délais
 ci-dessus. Un décret doit encore préciser la procédure ([chapitre 27](/07-conformite-accessibilite/27-normes-certifications-reglementations/06-nis-2/)).
 
-Le plan doit indiquer, pour chacune, **qui** décide de notifier, **qui** rédige et **où** se
+Le plan doit indiquer, pour chaque notification, **qui** décide de notifier, **qui** rédige et **où** se
 trouvent les formulaires : à la 70e heure d'une crise, personne n'a le temps de les chercher.
 
 <ExerciseBlock title="Qui prévenir ?" difficulty={2}>
@@ -53,8 +53,8 @@ trouvent les formulaires : à la 70e heure d'une crise, personne n'a le temps de
 
 ## Extrait d'un plan de reprise informatique
 
-**Système** : application de gestion des sinistres. **Objectifs** (analyse d'impact de la page
-1) : RTO 8 h, RPO 1 h.
+**Système** : application de gestion des sinistres. **Objectifs** (analyse d'impact de la
+première page du chapitre) : RTO 8 h, RPO 1 h.
 
 **Dispositif** :
 
@@ -63,10 +63,11 @@ trouvent les formulaires : à la 70e heure d'une crise, personne n'a le temps de
 | Base PostgreSQL (500 Go) | Serveur principal ; journaux archivés en continu | Réplique asynchrone (retard surveillé, alerte au-delà de 5 min) ; sauvegarde de base chaque nuit et journaux archivés sur stockage **immuable** 35 jours |
 | Fichiers (pièces des dossiers, 2 To) | Serveur de fichiers | Sauvegarde dédoublonnée **chaque heure** vers un dépôt sur le site de secours, copie quotidienne immuable |
 | Serveurs d'application | 3 machines virtuelles | Décrits en code, recréés à la demande ; images prêtes |
-| Accès | Répartiteur de charge, nom `sinistres.exemple.fr` (TTL abaissé à 300 s) | Répartiteur prêt ; bascule par changement d'enregistrement DNS |
+| Accès | Répartiteur de charge, nom `sinistres.exemple.fr` (TTL, durée de mise en cache du nom, abaissé à 300 s) | Répartiteur prêt ; bascule par changement d'enregistrement DNS |
 
 **RPO réels** : base, quelques minutes (retard de la réplique) ; fichiers, 1 heure plus la durée
-de la sauvegarde. Pour une corruption ou un rançongiciel : restauration à un instant donné
+de la sauvegarde, donc un peu plus que l'objectif de 1 h : il faut sauvegarder les fichiers plus
+souvent, ou faire accepter l'écart par le métier. Pour une corruption ou un rançongiciel : restauration à un instant donné
 depuis la copie immuable (chapitre 9).
 
 ### Scénario A : perte du site principal (incendie, panne prolongée)

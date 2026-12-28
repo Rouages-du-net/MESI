@@ -77,7 +77,7 @@ test('rétention GFS (chapitre 9, simulateur) : mêmes points que restic forget 
   ]);
   // Le point le plus ancien n'a que 312 jours : 12 mensuelles comptent le mois en cours.
   proche((fin.getTime() - g.at(-1)!.date.getTime()) / 86400000, 312);
-  // Avec 13 mensuelles, l'année est couverte.
+  // Avec 13 mensuelles, les douze mois écoulés ont chacun leur point (le plus ancien a 343 jours).
   const g13 = appliquerRetention(inst, { ...p, mensuelles: 13 });
   assert.equal(g13.length, 21);
   assert.equal(jour(g13.at(-1)!.date), '2025-12-31');
@@ -89,7 +89,9 @@ test('rétention GFS (chapitre 9, simulateur) : mêmes points que restic forget 
   );
   assert.equal(appliquerRetention(inst, { quotidiennes: 14, hebdomadaires: 8, mensuelles: 6 }).length, 23);
   assert.equal(appliquerRetention(inst, { quotidiennes: 30, hebdomadaires: 12, mensuelles: 13 }).length, 48);
-  // Une annuelle : le dernier instantané de 2025 (31 décembre), déjà gardé par les 13 mensuelles
+  // Une seule annuelle n'ajoute rien : c'est la sauvegarde d'aujourd'hui.
+  assert.equal(appliquerRetention(inst, { ...p, annuelles: 1 }).length, 20);
+  // Deux annuelles : le dernier instantané de 2025 (31 décembre), déjà gardé par les 13 mensuelles
   const ga = appliquerRetention(inst, { ...p, annuelles: 2 });
   assert.ok(ga.some((x) => jour(x.date) === '2025-12-31' && x.raisons.includes('annee')));
 });

@@ -35,7 +35,7 @@ sur l'âge de la dernière sauvegarde réussie le détecte, dès le premier mati
   (sauvegarde, export, synchronisation, renouvellement de certificat) mérite une alerte sur
   l'**ancienneté de sa dernière réussite**. Les outils de supervision le permettent
   directement (par exemple `time() - derniere_reussite > 26 * 3600` avec Prometheus,
-  [chapitre 13](/04-supervision-journalisation/13-superviser/01-superviser-et-observer/)), et des services dédiés reçoivent un signal à chaque exécution et
+  [chapitre 13](/04-supervision-journalisation/13-superviser/03-prometheus/)), et des services dédiés reçoivent un signal à chaque exécution et
   alertent quand il cesse.
 </KeyConcept>
 
@@ -43,8 +43,8 @@ sur l'âge de la dernière sauvegarde réussie le détecte, dès le premier mati
 
 Le script suivant restaure le dernier export PostgreSQL dans une base jetable, puis contrôle
 son **contenu** : volume, fraîcheur, intégrité. Il publie le résultat pour l'outil de
-supervision (ici au format texte lu par le *node exporter* de Prometheus) et supprime la base
-de test dans tous les cas.
+supervision et supprime la base de test dans tous les cas. Ici, l'outil est Prometheus : son agent,
+le *node exporter*, lit les mesures dans un fichier texte (chapitre 13).
 
 ```bash
 #!/usr/bin/env bash
@@ -139,7 +139,7 @@ Trois points de méthode :
   <p>
     Avec PostgreSQL : créer les tables <code>clients</code> et <code>commandes</code>, faire un
     export avec <code>pg_dump -Fc</code>, lancer le script, puis provoquer chaque échec
-    (export vide, export ancien, commande sans client en désactivant la clé étrangère). Les
+    (export vide, export ancien, commande sans client après avoir supprimé la contrainte de clé étrangère). Les
     étudiants écrivent ensuite la règle d'alerte sur l'horodatage.
   </p>
 </TeacherNote>

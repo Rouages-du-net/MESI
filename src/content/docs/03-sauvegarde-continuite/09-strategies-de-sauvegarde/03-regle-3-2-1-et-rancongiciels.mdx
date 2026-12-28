@@ -52,7 +52,9 @@ conditions (recommandation R12).
 | **Immuable** | En ligne, mais impossible à modifier ou à supprimer avant une date | Suppression et chiffrement, si personne ne peut lever le verrou |
 
 Une copie peut être hors site sans être hors ligne (un stockage objet dans une autre région),
-ou hors ligne sans être hors site (une bande rangée dans le bureau du serveur).
+ou hors ligne sans être hors site (une bande rangée dans le bureau du serveur). Le **stockage
+objet** est un stockage en ligne, souvent loué à un fournisseur, où l'on dépose des fichiers par le
+réseau. Un **NAS** est un serveur de fichiers dédié, placé sur le réseau de l'entreprise.
 
 ## Vérifier une stratégie
 
@@ -64,10 +66,11 @@ permanence au serveur), puis essayez de la corriger.
 
 <CommonError title="Un verrou que l'administrateur peut lever">
   Le stockage objet propose souvent deux modes de verrouillage. En mode « gouvernance », un
-  compte disposant d'un droit particulier peut raccourcir ou lever le verrou ; en mode
-  « conformité », personne ne le peut avant l'échéance, pas même le compte racine. Si le compte
-  qui administre le stockage est celui de la production, ou s'il peut changer le mode, la copie
-  n'est pas protégée contre un attaquant qui a pris ce compte.
+  compte disposant d'un droit particulier peut raccourcir ou lever le verrou : un attaquant qui a
+  pris ce compte peut donc détruire la copie. En mode « conformité », personne ne peut lever le
+  verrou avant l'échéance, pas même le compte racine. Choisissez ce mode, et administrez le
+  stockage avec un compte séparé de ceux de la production : l'attaquant ne pourra pas non plus
+  désactiver le verrouillage pour les copies suivantes.
 </CommonError>
 
 ## Se protéger des rançongiciels
@@ -77,7 +80,7 @@ Les attaquants le savent : une victime qui peut restaurer ne paie pas. Ils cherc
 
 | Mesure | Pourquoi |
 |---|---|
-| **Immutabilité** : stockage objet avec verrouillage en mode conformité, appliance de sauvegarde immuable, bandes éjectées | Une copie que personne ne peut supprimer avant la fin de sa rétention |
+| **Immutabilité** : stockage objet avec verrouillage en mode conformité, équipement de sauvegarde dédié (*appliance*) à stockage immuable, bandes éjectées | Une copie que personne ne peut supprimer avant la fin de sa rétention |
 | **Comptes séparés** : l'administration des sauvegardes n'utilise pas les comptes de l'annuaire ; authentification multifacteur | Un attaquant qui contrôle l'annuaire ne contrôle pas les sauvegardes |
 | **Flux à sens unique** : le serveur de sauvegarde vient chercher les données ; la production n'a pas le droit de supprimer les sauvegardes | Un serveur compromis ne peut pas effacer son propre historique |
 | **Chiffrement des sauvegardes** | Une sauvegarde volée ne doit pas devenir une fuite de données |
@@ -110,7 +113,7 @@ Les attaquants le savent : une victime qui peut restaurer ne paie pas. Ils cherc
 <ExerciseBlock title="À vous" difficulty={2}>
   <Quiz
     client:visible
-    question="Une entreprise sauvegarde chaque nuit sur un NAS, puis copie le NAS vers un stockage objet verrouillé 30 jours, dans une autre région, administré par un compte dédié avec authentification multifacteur. Les restaurations sont testées chaque mois. Que manque-t-il au regard de la règle 3-2-1-1-0 ?"
+    question="Une entreprise sauvegarde chaque nuit sur un NAS, puis copie le NAS vers un stockage objet verrouillé 30 jours en mode conformité, dans une autre région, administré par un compte dédié avec authentification multifacteur. Les restaurations sont testées chaque mois, sans erreur. Que manque-t-il au regard de la règle 3-2-1-1-0 ?"
     options={[
       { text: "Rien : 3 copies, 2 supports, 1 hors site, 1 immuable, et des tests.", correct: true },
       { text: "Une bande, car seule une copie hors ligne compte.", correct: false },
