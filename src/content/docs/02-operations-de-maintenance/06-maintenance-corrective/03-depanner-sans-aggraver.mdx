@@ -1,0 +1,60 @@
+---
+title: Dépanner sans aggraver
+description: Les gestes évidents qui empirent la situation, un disque plein à traiter, et le réflexe du retour arrière.
+sidebar:
+  order: 3
+---
+
+import DisquePlein from '@/components/interactive/DisquePlein';
+import ExerciceClassement from '@/components/interactive/ExerciceClassement';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import { GESTES, GESTES_DEPANNAGE } from '@/lib/operations';
+
+Sous pression, on fait le premier geste qui vient. Certains transforment un incident en désastre.
+
+<ExerciceClassement
+  client:visible
+  titre="Bon réflexe ou geste à éviter ?"
+  consigne="Le service est en panne, tout le monde vous regarde."
+  choix={GESTES}
+  elements={GESTES_DEPANNAGE}
+/>
+
+## Le disque plein
+
+C'est la panne la plus banale, et la plus trompeuse. Essayez d'abord `rm`.
+
+<DisquePlein client:visible />
+
+<KeyConcept title="Supprimer n'est pas libérer">
+  Sous Linux, supprimer un fichier retire son **nom**. Tant qu'un programme le garde ouvert, ses données restent
+  sur le disque. `lsof +L1` montre ces fichiers fantômes.
+</KeyConcept>
+
+```bash
+# Fichiers supprimés mais encore ouverts
+sudo lsof +L1
+# Vider un journal sans le supprimer
+sudo truncate -s 0 /var/log/app/app.log
+# Réduire le journal système
+sudo journalctl --vacuum-size=500M
+```
+
+## Le retour arrière d'abord
+
+Si la panne suit un changement, **annulez ce changement**. Le service revient sans attendre que l'on ait tout
+compris. À une condition : que le retour arrière ait été préparé
+([chapitre 7](/02-operations-de-maintenance/07-changements-et-configurations/02-demande-et-risque/)).
+
+<SelectionMultiple
+  client:visible
+  question="Le certificat du site a expiré. « certbot renew » réussit. Que reste-t-il à faire ?"
+  elements={[
+    { text: "Recharger le serveur web", correct: true, pourquoi: "Il garde l'ancien certificat en mémoire jusqu'au rechargement." },
+    { text: "Vérifier depuis l'extérieur la date du nouveau certificat", correct: true, pourquoi: "Le fichier est bon. Est-ce lui que voient les visiteurs ?" },
+    { text: "Comprendre pourquoi le renouvellement automatique n'a pas marché", correct: true, pourquoi: "Sinon, rendez-vous à la prochaine expiration." },
+    { text: "Ajouter une alerte à 30 jours", correct: true, pourquoi: "Elle préviendra même si l'automatisation casse encore." },
+  ]}
+  explanation="Les deux premiers points rétablissent le service. Les deux autres réparent."
+/>

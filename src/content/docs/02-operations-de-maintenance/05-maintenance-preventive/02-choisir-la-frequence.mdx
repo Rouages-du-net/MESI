@@ -1,0 +1,62 @@
+---
+title: À quelle fréquence contrôler ?
+description: "L'intervalle entre le premier signe et la panne fixe le rythme des contrôles. Un calcul simple, et un simulateur."
+sidebar:
+  order: 2
+---
+
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import IntervalleControle from '@/components/interactive/IntervalleControle';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+
+« On vérifie une fois par mois. » Pourquoi un mois ? Souvent, personne ne sait.
+
+## Du premier signe à la panne
+
+Beaucoup de pannes s'annoncent. Entre le moment où l'on **peut** les détecter et celui où tout s'arrête, il
+s'écoule un délai : l'**intervalle P-F** (de *potential failure* à *functional failure*).
+
+<Diagramme
+  titre="L'intervalle P-F"
+  description="Le bien va bien, puis un premier signe apparaît : c'est le point P. L'état se dégrade jusqu'à la panne, le point F. Un contrôle doit tomber entre les deux, assez tôt pour agir."
+  code={`flowchart TD
+    A[Tout va bien] --> P[P : premier signe détectable]
+    P --> C[Contrôle : il faut tomber ici]
+    C --> D[Le temps d'agir]
+    D --> F[F : panne]`}
+/>
+
+Deux règles :
+
+- contrôler **plus souvent** que cet intervalle, sinon la panne peut passer entre deux contrôles ;
+- en pratique, au plus la **moitié** : on garde une seconde chance et le temps d'agir.
+
+<IntervalleControle client:visible />
+
+<ReponseNumerique
+  client:visible
+  question="Alerte à 85 %, un point de plus par jour, un contrôle par semaine. Combien de jours reste-t-il, au pire, quand on découvre le problème ?"
+  attendu={8}
+  tolerance={0}
+  unite="jours"
+  indice="De 85 à 100 %, il y a 15 jours."
+  solution="Au pire, le seuil est franchi juste après un contrôle : on le découvre 7 jours plus tard. 15 − 7 = 8 jours."
+/>
+
+<Quiz
+  client:visible
+  question="Même volume, mais recevoir un disque prend 10 jours. Que faire ?"
+  options={[
+    { text: "Contrôler tous les jours et garder le seuil à 85 %.", correct: false },
+    { text: "Abaisser le seuil, par exemple à 80 %.", correct: true },
+    { text: "Rien : 8 jours, c'est presque 10.", correct: false },
+  ]}
+  explanation="Avec un seuil à 80 %, il reste 13 jours au pire. Contrôler chaque jour marcherait aussi (14 jours), mais avec une marge plus fragile si quelqu'un est absent. L'idéal : une alerte automatique et un seuil bas."
+/>
+
+<KeyConcept title="Un seuil se calcule">
+  « 80 % » n'a rien de magique. Sur un volume de 10 To qui gagne 1 Go par jour, il reste plus de cinq ans. Sur un
+  volume de 20 Go rempli par un journal bavard, il reste deux heures. Partez du temps qu'il vous faut pour agir.
+</KeyConcept>

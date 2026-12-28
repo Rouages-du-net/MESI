@@ -1,0 +1,106 @@
+---
+title: "Exercice : le plan de l'association"
+description: "Quatre heures par mois pour protéger une association : prévoir, planifier, et dire ce que l'on ne fera pas."
+sidebar:
+  order: 6
+---
+
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+<TeacherNote title="Barème indicatif (12 points)">
+  <ul>
+    <li>Date de saturation et moment de la commande : 3 points</li>
+    <li>Plan mensuel de 4 heures, avec restauration d'essai et réserve : 4 points</li>
+    <li>Onduleur : 2 points</li>
+    <li>Renoncements, écrits et adressés à la bonne personne : 3 points</li>
+  </ul>
+</TeacherNote>
+
+Une association de 25 salariés possède un serveur (fichiers et base des adhérents), un site web chez un
+hébergeur, et un onduleur de cinq ans.
+
+- Le volume du serveur fait 1 000 Go. Il en contient **800**, contre **740** il y a 60 jours.
+- Commander et installer un disque prend **trois semaines**.
+- Une personne peut y consacrer **4 heures par mois**.
+
+## 1. Le volume
+
+<ReponseNumerique
+  client:visible
+  question="Dans combien de jours sera-t-il plein ?"
+  attendu={200}
+  tolerance={0}
+  unite="jours"
+  solution="60 Go en 60 jours : 1 Go par jour. Il reste 200 Go, donc 200 jours."
+/>
+
+<ReponseNumerique
+  client:visible
+  question="Avec trois semaines de délai et deux semaines de marge, dans combien de jours, au plus tard, faut-il commander ?"
+  attendu={165}
+  tolerance={0}
+  unite="jours"
+  solution="200 − 21 − 14 = 165 jours. Le volume serait alors rempli à 96,5 %."
+/>
+
+<Quiz
+  client:visible
+  question="Attendrez-vous 96,5 % pour commander ?"
+  options={[
+    { text: "Oui, le calcul est exact.", correct: false },
+    { text: "Non : le rythme peut changer. On commande vers 85 ou 90 %, et l'on suit la vitesse.", correct: true },
+    { text: "Non : il faut commander aujourd'hui.", correct: false },
+  ]}
+  explanation="Le calcul donne la limite, pas le bon moment. Avec sept mois devant soi, on a aussi le temps de trier les vieux fichiers, ce qui ne coûte rien."
+/>
+
+## 2. Le plan
+
+Proposez un emploi du temps mensuel de 4 heures.
+
+<details>
+<summary>Voir une réponse possible</summary>
+
+| Action | Durée |
+|---|---|
+| Correctifs et redémarrage | 1 h 30 |
+| Restauration d'essai : un dossier et la base | 1 h |
+| Alertes et liste des échéances | 30 min |
+| Documentation | 30 min |
+| Réserve | 30 min |
+
+La vérification quotidienne est automatique. La réserve n'est pas du luxe : sans elle, la première demande
+imprévue supprime la restauration d'essai.
+
+</details>
+
+## 3. L'onduleur
+
+<Quiz
+  client:visible
+  question="Que faites-vous de l'onduleur de cinq ans, dont les batteries sont d'origine ?"
+  options={[
+    { text: "Un test de coupure tout de suite, pour savoir.", correct: false },
+    { text: "Remplacer les batteries, puis tester, un jour où une coupure ne gêne personne.", correct: true },
+    { text: "Attendre qu'il bipe.", correct: false },
+  ]}
+  explanation="Des batteries en fin de vie peuvent lâcher pendant le test, et couper le serveur brutalement. Ensuite, on inscrit un remplacement tous les quatre ans."
+/>
+
+## 4. Ce que vous ne ferez pas
+
+Écrivez au bureau de l'association, en cinq lignes.
+
+<details>
+<summary>Voir une réponse possible</summary>
+
+> Avec 4 heures par mois, je peux tenir le serveur à jour et vérifier que nos sauvegardes fonctionnent. Je ne
+> peux **pas** faire d'audit de sécurité, ni tester un redémarrage complet après un sinistre. Si le serveur est
+> détruit, j'estime la remise en route à une semaine, sans certitude. Un prestataire peut faire ce test en deux
+> jours, une fois par an. Pouvez-vous me dire si vous acceptez ce risque ou si vous financez l'intervention ?
+
+Le choix revient à ceux qui portent la responsabilité. Encore faut-il le leur soumettre.
+
+</details>

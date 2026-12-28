@@ -1,0 +1,85 @@
+---
+title: Savoir ce qui dépend de quoi
+description: "Un inventaire dit ce qui existe, une CMDB dit ce qui dépend de quoi. Analyser l'impact d'un arrêt."
+sidebar:
+  order: 5
+---
+
+import AnalyseImpact from '@/components/interactive/AnalyseImpact';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+« On redémarre hv-01 cinq minutes, personne ne le verra. » Vraiment ?
+
+Un inventaire liste **ce qui existe**. Une base de gestion des configurations, ou **CMDB**, dit aussi **ce qui
+dépend de quoi**. Chaque composant suivi est un **élément de configuration**.
+
+<Diagramme
+  titre="Qui dépend de qui ?"
+  description="Le site marchand dépend de l'application web et du prestataire de paiement. L'application web tourne sur deux machines virtuelles, web-01 et web-02, et utilise la base des commandes. Le back-office utilise la même base et la machine bo-01. web-01 et bo-01 sont sur l'hôte hv-01, web-02 et la base sur hv-02. Les deux hôtes et la base utilisent la baie B1."
+  code={`flowchart TD
+    S[Site marchand] --> A[Application web]
+    S --> P[Paiement, prestataire]
+    BO[Back-office] --> DB[Base commandes]
+    BO --> VB[VM bo-01]
+    A --> W1[VM web-01]
+    A --> W2[VM web-02]
+    A --> DB
+    DB --> VD[VM db-01]
+    W1 --> H1[Hôte hv-01]
+    VB --> H1
+    W2 --> H2[Hôte hv-02]
+    VD --> H2
+    H1 --> B[Baie B1]
+    H2 --> B
+    DB --> B`}
+/>
+
+<Quiz
+  client:visible
+  question="Avant d'essayer l'outil : si l'on arrête hv-01, que se passe-t-il ?"
+  options={[
+    { text: "Le site et le back-office s'arrêtent.", correct: false },
+    { text: "Le back-office s'arrête, le site continue sur web-02.", correct: true },
+    { text: "Rien.", correct: false },
+  ]}
+  explanation="L'application web a deux machines, sur deux hôtes. Le back-office n'en a qu'une."
+/>
+
+<AnalyseImpact client:visible />
+
+Arrêtez maintenant hv-02, puis la baie B1. L'application web a deux machines, mais une seule base et une seule
+baie : sa redondance s'arrête à mi-chemin.
+
+<CommonError title="Confondre « touché » et « arrêté »">
+  Si l'analyse d'impact annonce une catastrophe à chaque redémarrage, tout le monde finit par l'ignorer. Une CMDB
+  utile décrit aussi les **secours**.
+</CommonError>
+
+## La garder juste
+
+| Source | Ce qu'elle apporte |
+|---|---|
+| Découverte réseau et agents | Machines, logiciels, ports |
+| Hyperviseurs et fournisseurs de nuage | Machines virtuelles, disques, réseaux |
+| Infrastructure décrite en code | L'état **voulu** : un écart signale une modification à la main |
+| Gestion des changements | Chaque changement terminé met à jour ses éléments |
+
+<Quiz
+  client:visible
+  question="Une équipe remplit à la main 45 champs par serveur. Dans un an, que vaudra sa CMDB ?"
+  options={[
+    { text: "Elle sera très précieuse.", correct: false },
+    { text: "Elle sera fausse. Mieux valent huit champs, remplis automatiquement si possible.", correct: true },
+    { text: "Cela dépend du logiciel choisi.", correct: false },
+  ]}
+  explanation="Une base détaillée mais fausse est pire qu'une base sommaire et juste : on lui fait confiance. Commencez par : nom, type, équipe responsable, environnement, criticité, dépendances, version, fin de support."
+/>
+
+<TeacherNote title="Activité : la carte de l'établissement">
+  Au tableau, dessiner ce dont dépend l'espace numérique de l'établissement : connexion, annuaire, serveurs,
+  prestataires, électricité. Puis barrer un élément au hasard. Les étudiants oublient presque toujours le DNS,
+  l'annuaire et le badge de la salle serveur.
+</TeacherNote>

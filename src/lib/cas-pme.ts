@@ -59,7 +59,7 @@ export const LIBELLE_NIVEAU: Record<NiveauRisque, string> = { faible: 'faible', 
 const POIDS: Record<NiveauRisque, number> = { faible: 1, moyen: 2, eleve: 3 };
 
 /**
- * Grille de risque gravité × probabilité (chapitre 7 du livre) : produit des poids
+ * Grille de risque gravité × probabilité (chapitre 7) : produit des poids
  * (faible 1, moyen 2, élevé 3) ; 6 et plus = élevé, 3 et 4 = moyen, 1 et 2 = faible.
  */
 export function niveauRisque(gravite: NiveauRisque, probabilite: NiveauRisque): NiveauRisque {

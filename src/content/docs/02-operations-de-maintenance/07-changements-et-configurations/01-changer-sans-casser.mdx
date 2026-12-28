@@ -1,0 +1,63 @@
+---
+title: Changer sans casser
+description: La plupart des pannes suivent un changement. Trois types de changements, trois circuits.
+sidebar:
+  order: 1
+---
+
+import ExerciceClassement from '@/components/interactive/ExerciceClassement';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import Quiz from '@/components/interactive/Quiz';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import { TYPES_CHANGEMENT, CHANGEMENTS } from '@/lib/operations';
+
+Chez Google, environ **70 % des pannes** viennent d'un changement apporté à un système en marche
+([*Site Reliability Engineering*](https://sre.google/sre-book/introduction/), 2016). La solution semble simple :
+ne plus rien changer. Mais les failles, les fins de support et les demandes n'attendent pas.
+
+L'objectif est donc de **changer souvent, sans casser**.
+
+<TeacherNote title="Organisation du chapitre (environ 5 h)">
+  <h4>Découpage proposé</h4>
+  <ul>
+    <li>Page 1, types de changements : 35 min</li>
+    <li>Page 2, demande et risque : 50 min</li>
+    <li>Page 3, calendrier et gel : 30 min</li>
+    <li>Page 4, automatisation et indicateurs : 45 min</li>
+    <li>Page 5, CMDB et impact : 50 min</li>
+    <li>Page 6, cas Knight Capital : 40 min</li>
+    <li>Page 7, exercice de la baie : 45 min</li>
+  </ul>
+</TeacherNote>
+
+## Trois types, trois circuits
+
+| Type | Quand ? | Qui autorise ? |
+|---|---|---|
+| **Standard** | Fréquent, peu risqué, procédure éprouvée | Autorisé d'avance : on l'enregistre |
+| **Normal** | Il faut évaluer l'impact et le risque | Selon le niveau de risque |
+| **Urgent** | On ne peut pas attendre : panne en cours, faille exploitée | Circuit court ; revue **après** |
+
+<ExerciceClassement
+  client:visible
+  titre="Quel circuit ?"
+  consigne="Choisissez le type de chaque changement."
+  choix={TYPES_CHANGEMENT}
+  elements={CHANGEMENTS}
+/>
+
+<KeyConcept title="Faire grossir la première ligne">
+  Un changement normal qui se répète sans incident mérite une procédure, puis une automatisation, puis une
+  autorisation d'avance. L'équipe garde ainsi son attention pour ce qui est vraiment risqué.
+</KeyConcept>
+
+<Quiz
+  client:visible
+  question="La moitié des changements d'une équipe sont déclarés « urgents ». Qu'en concluez-vous ?"
+  options={[
+    { text: "L'équipe est très réactive.", correct: false },
+    { text: "Le circuit normal est trop lent, ou mal préparé : on le contourne.", correct: true },
+    { text: "Il faut interdire les urgences.", correct: false },
+  ]}
+  explanation="Quand l'autorisation prend trois semaines, tout devient urgent. Interdire ne ferait que cacher les changements. Il faut raccourcir le circuit."
+/>

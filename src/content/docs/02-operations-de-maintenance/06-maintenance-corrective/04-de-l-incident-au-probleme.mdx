@@ -1,0 +1,66 @@
+---
+title: "De l'incident au problème"
+description: Chercher la cause de pannes répétées, documenter les erreurs connues, et connaître les limites des cinq pourquoi.
+sidebar:
+  order: 4
+---
+
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+Trois incidents en un mois, trois redémarrages, trois tickets fermés. Le support est rapide, et rien n'avance.
+
+| Terme | Ce que c'est | Fini quand |
+|---|---|---|
+| **Incident** | Le service est interrompu ou dégradé | Le service est rétabli |
+| **Problème** | La cause, encore inconnue, d'un ou plusieurs incidents | La cause est supprimée, sans récidive |
+| **Erreur connue** | Cause trouvée, contournement écrit, réparation à venir | La réparation est faite |
+
+<Quiz
+  client:visible
+  question="Quand faut-il ouvrir un problème ?"
+  options={[
+    { text: "À chaque incident.", correct: false },
+    { text: "Après un incident majeur, ou quand des incidents semblables reviennent.", correct: true },
+    { text: "Seulement quand un client se plaint.", correct: false },
+  ]}
+  explanation="Une enquête prend du temps : on la réserve à ce qui coûte cher ou qui revient."
+/>
+
+Une **erreur connue** fait gagner beaucoup de temps, même sans réparation :
+
+```markdown
+# EC-031 : page blanche à l'export des factures
+Symptôme      : page blanche, seulement au-delà de 500 lignes
+Cause         : dépassement du délai de 30 s
+Contournement : exporter mois par mois
+Réparation    : CHG-0188, prévue le 12 mai
+```
+
+## Les cinq pourquoi
+
+1. Le site est inaccessible. **Pourquoi ?** L'application ne répond plus.
+2. **Pourquoi ?** Le système l'a arrêtée, faute de mémoire.
+3. **Pourquoi ?** Sa consommation monte sans cesse.
+4. **Pourquoi ?** Une fuite est apparue dans la version de la semaine dernière.
+5. **Pourquoi ne l'a-t-on pas vue ?** Nos tests durent trois minutes, la fuite met trois jours.
+
+<SelectionMultiple
+  client:visible
+  question="Quelles actions découlent de cette analyse ?"
+  elements={[
+    { text: "Corriger la fuite", correct: true, pourquoi: "C'est la réparation." },
+    { text: "Ajouter un test de plusieurs heures avant les mises en production", correct: true, pourquoi: "Il attrapera la prochaine fuite, dans n'importe quelle partie du code." },
+    { text: "Alerter quand la mémoire monte sans redescendre", correct: true, pourquoi: "On interviendra avant l'arrêt." },
+    { text: "Demander à l'équipe de faire plus attention", correct: false, pourquoi: "Ce n'est pas une action : on ne peut ni la vérifier, ni la terminer." },
+  ]}
+  explanation="Une bonne analyse mène à des actions que l'on peut cocher."
+/>
+
+<CommonError title="S'arrêter à une personne">
+  « Pourquoi ? Parce que Paul a oublié. » L'enquête s'arrête là, et l'oubli se reproduira avec quelqu'un d'autre.
+  Demandez ce qui a rendu l'oubli possible. Les cinq pourquoi ne suivent aussi qu'**une** chaîne, alors qu'une
+  panne a presque toujours plusieurs causes : le
+  [chapitre 20](/05-gestion-incidents/20-retours-experience/03-analyser/) propose mieux.
+</CommonError>

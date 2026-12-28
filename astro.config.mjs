@@ -44,10 +44,10 @@ const sidebar = [
     label: 'II. Opérations de maintenance',
     items: [
       { slug: '02-operations-de-maintenance' },
-      //       chapitre('02-operations-de-maintenance/05-maintenance-preventive', '5. Maintenance préventive'),
-      //       chapitre('02-operations-de-maintenance/06-maintenance-corrective', '6. Maintenance corrective'),
-      //       chapitre('02-operations-de-maintenance/07-changements-et-configurations', '7. Changements et configurations'),
-      //       chapitre('02-operations-de-maintenance/08-correctifs', '8. Gestion des correctifs'),
+      chapitre('02-operations-de-maintenance/05-maintenance-preventive', '5. Maintenance préventive'),
+      chapitre('02-operations-de-maintenance/06-maintenance-corrective', '6. Maintenance corrective'),
+      chapitre('02-operations-de-maintenance/07-changements-et-configurations', '7. Changements et configurations'),
+      chapitre('02-operations-de-maintenance/08-correctifs', '8. Gestion des correctifs'),
     ],
   },
   {

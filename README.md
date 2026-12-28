@@ -11,15 +11,22 @@ le plus léger.
 
 ## État
 
-Chapitres adaptés : la **partie III** entière (chapitres **9 à 12**, sauvegarde et
-continuité), la **partie IV** entière (chapitres **13 à 16**, supervision et
-journalisation), la **partie V** entière (chapitres **17 à 20**, gestion des incidents),
-la **partie VI** entière : chapitres **21** (architectures haute
-disponibilité), **22** (redondance et bascule), **23** (tests de résilience) et **24**
-(mesurer la disponibilité, chapitre pilote), les chapitres **25** à **28** (RGPD et exploitation, accessibilité, normes et réglementations, traçabilité ; partie VII)
-et un premier jet de la **partie VIII** (cas
-pratiques, chapitres **29 à 32**). Chaque adaptation corrige et enrichit aussi le
-livre.
+Les huit parties et les **32 chapitres** du livre sont adaptés. La **partie VIII** (cas pratiques) est
+un premier jet, qui attend une relecture. Chaque adaptation corrige et enrichit aussi le livre.
+
+| Partie I | Contenu | Outils interactifs |
+|---|---|---|
+| 1. Introduction (6 pages) | Définition, pourquoi un système s'arrête, coût d'un arrêt, coût complet, exploitation et maintenance, exercice du cabinet | Serveur oublié, renouvellement des certificats, coût d'un arrêt, comparateur de coût complet, charge récurrente |
+| 2. Types de maintenance (6 pages) | NF EN 13306 et ISO/IEC/IEEE 14764, matériel, logiciel, classement, répartition du temps, exercice | Arbre de décision, répartition d'une équipe, classements |
+| 3. Organisation et documentation (7 pages) | Rôles et RACI, modèles, prestataire et cas TSB, présence ou astreinte, runbook, documentation vivante, exercice de l'imprimerie | Matrice RACI à corriger, absence d'une personne, partage avec un fournisseur, effectif de présence |
+| 4. Indicateurs et engagements (6 pages) | SLA, OLA, SLO, clauses, pénalités, mois sous contrat, choix des indicateurs, compte rendu, exercice du rapport trop beau | Pénalité et perte, mois de mars, moyenne et médiane, classements |
+
+| Partie II | Contenu | Outils interactifs |
+|---|---|---|
+| 5. Maintenance préventive (6 pages) | Stratégies, fréquence des contrôles, prévision, plan et charge, script quotidien, exercice de l'association | Intervalle de contrôle, date de saturation, charge du plan |
+| 6. Maintenance corrective (7 pages) | Deux temps, diagnostic, dépannage, problèmes, matériel, cas Cloudflare, exercice | Recherche par moitiés, disque plein, classement des gestes |
+| 7. Changements et configurations (7 pages) | Types, demande et risque, calendrier et gel, automatisation et DORA, CMDB, cas Knight Capital, exercice de la baie | Grille de risque, calendrier à corriger, indicateurs DORA, analyse d'impact, décisions de Knight Capital |
+| 8. Gestion des correctifs (6 pages) | La course au correctif, priorités (CVSS, EPSS, KEV), tests, vagues et cas CrowdStrike, mesure et exceptions, exercice | Fenêtre d'exposition, délai selon BOD 26-04, vagues, couverture réelle |
 
 | Partie IV | Contenu | Outils interactifs |
 |---|---|---|

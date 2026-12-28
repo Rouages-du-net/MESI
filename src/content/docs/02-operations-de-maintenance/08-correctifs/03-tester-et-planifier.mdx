@@ -1,0 +1,67 @@
+---
+title: Tester et planifier
+description: "Une pré-production utile, une liste d'essais courte, une fenêtre bien annoncée."
+sidebar:
+  order: 3
+---
+
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+## Où tester ?
+
+En **pré-production** : mêmes versions, mêmes réglages que la production. Pas les mêmes données : des données
+anonymisées ou pseudonymisées ([RGPD](/07-conformite-accessibilite/25-rgpd-et-exploitation/)).
+
+<SelectionMultiple
+  client:visible
+  question="Que vérifiez-vous après avoir installé un correctif en pré-production ?"
+  elements={[
+    { text: "Les services redémarrent, y compris après un redémarrage complet", correct: true, pourquoi: "Un service peut marcher aujourd'hui et ne plus démarrer au prochain redémarrage." },
+    { text: "Les trois fonctions dont l'entreprise ne peut pas se passer", correct: true, pourquoi: "Trois bien testées valent mieux que quarante survolées." },
+    { text: "Les liens avec les autres systèmes", correct: true, pourquoi: "Paiement, annuaire, exports : ce sont eux qui cassent en silence." },
+    { text: "La désinstallation du correctif", correct: true, pourquoi: "C'est votre retour arrière. S'il est impossible, il faut un instantané ou une sauvegarde." },
+  ]}
+  explanation="Automatisez ces essais : ils reviennent chaque mois."
+/>
+
+<Quiz
+  client:visible
+  question="Vous n'avez pas de pré-production. Que faire ?"
+  options={[
+    { text: "Ne pas installer les correctifs.", correct: false },
+    { text: "Commencer par la machine la moins critique, attendre un jour, puis continuer.", correct: true },
+    { text: "Tout installer d'un coup et espérer.", correct: false },
+  ]}
+  explanation="C'est la première vague d'un déploiement progressif. Un instantané pris juste avant permet de revenir en arrière. Supprimez-le ensuite : il n'est pas une sauvegarde."
+/>
+
+## Annoncer
+
+Une bonne annonce répond à trois questions : **qu'est-ce qui s'arrête, quand, et que dois-je faire ?**
+
+```
+Objet : Samedi 14 mars, 22 h : le site s'arrête 30 min
+
+Bonjour,
+
+Samedi 14 mars, entre 22 h et 23 h, le site et
+l'espace client s'arrêteront pendant 30 minutes.
+
+Pourquoi : installation de correctifs de sécurité.
+À faire  : enregistrez votre travail avant 21 h 45.
+Suivi    : https://etat.exemple.fr
+
+Un problème après 23 h ? support@exemple.fr
+```
+
+<Quiz
+  client:visible
+  question="Que faut-il éviter d'écrire dans cette annonce ?"
+  options={[
+    { text: "La durée prévue de la coupure.", correct: false },
+    { text: "Le nom exact de la faille et des serveurs concernés, tant qu'ils ne sont pas corrigés.", correct: true },
+    { text: "L'adresse du support.", correct: false },
+  ]}
+  explanation="« Correctifs de sécurité » suffit. Le détail aiderait quelqu'un de malveillant pendant les jours qui restent."
+/>

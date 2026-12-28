@@ -1,0 +1,104 @@
+---
+title: La vérification quotidienne
+description: "Automatiser les contrôles simples avec un script, et comprendre ce qu'il ne pourra jamais signaler."
+sidebar:
+  order: 5
+---
+
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import Quiz from '@/components/interactive/Quiz';
+
+Cinq questions, chaque matin, sans que personne ne se lève : assez de place ? services en marche ? erreurs
+inhabituelles ? sauvegarde récente ? certificat valable ?
+
+## Le script, morceau par morceau
+
+```bash
+#!/usr/bin/env bash
+set -uo pipefail
+DEST=exploitation@exemple.fr
+
+alerte() {   # $1 = sujet, $2 = message
+  echo "$2" | mail -s "[$(hostname)] ALERTE $1" "$DEST"
+}
+
+# 1. Espace disque
+df --output=pcent,target -x tmpfs -x devtmpfs |
+  tail -n +2 | while read -r pct cible; do
+    pct=${pct%\%}
+    if [ "$pct" -gt 80 ]; then
+      alerte disque "$cible rempli à $pct %"
+    fi
+  done
+
+# 2. Services
+for s in nginx postgresql; do
+  systemctl is-active --quiet "$s" ||
+    alerte service "$s n'est pas actif"
+done
+
+# 3. Sauvegarde de moins de 24 heures
+if [ -z "$(find /backups -name '*.sql.gz' \
+           -mtime -1 -print -quit)" ]; then
+  alerte sauvegarde "rien depuis 24 h"
+fi
+
+# 4. Certificat : au moins 30 jours devant lui
+echo | openssl s_client -connect localhost:443 \
+    -servername "$(hostname -f)" 2>/dev/null |
+  openssl x509 -noout -checkend $((30 * 86400)) \
+    >/dev/null ||
+  alerte certificat "expire dans moins de 30 jours"
+```
+
+La version complète, avec les inodes et les erreurs du journal, est dans le livre.
+
+<Quiz
+  client:visible
+  question="Pourquoi le script n'utilise-t-il pas « set -e », qui arrête tout à la première erreur ?"
+  options={[
+    { text: "Parce que c'est plus lent.", correct: false },
+    { text: "Parce qu'un premier contrôle en échec empêcherait les suivants de s'exécuter.", correct: true },
+    { text: "Parce que « set -e » n'existe pas en Bash.", correct: false },
+  ]}
+  explanation="Pour une sauvegarde, on veut s'arrêter à la première erreur. Pour une série de contrôles indépendants, on veut tous les résultats."
+/>
+
+## Ce qu'il ne dira jamais
+
+<Quiz
+  client:visible
+  question="Le serveur s'est éteint cette nuit. Que reçoit l'équipe à 6 heures ?"
+  options={[
+    { text: "Un courriel d'alerte « serveur arrêté ».", correct: false },
+    { text: "Rien : le script ne s'est pas exécuté.", correct: true },
+    { text: "Un courriel vide.", correct: false },
+  ]}
+  explanation="Un serveur mort ne signale pas sa mort. Il faut un observateur extérieur, qui s'inquiète du silence."
+/>
+
+Deux parades :
+
+- une **supervision** installée ailleurs ([partie IV](/04-supervision-journalisation/)) ;
+- à défaut, un message quotidien « tout va bien » attendu par un service extérieur, qui alerte s'il manque.
+
+<CommonError title="Un courriel chaque matin, quoi qu'il arrive">
+  Au bout de deux semaines, une règle de messagerie le range dans un dossier que personne n'ouvre. N'envoyez un
+  message à une **personne** que s'il y a quelque chose à faire.
+</CommonError>
+
+<ExerciseBlock title="Provoquer chaque alerte" difficulty="moyen">
+
+Sur une machine de test, remplacez la fonction `alerte` par un simple `echo`, puis déclenchez chaque alerte
+**volontairement** : abaissez le seuil du disque à 1 %, arrêtez un service, pointez vers un dossier de
+sauvegarde vide.
+
+<details>
+<summary>Pourquoi cet exercice ?</summary>
+
+Un contrôle que l'on n'a jamais vu échouer n'a jamais été testé. Une faute de frappe dans un nom de service, et
+il répond « tout va bien » pendant des années.
+
+</details>
+</ExerciseBlock>

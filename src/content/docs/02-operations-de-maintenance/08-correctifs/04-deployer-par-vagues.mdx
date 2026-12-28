@@ -1,0 +1,71 @@
+---
+title: Déployer par vagues
+description: "Quatre stratégies de déploiement, et le cas CrowdStrike : huit millions et demi de machines bloquées par une mise à jour."
+sidebar:
+  order: 4
+---
+
+import DeploiementVagues from '@/components/interactive/DeploiementVagues';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+| Stratégie | Principe | Limite |
+|---|---|---|
+| **Tout d'un coup** | Rapide et simple | Une erreur touche tout le monde |
+| **Un par un** | Le service continue sur les autres | Plus long ; demande plusieurs serveurs |
+| **Bleu-vert** | Deux environnements, on bascule | Le double de machines |
+| **Par vagues** | Quelques postes, un groupe pilote, puis tous | Les derniers attendent, exposés |
+
+Les trois dernières sont détaillées au
+[chapitre 22](/06-disponibilite-resilience/22-redondance-et-bascule/04-deployer-sans-interruption/).
+
+## Le cas CrowdStrike
+
+Le 19 juillet 2024, à 4 h 09 (UTC), l'éditeur de sécurité CrowdStrike envoie une mise à jour à son agent Windows.
+Les machines s'arrêtent sur un écran bleu, et recommencent à chaque démarrage. La mise à jour est retirée à
+5 h 27.
+
+<ReponseNumerique
+  client:visible
+  question="Combien de minutes la mise à jour défectueuse est-elle restée en ligne ?"
+  attendu={78}
+  tolerance={0}
+  unite="min"
+  solution="De 4 h 09 à 5 h 27 : 78 minutes. Cela a suffi pour toucher environ 8,5 millions d'appareils, selon Microsoft."
+/>
+
+Beaucoup d'entreprises avaient pourtant réglé l'agent pour garder une version de retard. Ce réglage concernait le
+**programme**. La mise à jour était un **contenu** de détection, envoyé à tous en même temps
+([compte rendu de CrowdStrike](https://www.crowdstrike.com/en-us/blog/falcon-content-update-preliminary-post-incident-report/)).
+
+<DeploiementVagues client:visible />
+
+<Quiz
+  client:visible
+  question="Dans l'outil, quel est l'inconvénient d'un écart de trois jours entre les vagues ?"
+  options={[
+    { text: "Il n'y en a pas.", correct: false },
+    { text: "Le dernier poste n'est corrigé qu'au bout de neuf jours : long, si la faille est exploitée.", correct: true },
+    { text: "Plus de postes tombent en panne.", correct: false },
+  ]}
+  explanation="On adapte l'écart à la menace : quelques heures pour une faille exploitée, quelques jours pour le reste. Mais on garde toujours une première vague."
+/>
+
+<SelectionMultiple
+  client:visible
+  question="Que demander à propos de chaque logiciel qui se met à jour tout seul ?"
+  elements={[
+    { text: "Qu'est-ce qui est mis à jour : le programme, ses données, les deux ?", correct: true, pourquoi: "C'est la distinction qui a surpris les clients de CrowdStrike." },
+    { text: "Peut-on étaler ces mises à jour ?", correct: true, pourquoi: "Sinon, tout le parc bouge en même temps." },
+    { text: "Avec quels droits tourne-t-il ?", correct: true, pourquoi: "Un agent au cœur du système peut empêcher la machine de démarrer." },
+    { text: "Comment réparer cent machines qui ne démarrent plus ?", correct: true, pourquoi: "À la main, une par une, avec la clé de chiffrement de chaque disque. Où sont ces clés ?" },
+  ]}
+  explanation="Antivirus, agents de supervision, navigateurs, greffons : faites la liste. Elle est plus longue qu'on ne croit."
+/>
+
+<KeyConcept title="La première vague doit vous ressembler">
+  Cinq postes identiques de l'équipe informatique ne représentent personne. Mettez-y un poste de la
+  comptabilité, un portable ancien, une machine d'atelier. Et vérifiez qu'ils sont **allumés**.
+</KeyConcept>

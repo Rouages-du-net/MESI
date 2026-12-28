@@ -1,0 +1,64 @@
+---
+title: La demande et le risque
+description: Une demande de changement qui tient en une page, une grille de risque, et trois questions qui évitent la plupart des échecs.
+sidebar:
+  order: 2
+---
+
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import GrilleRisque from '@/components/interactive/GrilleRisque';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+
+```markdown
+# CHG-0142 : PostgreSQL 15 vers 17 (db-commandes)
+Raison   : fin de support en novembre 2027
+Méthode  : réplication vers de nouveaux serveurs,
+           puis bascule
+Impact   : site marchand, back-office ; 5 min
+Risque   : échec peu probable (répété 2 fois), mais grave
+Essais   : bascule 4 min, retour arrière 6 min
+Retour   : rebasculer vers les anciens serveurs,
+           gardés 7 jours. Décision : 30 min au plus
+Quand    : mardi 14 avril, 21 h à 22 h
+Vérifier : une commande de test, erreurs < 0,1 %
+Prévenir : back-office, à J-5 et J-1
+```
+
+## Évaluer le risque
+
+Deux questions : est-ce **grave** si cela rate ? Est-ce **probable** ?
+
+<GrilleRisque client:visible />
+
+<ReponseNumerique
+  client:visible
+  question="Dans la demande ci-dessus, on revient en arrière en 6 minutes et l'on décide au plus tard 30 minutes après la bascule (5 minutes). Combien de temps, au pire, avant le retour à l'ancien système ?"
+  attendu={41}
+  tolerance={0}
+  unite="min"
+  solution="5 + 30 + 6 = 41 minutes. Cela tient dans la fenêtre d'une heure. Sinon, il faudrait l'allonger ou décider plus tôt."
+/>
+
+## Trois questions avant tout changement
+
+1. **Qu'est-ce qui dépend de ce que je change ?**
+2. **Comment je reviens en arrière, et en combien de temps ?**
+3. **Comment saurai-je que cela a marché ?**
+
+<SelectionMultiple
+  client:visible
+  question="Quelles vérifications après changement sont utiles ?"
+  elements={[
+    { text: "Passer une commande de test jusqu'au paiement", correct: true, pourquoi: "C'est ce que feront les clients." },
+    { text: "Comparer le taux d'erreurs à celui de la veille, à la même heure", correct: true, pourquoi: "Une comparaison, pas une impression." },
+    { text: "Regarder si la page d'accueil s'affiche", correct: false, pourquoi: "Elle est souvent en cache : elle s'affiche même quand tout est cassé derrière." },
+    { text: "Attendre les plaintes", correct: false, pourquoi: "La plupart des gens partent sans rien dire." },
+  ]}
+  explanation="Elles se décident avant le changement. Après, on est tenté de trouver que « ça a l'air d'aller »."
+/>
+
+<CommonError title="« Pour revenir en arrière, on restaurera la sauvegarde »">
+  Combien de temps dure la restauration ? L'avez-vous déjà faite ? Et les commandes passées depuis ? Un retour
+  arrière non testé est un espoir. Certains changements n'en ont pas : il faut alors **le dire** dans la demande.
+</CommonError>

@@ -1,0 +1,75 @@
+---
+title: Mesurer, et gérer les exceptions
+description: "Une couverture de 98 % qui en cache 78, et ce que l'on fait quand on ne peut pas corriger."
+sidebar:
+  order: 5
+---
+
+import CouvertureCorrectifs from '@/components/interactive/CouvertureCorrectifs';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+## 98 % de quoi ?
+
+<CouvertureCorrectifs client:visible />
+
+L'outil de correctifs ne parle que des machines qu'il **connaît**. Comparez sa liste à celle du réseau : les
+adresses distribuées, les équipements vus par les commutateurs. On trouve presque toujours un vieux serveur sous un
+bureau.
+
+Suivez deux chiffres ensemble :
+
+- la **couverture**, sur toutes les machines réelles ;
+- le **délai** entre la publication et l'installation : médiane et pire cas.
+
+<Quiz
+  client:visible
+  question="Couverture : 95 %. Délai médian : 6 jours. Pire cas : 210 jours. Que faites-vous ?"
+  options={[
+    { text: "Rien, ce sont de bons chiffres.", correct: false },
+    { text: "Je cherche la machine à 210 jours, et je regarde si elle est exposée.", correct: true },
+    { text: "J'essaie de passer la médiane à 5 jours.", correct: false },
+  ]}
+  explanation="Un attaquant ne cherche pas la médiane. Il cherche la machine oubliée."
+/>
+
+## Quand on ne peut pas corriger
+
+Le correctif n'existe pas encore, il casse l'application, ou l'éditeur a disparu. On ne reste pas sans rien faire.
+
+| Mesure | Exemple |
+|---|---|
+| **Retirer l'exposition** | Fermer l'accès depuis Internet, passer par un VPN |
+| **Désactiver la fonction** | Couper le module vulnérable |
+| **Isoler** | Un réseau à part pour la vieille machine |
+| **Filtrer** | Une règle de pare-feu applicatif, souvent contournable |
+| **Surveiller** | Une alerte sur les signes d'attaque connus |
+
+```markdown
+# Exception : poste de pilotage de la découpeuse
+Faille    : système plus maintenu depuis 2020
+Raison    : le logiciel de la machine exige ce système
+Mesures   : réseau isolé, pas d'Internet, clés USB
+            bloquées
+Accepté par : direction de la production
+Jusqu'au  : 30/09/2027 (remplacement budgété)
+```
+
+<SelectionMultiple
+  client:visible
+  question="Qu'est-ce qui rend cette exception acceptable ?"
+  elements={[
+    { text: "Elle a une date de fin", correct: true, pourquoi: "Sans date, une exception devient la règle." },
+    { text: "Une personne responsable l'a acceptée", correct: true, pourquoi: "Et cette personne a le pouvoir de payer le remplacement." },
+    { text: "Des mesures réduisent le risque en attendant", correct: true, pourquoi: "La machine reste vulnérable, mais difficile à atteindre." },
+    { text: "La machine est vieille", correct: false, pourquoi: "C'est la cause du problème, pas une excuse." },
+  ]}
+  explanation="Revoyez la liste des exceptions chaque trimestre. Elle doit rester courte."
+/>
+
+<TeacherNote title="Activité : l'audit de la salle">
+  Relever, sur les postes de la salle, la version du système et la date du dernier correctif. Calculer couverture,
+  médiane et pire cas. Il y a presque toujours une machine éteinte depuis des mois : que fait-on d'elle dans le
+  calcul ? La discussion vaut le détour.
+</TeacherNote>

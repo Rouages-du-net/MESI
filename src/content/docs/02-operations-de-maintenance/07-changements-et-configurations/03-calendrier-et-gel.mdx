@@ -1,0 +1,45 @@
+---
+title: Calendrier, fenêtres et gel
+description: Éviter que deux interventions se télescopent, choisir le bon créneau, et geler sans provoquer une ruée.
+sidebar:
+  order: 3
+---
+
+import CalendrierChangements from '@/components/interactive/CalendrierChangements';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import Quiz from '@/components/interactive/Quiz';
+
+Deux équipes interviennent le même soir. L'une change une carte réseau, l'autre met à jour une base. La base ne
+répond plus. **Lequel des deux changements** faut-il annuler ?
+
+- Le **calendrier des changements**, partagé, évite ce genre de soirée.
+- Une **fenêtre de maintenance** est un créneau convenu, où une coupure est acceptée.
+- Une **période de gel** suspend les changements non urgents : soldes, clôture comptable, rentrée.
+
+<CalendrierChangements client:visible />
+
+<Quiz
+  client:visible
+  question="Quel est le meilleur moment pour un changement risqué, sans coupure visible, sur le site d'une entreprise ouverte en semaine ?"
+  options={[
+    { text: "Le vendredi à 17 h, pour avoir le week-end devant soi.", correct: false },
+    { text: "Le mardi matin, quand toute l'équipe est là et fraîche.", correct: true },
+    { text: "Le dimanche à 3 h, toujours.", correct: false },
+  ]}
+  explanation="Sans coupure prévue, on préfère le moment où l'on saura réagir. La nuit se justifie s'il faut arrêter le service. Le vendredi soir, il reste une personne d'astreinte et deux jours pour que cela empire."
+/>
+
+<Quiz
+  client:visible
+  question="Le gel de fin d'année est annoncé trois jours avant. Que va-t-il se passer ?"
+  options={[
+    { text: "Rien, tout le monde s'arrête.", correct: false },
+    { text: "Une ruée : chacun livre avant la date, et les pannes arrivent juste avant la période à protéger.", correct: true },
+    { text: "Les équipes en profitent pour documenter.", correct: false },
+  ]}
+  explanation="Annoncez-le des mois à l'avance, gardez-le court, et prévoyez une reprise étalée : après le gel aussi, il y a une ruée."
+/>
+
+<KeyConcept title="Les correctifs urgents passent quand même">
+  Un gel n'arrête pas les attaquants. Écrivez à l'avance ce qui reste permis pendant le gel, et qui décide.
+</KeyConcept>

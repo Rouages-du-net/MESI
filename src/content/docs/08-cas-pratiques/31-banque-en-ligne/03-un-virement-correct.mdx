@@ -14,7 +14,7 @@ import SelectionMultiple from '@/components/interactive/SelectionMultiple';
 Le constat n° 4 (interblocages, doubles débits) n'est pas un problème d'infrastructure : c'est
 du code qui ne tient compte ni de la concurrence ni des rejeux. Ajouter des serveurs ou des
 répliques n'y changera rien. La réparation définitive passe par une correction du logiciel,
-livrée comme un changement (chapitres 6 et 7 du livre).
+livrée comme un changement (chapitres [6](/02-operations-de-maintenance/06-maintenance-corrective/01-deux-temps/) et [7](/02-operations-de-maintenance/07-changements-et-configurations/01-changer-sans-casser/)).
 
 Voici une version minimale, mais correcte, du virement interne, sous forme de fonction
 PostgreSQL. Elle ne reproduit pas un système bancaire (comptabilité en partie double, devises,

@@ -35,7 +35,7 @@ sur l'âge de la dernière sauvegarde réussie le détecte, dès le premier mati
   (sauvegarde, export, synchronisation, renouvellement de certificat) mérite une alerte sur
   l'**ancienneté de sa dernière réussite**. Les outils de supervision le permettent
   directement (par exemple `time() - derniere_reussite > 26 * 3600` avec Prometheus,
-  chapitre 13 du livre), et des services dédiés reçoivent un signal à chaque exécution et
+  [chapitre 13](/04-supervision-journalisation/13-superviser/01-superviser-et-observer/)), et des services dédiés reçoivent un signal à chaque exécution et
   alertent quand il cesse.
 </KeyConcept>
 

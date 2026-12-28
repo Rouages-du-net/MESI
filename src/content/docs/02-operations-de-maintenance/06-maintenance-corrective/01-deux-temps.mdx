@@ -1,0 +1,69 @@
+---
+title: Rétablir, puis réparer
+description: Le dépannage rend le service, la réparation supprime la cause. Deux temps, deux façons de travailler.
+sidebar:
+  order: 1
+---
+
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import Diagramme from '@/components/pedagogy/Diagramme.astro';
+import Quiz from '@/components/interactive/Quiz';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+Il est 10 h, le site est en panne. Faut-il comprendre, ou remettre en marche ? **Remettre en marche d'abord.**
+Comprendre et réparer viennent ensuite, au calme.
+
+<TeacherNote title="Organisation du chapitre (environ 4 h 30)">
+  <h4>Découpage proposé</h4>
+  <ul>
+    <li>Page 1, deux temps : 25 min</li>
+    <li>Page 2, diagnostiquer : 50 min</li>
+    <li>Page 3, dépanner sans aggraver : 45 min</li>
+    <li>Page 4, de l'incident au problème : 40 min</li>
+    <li>Page 5, réparer le matériel : 30 min</li>
+    <li>Page 6, cas Cloudflare : 35 min</li>
+    <li>Page 7, exercice : 40 min</li>
+  </ul>
+  <h4>Lien avec la partie V</h4>
+  <p>
+    Ce chapitre traite du geste technique. Les rôles, la communication et le retour d'expérience sont dans la
+    partie V.
+  </p>
+</TeacherNote>
+
+| | Dépannage (palliatif) | Réparation (curative) |
+|---|---|---|
+| **But** | Rendre le service au plus vite | Supprimer la cause |
+| **Délai** | Des minutes | Des jours, planifiés |
+| **On accepte** | Un contournement imparfait | Aucun raccourci |
+| **On mesure** | La durée de rétablissement | Les récidives |
+| **Exemple** | Arrêter l'export qui sature la mémoire | Déplacer les exports, limiter leur mémoire |
+
+<Diagramme
+  titre="Une panne, deux temps"
+  description="L'alerte conduit au diagnostic, puis au dépannage et au service rétabli : c'est l'affaire de minutes. On ouvre alors un problème, on répare, puis on vérifie l'absence de récidive : c'est l'affaire de jours."
+  code={`flowchart TD
+    A[Alerte] --> B[Diagnostic]
+    B --> C[Dépannage]
+    C --> D[Service rétabli]
+    D --> E[Problème ouvert]
+    E --> F[Réparation]
+    F --> G[Aucune récidive : clos]`}
+/>
+
+<Quiz
+  client:visible
+  question="Un serveur redémarre chaque nuit « en attendant de corriger la fuite de mémoire ». Cela dure depuis trois ans. Qu'a-t-on oublié ?"
+  options={[
+    { text: "De redémarrer deux fois par nuit.", correct: false },
+    { text: "D'ouvrir un problème, avec un responsable et une échéance.", correct: true },
+    { text: "Rien : la solution fonctionne.", correct: false },
+  ]}
+  explanation="Le provisoire dure, faute de quelqu'un chargé d'y mettre fin. On peut aussi décider de vivre avec : mais c'est une décision, écrite, pas un oubli."
+/>
+
+<CommonError title="Oublier les données personnelles">
+  Une panne qui fait perdre, altère ou divulgue des données personnelles est aussi une **violation de données**. Il
+  faut la documenter et, sauf risque improbable pour les personnes, la notifier à la CNIL dans les
+  **72 heures** ([chapitre 17](/05-gestion-incidents/17-cycle-de-vie-incident/06-securite-et-notifications/)).
+</CommonError>

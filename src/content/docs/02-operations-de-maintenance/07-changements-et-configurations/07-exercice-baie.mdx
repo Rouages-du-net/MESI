@@ -1,0 +1,86 @@
+---
+title: "Exercice : remplacer la baie"
+description: "Le changement le plus risqué de l'année. Classer, mesurer l'impact, écrire le retour arrière."
+sidebar:
+  order: 7
+---
+
+import Quiz from '@/components/interactive/Quiz';
+import ReponseNumerique from '@/components/interactive/ReponseNumerique';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+<TeacherNote title="Barème indicatif (12 points)">
+  <ul>
+    <li>Type, risque et autorité : 2 points</li>
+    <li>Impact et conclusion sur l'architecture : 3 points</li>
+    <li>Retour arrière : 4 points, dont 1 pour les données écrites entre-temps et 1 pour l'heure limite</li>
+    <li>Vérifications décidées à l'avance : 2 points</li>
+    <li>Communication : 1 point</li>
+  </ul>
+</TeacherNote>
+
+Reprenez l'infrastructure de la page 5. La baie **B1** arrive en fin de support dans quatre mois. Il faut la
+remplacer.
+
+## 1. Classer
+
+<Quiz
+  client:visible
+  question="De quel type de changement s'agit-il ?"
+  options={[
+    { text: "Standard : on remplace souvent du matériel.", correct: false },
+    { text: "Urgent : la fin de support approche.", correct: false },
+    { text: "Normal, à risque élevé : le comité l'examine.", correct: true },
+  ]}
+  explanation="Quatre mois laissent le temps de préparer. C'est aussi l'exemple d'une échéance connue : bien suivie, elle ne devient jamais une urgence."
+/>
+
+## 2. Mesurer l'impact
+
+<ReponseNumerique
+  client:visible
+  question="L'infrastructure compte 12 éléments, baie comprise. Combien s'arrêtent si l'on débranche la baie ?"
+  attendu={10}
+  tolerance={0}
+  unite="éléments"
+  indice="Vérifiez avec l'outil de la page 5. Un seul élément n'en dépend pas."
+  solution="Tous, sauf la baie elle-même et le prestataire de paiement : 12 − 2 = 10. La baie est un point de défaillance unique."
+/>
+
+C'est l'occasion de poser la question : remplace-t-on une baie par **une** baie, ou par un stockage répliqué ?
+
+## 3. Le retour arrière
+
+Écrivez la section « Retour arrière » de la demande.
+
+<details>
+<summary>Voir une réponse possible</summary>
+
+> L'ancienne baie reste branchée, données intactes, pendant 7 jours.
+>
+> **Pour revenir** : arrêter les machines virtuelles, rattacher les volumes de l'ancienne baie à hv-01 et hv-02,
+> redémarrer. Durée mesurée en répétition : 40 minutes.
+>
+> **Ce que l'on perd** : tout ce qui a été écrit sur la nouvelle baie depuis la bascule.
+>
+> **Heure limite** : la décision se prend au plus tard 2 heures après la bascule, **avant** de rouvrir le site
+> aux clients. Ensuite, on corrige sur place.
+
+Les deux dernières parties manquent souvent. Ce sont les plus importantes : passé un certain point, revenir en
+arrière coûte plus cher que continuer.
+
+</details>
+
+## 4. Savoir que cela a marché
+
+<details>
+<summary>Voir une réponse possible</summary>
+
+- Une commande de test aboutit, de la page produit au paiement.
+- Le nombre de lignes des tables principales est le même qu'avant la bascule.
+- Le temps d'écriture sur disque est inférieur ou égal à celui de l'ancienne baie.
+- La sauvegarde de la nuit réussit **sur la nouvelle baie**, et l'on en restaure un fichier.
+
+Le dernier point s'oublie facilement : le logiciel de sauvegarde pointait peut-être encore vers l'ancienne.
+
+</details>

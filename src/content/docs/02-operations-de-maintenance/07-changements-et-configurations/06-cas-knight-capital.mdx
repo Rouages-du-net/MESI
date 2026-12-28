@@ -1,0 +1,60 @@
+---
+title: "Cas réel : Knight Capital, 45 minutes"
+description: "Un serveur oublié sur huit, une vieille fonction qui se réveille, et 460 millions de dollars perdus en moins d'une heure."
+sidebar:
+  order: 6
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import Quiz from '@/components/interactive/Quiz';
+import SelectionMultiple from '@/components/interactive/SelectionMultiple';
+import ServeursKnight from '@/components/interactive/ServeursKnight';
+
+Le 1er août 2012, la société de bourse américaine Knight Capital met en service un nouveau programme. En
+**45 minutes**, elle perd plus de **460 millions de dollars**.
+
+L'autorité des marchés, la SEC, a publié
+[son enquête](https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf). Elle se lit comme une suite de petites
+négligences.
+
+| Date | Ce qui s'est passé |
+|---|---|
+| 2003 | La fonction « Power Peg » n'est plus utilisée. Son code **reste** dans le programme |
+| 2005 | Une modification la rend dangereuse : elle ne sait plus s'arrêter. Personne ne la teste |
+| Fin juillet 2012 | Le nouveau code est copié **à la main** sur huit serveurs. **Un est oublié**, personne ne vérifie |
+| 1er août, vers 8 h | Des courriels automatiques signalent une erreur : 97 avant l'ouverture. Personne ne réagit |
+| 9 h 30 | La bourse ouvre. Le nouveau code réutilise l'ancien **indicateur** de Power Peg |
+| 45 minutes | Pour 212 ordres de clients, **4 millions** d'exécutions |
+
+<Quiz
+  client:visible
+  question="Pourquoi un seul serveur s'emballe-t-il ?"
+  options={[
+    { text: "Il est plus vieux que les autres.", correct: false },
+    { text: "Il a gardé l'ancien code, pour qui l'indicateur veut dire « lancer Power Peg ».", correct: true },
+    { text: "Il a été piraté.", correct: false },
+  ]}
+  explanation="Sur les sept autres, le même indicateur active la nouvelle fonction. Un mot, deux sens : il aurait fallu un indicateur neuf."
+/>
+
+## À vous de décider
+
+<ServeursKnight client:visible />
+
+<KeyConcept title="Revenir en arrière est aussi un changement">
+  L'équipe a retiré le nouveau code des serveurs sains. Le réflexe est bon, en général. Ici, l'ancien code était
+  le coupable. Un retour arrière se prépare et se **teste**, comme le reste.
+</KeyConcept>
+
+<SelectionMultiple
+  client:visible
+  question="Quelles pratiques de ce chapitre auraient évité ou limité la perte ?"
+  elements={[
+    { text: "Un déploiement automatique, qui vérifie que les huit serveurs ont la même version", correct: true, pourquoi: "L'oubli aurait été vu avant l'ouverture." },
+    { text: "La suppression du code qui ne sert plus", correct: true, pourquoi: "Une fonction absente ne se réveille pas." },
+    { text: "Une vérification par une seconde personne", correct: true, pourquoi: "La SEC relève qu'aucune procédure ne la demandait." },
+    { text: "Des alertes envoyées à quelqu'un qui doit réagir", correct: true, pourquoi: "Le système avait prévenu plus d'une heure avant." },
+    { text: "Un moyen d'arrêter vite le routeur", correct: true, pourquoi: "Dix minutes de perte valent mieux que quarante-cinq." },
+  ]}
+  explanation="Une seule de ces pratiques aurait changé l'histoire. Aucune n'est coûteuse."
+/>
