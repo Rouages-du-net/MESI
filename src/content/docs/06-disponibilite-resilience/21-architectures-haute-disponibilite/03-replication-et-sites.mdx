@@ -81,7 +81,7 @@ synchronous_commit = on`}
   explanation="Avec une seule réplique synchrone, chaque validation attend sa confirmation. Si elle ne répond plus, les validations attendent indéfiniment. La réplique censée améliorer la disponibilité est devenue un point de défaillance unique de plus. Parades : deux répliques avec un quorum (une seule confirmation suffit), ou un mécanisme qui repasse en asynchrone après un délai, en acceptant alors un RPO non nul pendant l'incident."
 />
 
-```bash
+```bash wrap
 # postgresql.conf du primaire : deux répliques, la confirmation d'une seule suffit
 synchronous_standby_names = 'ANY 1 (zone_b, zone_c)'
 synchronous_commit = on        # attendre l'écriture sur disque de la réplique

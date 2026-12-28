@@ -59,7 +59,7 @@ La durée de la bascule additionne trois étapes :
    « chaude »), plusieurs dizaines de secondes s'il faut le démarrer, beaucoup plus s'il faut
    promouvoir une base de données et attendre qu'elle rattrape son retard.
 
-```bash
+```bash wrap
 # /etc/keepalived/keepalived.conf sur le primaire (exemple)
 vrrp_script verifier_nginx {
     script "/usr/bin/pgrep -x nginx"   # le service tourne-t-il ?
@@ -140,7 +140,7 @@ Il y a deux familles de vérification :
 Ce que vérifie l'adresse de santé compte autant que sa fréquence. On distingue deux
 questions :
 
-```python
+```python wrap
 # Deux adresses de santé, deux questions différentes (exemple avec Flask)
 from flask import Flask, jsonify
 

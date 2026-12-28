@@ -148,7 +148,7 @@ un serveur figé quelques minutes (disque saturé, mémoire épuisée) peut repr
 coupe son port réseau ou son accès au stockage partagé. La forme la plus radicale porte un
 nom imagé : STONITH, *Shoot The Other Node In The Head*.
 
-```bash
+```bash wrap
 # Pacemaker : un agent d'isolement par nœud, qui pilote sa carte de gestion par IPMI
 sudo pcs stonith create isoler-noeud1 fence_ipmilan \
   ip=10.0.0.101 username=admin password_script=/root/bin/mdp-ipmi-noeud1 lanplus=1 \
