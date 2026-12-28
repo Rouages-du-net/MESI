@@ -230,7 +230,10 @@ export interface Copie {
   /** Lieu : deux copies dans le même lieu ne protègent pas du sinistre de site. */
   lieu: string;
   /** Déconnectée du réseau ou impossible à modifier ou supprimer avant une date. */
-  horsLigneOuImmuable: boolean;
+  /** Débranchée ou éjectée : aucun compte ne peut l'atteindre. */
+  horsLigne?: boolean;
+  /** Verrouillée contre l'effacement, mais administrée par des comptes. */
+  immuable: boolean;
   /** Effacement ou chiffrement possible avec les comptes de la production ou de l'annuaire. */
   memesComptesQueProduction: boolean;
   /** Restauration vérifiée sans erreur lors du dernier contrôle. */
@@ -252,7 +255,7 @@ export function evaluer32110(copies: Copie[]): CritereRegle[] {
   const sauvegardes = copies.filter((c) => !c.production);
   const supports = new Set(copies.map((c) => c.support));
   const horsSite = prod ? sauvegardes.filter((c) => c.lieu !== prod.lieu) : [];
-  const protegees = sauvegardes.filter((c) => c.horsLigneOuImmuable && !c.memesComptesQueProduction);
+  const protegees = sauvegardes.filter((c) => c.horsLigne || (c.immuable && !c.memesComptesQueProduction));
   const nonVerifiees = sauvegardes.filter((c) => !c.verifiee);
   return [
     {

@@ -129,8 +129,9 @@ qui sert à élire le primaire : voir le
 [chapitre 22](/06-disponibilite-resilience/22-redondance-et-bascule/03-bascule-et-split-brain/)). Une
 réplique asynchrone à Francfort couvre le sinistre régional avec un RPO de quelques
 secondes. Pour ne pas bloquer les écritures si la zone B tombe, l'outil de gestion doit
-pouvoir désigner une autre réplique synchrone ou repasser en asynchrone, ce qu'on écrit
-dans la procédure.
+repasser en asynchrone le temps de la panne, ce qu'on écrit dans la procédure. Il ne doit
+jamais choisir Francfort comme réplique synchrone : chaque écriture attendrait l'aller-retour
+entre les deux villes. Avec Patroni, c'est l'étiquette `nosync: true` sur ce serveur.
 
 **Sauvegardes.** Sauvegarde complète quotidienne et archivage continu des journaux de
 transactions (WAL) vers un stockage objet hors de la région, avec verrouillage contre la

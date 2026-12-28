@@ -81,8 +81,9 @@ set -euo pipefail
 umask 077              # tout ce qui est créé n'est lisible que par root
 export LC_ALL=C        # sorties des commandes en anglais, donc comparables d'un mois à l'autre
 
-# ---- Paramètres (à placer dans /etc/default/collecte-preuves en production) ----
+# ---- Paramètres (valeurs propres au serveur : dans /etc/default/collecte-preuves) ----
 HOTE=$(hostname -s)
+if [ -r /etc/default/collecte-preuves ]; then . /etc/default/collecte-preuves; fi
 CLE_AUDITEUR=${CLE_AUDITEUR:-/etc/collecte-preuves/auditeur.asc}  # clé PUBLIQUE du destinataire
 DEPOT_URL=${DEPOT_URL:-https://depot-preuves.exemple.fr/preuves/$HOTE/}
 JOURNAL_SAUVEGARDE=${JOURNAL_SAUVEGARDE:-/var/log/sauvegarde.log}
@@ -195,12 +196,9 @@ fi
 
 </details>
 
-Avant de l'utiliser, adaptez deux points :
-
-- **l'authentification** auprès du dépôt n'est pas incluse. Avec un fichier `.netrc` lisible par `root`
-  seul, par exemple, ajoutez `--netrc` aux deux commandes `curl` ;
-- le script ne lit pas `/etc/default/collecte-preuves` de lui-même. Si vous y rangez vos paramètres,
-  ajoutez la ligne `. /etc/default/collecte-preuves` avant la partie « Paramètres ».
+Avant de l'utiliser, rangez vos paramètres dans `/etc/default/collecte-preuves`, que le script lit
+s'il existe. L'**authentification** auprès du dépôt n'est pas incluse. Avec un fichier `.netrc` lisible par `root`
+seul, par exemple, ajoutez `--netrc` aux deux commandes `curl`.
 
 ## Côté auditeur
 

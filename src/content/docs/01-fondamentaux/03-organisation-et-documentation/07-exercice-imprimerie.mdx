@@ -46,7 +46,25 @@ des services.
 
 Pour votre fiche, comparez avec le modèle de la
 [page 5](/01-fondamentaux/03-organisation-et-documentation/05-un-bon-runbook/) : un déclencheur, des commandes, un
-résultat attendu, une limite et un rôle à appeler.
+résultat attendu, une limite et un rôle à appeler. Par exemple :
+
+```markdown
+# RB-003 : relancer les services de srv-prod-01
+
+Déclencheur : les postes de l'atelier n'impriment plus
+Durée : 10 min    Impact : aucune impression pendant l'opération
+Testé le 2026-07-08 par Lise
+
+1. Se connecter à srv-prod-01 avec son compte personnel (accès : coffre partagé, « srv-prod-01 »)
+2. Relancer dans cet ordre :
+   sudo systemctl restart postgresql
+   sudo systemctl restart file-impression
+3. Vérifier : systemctl is-active postgresql file-impression
+   Attendu : deux fois « active »
+4. Vérifier : lpstat -p grand-format
+   Attendu : « idle » (au repos). Imprimer la page de test.
+5. Échec : recommencer une seule fois, puis appeler le prestataire d'astreinte (numéro affiché à l'atelier)
+```
 
 </details>
 

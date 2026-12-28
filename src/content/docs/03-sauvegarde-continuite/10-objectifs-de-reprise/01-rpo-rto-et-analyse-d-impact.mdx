@@ -111,7 +111,7 @@ Un même système a souvent **deux** RPO réels :
 
 | Sinistre | Ce qui sert à restaurer | Perte réelle |
 |---|---|---|
-| **Panne matérielle**, perte du site | Réplique synchrone ou asynchrone | Zéro à quelques secondes |
+| **Panne matérielle**, perte du site | Réplique synchrone ou asynchrone | Zéro (synchrone) ; quelques secondes, parfois minutes (asynchrone) |
 | **Erreur humaine, corruption, rançongiciel** | Sauvegarde ou restauration à un instant donné | Depuis le dernier point sain **avant** l'erreur |
 
 Une réplique **synchrone** reçoit chaque écriture avant que celle-ci soit confirmée : rien n'est perdu.

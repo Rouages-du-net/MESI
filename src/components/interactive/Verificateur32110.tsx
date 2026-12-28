@@ -8,24 +8,24 @@ const SITUATIONS: { libelle: string; copies: Copie[] }[] = [
   {
     libelle: 'Le cabinet aujourd’hui',
     copies: [
-      { nom: 'Production', support: 'Disque du serveur', lieu: 'Bureaux', horsLigneOuImmuable: false, memesComptesQueProduction: true, verifiee: true, production: true },
-      { nom: 'Disque USB branché', support: 'Disque USB', lieu: 'Bureaux', horsLigneOuImmuable: false, memesComptesQueProduction: true, verifiee: false },
+      { nom: 'Production', support: 'Disque du serveur', lieu: 'Bureaux', immuable: false, memesComptesQueProduction: true, verifiee: true, production: true },
+      { nom: 'Disque USB branché', support: 'Disque USB', lieu: 'Bureaux', immuable: false, memesComptesQueProduction: true, verifiee: false },
     ],
   },
   {
     libelle: 'NAS et stockage objet, sans verrouillage',
     copies: [
-      { nom: 'Production', support: 'Disque du serveur', lieu: 'Bureaux', horsLigneOuImmuable: false, memesComptesQueProduction: true, verifiee: true, production: true },
-      { nom: 'NAS', support: 'NAS', lieu: 'Bureaux', horsLigneOuImmuable: false, memesComptesQueProduction: true, verifiee: true },
-      { nom: 'Stockage objet', support: 'Stockage objet', lieu: 'Autre région (nuage)', horsLigneOuImmuable: false, memesComptesQueProduction: true, verifiee: true },
+      { nom: 'Production', support: 'Disque du serveur', lieu: 'Bureaux', immuable: false, memesComptesQueProduction: true, verifiee: true, production: true },
+      { nom: 'NAS', support: 'NAS', lieu: 'Bureaux', immuable: false, memesComptesQueProduction: true, verifiee: true },
+      { nom: 'Stockage objet', support: 'Stockage objet', lieu: 'Autre région (nuage)', immuable: false, memesComptesQueProduction: true, verifiee: true },
     ],
   },
   {
     libelle: 'La stratégie proposée',
     copies: [
-      { nom: 'Production', support: 'Disque du serveur', lieu: 'Bureaux', horsLigneOuImmuable: false, memesComptesQueProduction: true, verifiee: true, production: true },
-      { nom: 'NAS dédié', support: 'NAS', lieu: 'Bureaux', horsLigneOuImmuable: false, memesComptesQueProduction: false, verifiee: true },
-      { nom: 'Stockage objet verrouillé', support: 'Stockage objet', lieu: 'Autre région (nuage)', horsLigneOuImmuable: true, memesComptesQueProduction: false, verifiee: true },
+      { nom: 'Production', support: 'Disque du serveur', lieu: 'Bureaux', immuable: false, memesComptesQueProduction: true, verifiee: true, production: true },
+      { nom: 'NAS dédié', support: 'NAS', lieu: 'Bureaux', immuable: false, memesComptesQueProduction: false, verifiee: true },
+      { nom: 'Stockage objet verrouillé', support: 'Stockage objet', lieu: 'Autre région (nuage)', immuable: true, memesComptesQueProduction: false, verifiee: true },
     ],
   },
 ];
@@ -34,7 +34,7 @@ const nouvelleCopie = (n: number): Copie => ({
   nom: `Copie ${n}`,
   support: 'NAS',
   lieu: 'Bureaux',
-  horsLigneOuImmuable: false,
+  immuable: false,
   memesComptesQueProduction: true,
   verifiee: false,
 });
@@ -89,8 +89,10 @@ export default function Verificateur32110() {
               {!c.production && (
                 <div className="outil-ligne copie-options" role="group" aria-label={`Propriétés : ${c.nom}`}>
                   <label>
-                    <input type="checkbox" checked={c.horsLigneOuImmuable} onChange={(e) => maj(i, { horsLigneOuImmuable: e.target.checked })} />{' '}
-                    hors ligne ou immuable
+                    <input type="checkbox" checked={!!c.horsLigne} onChange={(e) => maj(i, { horsLigne: e.target.checked })} /> hors ligne (débranchée)
+                  </label>
+                  <label>
+                    <input type="checkbox" checked={c.immuable} onChange={(e) => maj(i, { immuable: e.target.checked })} /> immuable (verrouillée)
                   </label>
                   <label>
                     <input
@@ -124,9 +126,9 @@ export default function Verificateur32110() {
           ))}
         </ul>
         <p className="outil-note">
-          Une copie « hors ligne ou immuable » ne compte que si les comptes de la production (ou de
-          l’annuaire) ne peuvent pas la supprimer : un verrouillage que l’administrateur compromis
-          peut lever ne protège pas d’un rançongiciel. Ces règles sont des repères, pas une norme.
+          Une copie immuable ne compte que si les comptes de la production (ou de l’annuaire) ne
+          peuvent pas lever son verrouillage. Une copie hors ligne, débranchée ou éjectée, échappe à
+          tous les comptes. Ces règles sont des repères, pas une norme.
         </p>
       </div>
     </section>

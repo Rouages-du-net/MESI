@@ -455,7 +455,7 @@ const VAGUES: [string, string][] = [
   ['veiller', 'veiller'],
   ['eviter', 'éviter'],
 ];
-const COLLECTIFS = /^(l'|les )?(equipes?|tous|tout le monde|nous|on|direction|a definir|a voir|\?+)(\s|$)/;
+const COLLECTIFS = /^(l'|les )?(equipes?|tous|tout le monde|nous|on|direction|exploitation|developpement|support|a definir|a voir|\?+)(\s|$)/;
 const EFFICACITE = /test|exercice|simul|mesur|observ|rejou|bloqu|detect|stable|moins de|aucun|ne s'est pas reproduit|\d/;
 
 /** Nombre de jours entre deux dates AAAA-MM-JJ (positif si `b` est après `a`). */

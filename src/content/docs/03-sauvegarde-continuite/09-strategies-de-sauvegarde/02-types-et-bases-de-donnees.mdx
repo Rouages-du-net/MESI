@@ -89,6 +89,7 @@ suivie d'une restauration à 11:31:51.
 #   wal_level = replica
 #   archive_mode = on
 #   archive_command = 'test ! -f /srv/archive/%f && cp %p /srv/archive/%f'
+#   archive_timeout = 300     # archiver au moins toutes les 5 min, même un journal incomplet
 
 # Sauvegarde de base, chaque nuit
 pg_basebackup -D /srv/base/$(date +%F) -Ft -z -X stream -c fast
