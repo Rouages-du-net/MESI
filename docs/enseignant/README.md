@@ -22,10 +22,13 @@ site le sont aussi. N'évaluez donc jamais avec un exercice du site tel quel.
 
 ## Confidentialité des épreuves
 
-- Ce dossier **n'est pas publié sur le site**. Il est en revanche lisible par toute personne qui a accès au
-  dépôt, et par tout le monde si le dépôt devient public.
-- Avant chaque usage, prenez une **variante** et changez les valeurs. Pour un sujet confidentiel, travaillez
-  sur une copie privée.
+- **Une épreuve ne va jamais sur le site**, ni dans une note enseignant, puisque ces notes sont dans le code
+  des pages. Une note peut renvoyer à un fichier de ce dossier, sans en reprendre le contenu.
+- **Ce dossier n'est pas publié sur le site, mais toute personne qui a accès au dépôt peut le lire**, corrigés
+  compris. Si le dépôt est public, un étudiant qui cherche le trouvera.
+- Avant chaque usage, prenez donc une **variante** et changez les valeurs.
+- Pour un sujet confidentiel, copiez le fichier dans un espace privé de votre établissement et modifiez-le
+  là. Ne proposez pas cette version en *pull request* : elle resterait dans l'historique, même supprimée.
 - Ne déposez ici **aucune donnée d'étudiant** : ni notes, ni copies, ni noms.
 
 ## Conduire une séance
