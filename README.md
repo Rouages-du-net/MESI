@@ -177,6 +177,10 @@ tests/*.test.ts                      vérifient les formules et chaque chiffre c
 - Repris de Le Web de A à Z : Astro + Starlight, encadrés pédagogiques, mode enseignant.
   Pas repris pour l'instant : playgrounds de code, suivi de progression, activités LLM.
 
+## Contribuer
+
+Une erreur, une explication confuse, une idée d'exercice : voir [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Licences
 
 - **Contenus** (textes des pages, exercices, quiz, notes enseignant, diagrammes) :

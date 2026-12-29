@@ -10,6 +10,10 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 
+# Lecture seule : les pull requests peuvent venir de n'importe qui
+permissions:
+  contents: read
+
 jobs:
   tests:
     runs-on: ubuntu-24.04
