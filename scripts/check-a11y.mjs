@@ -51,36 +51,74 @@ let violations = 0;
 const ONGLETS = Number(process.env.PW_CONCURRENCE) || Math.min(4, availableParallelism());
 const file = ['light', 'dark'].flatMap((theme) => liste.map((p) => ({ theme, p })));
 
+// Il arrive qu'un onglet se fige sans erreur : au-delà du délai, la page est auditée de nouveau dans un
+// contexte neuf. Une page qui se fige à chaque essai fait échouer le contrôle : aucune n'est sautée.
+const DELAI_MS = Number(process.env.A11Y_DELAI_MS) || 60_000;
+const ESSAIS = 3;
+
+function limiter(promesse, ms) {
+  let minuteur;
+  const delai = new Promise((_, rejeter) => {
+    minuteur = setTimeout(() => rejeter(new Error(`rien au bout de ${ms / 1000} s`)), ms);
+  });
+  return Promise.race([promesse, delai]).finally(() => clearTimeout(minuteur));
+}
+
+async function auditerPage(contexte, p) {
+  const page = await contexte.newPage();
+  const erreurs = [];
+  page.on('pageerror', (e) => erreurs.push(String(e)));
+  await page.goto(base + p, { waitUntil: 'networkidle' });
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.body.scrollHeight; y += 500) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 25));
+    }
+  });
+  await page.waitForTimeout(300);
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  await page.close();
+  return { violations: r.violations, erreurs };
+}
+
 async function auditer() {
   const contextes = {};
   for (let tache = file.shift(); tache; tache = file.shift()) {
     const { theme, p } = tache;
-    if (!contextes[theme]) {
-      contextes[theme] = await navigateur.newContext();
-      await contextes[theme].addInitScript((t) => localStorage.setItem('starlight-theme', t), theme);
-    }
-    const page = await contextes[theme].newPage();
-    const erreurs = [];
-    page.on('pageerror', (e) => erreurs.push(String(e)));
-    await page.goto(base + p, { waitUntil: 'networkidle' });
-    await page.evaluate(async () => {
-      for (let y = 0; y < document.body.scrollHeight; y += 500) {
-        window.scrollTo(0, y);
-        await new Promise((r) => setTimeout(r, 25));
+    let resultat = null;
+    for (let essai = 1; essai <= ESSAIS && !resultat; essai++) {
+      try {
+        resultat = await limiter(
+          (async () => {
+            if (!contextes[theme]) {
+              const contexte = await navigateur.newContext();
+              await contexte.addInitScript((t) => localStorage.setItem('starlight-theme', t), theme);
+              contextes[theme] = contexte;
+            }
+            return auditerPage(contextes[theme], p);
+          })(),
+          DELAI_MS,
+        );
+      } catch (e) {
+        console.warn(`… [${theme}] ${p} essai ${essai} sur ${ESSAIS} : ${e.message.split('\n')[0]}`);
+        contextes[theme]?.close().catch(() => {}); // sans attendre : la fermeture peut se figer aussi
+        delete contextes[theme];
       }
-    });
-    await page.waitForTimeout(300);
-    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-    for (const v of r.violations) {
+    }
+    if (!resultat) {
+      console.error(`✗ [${theme}] ${p} audit impossible après ${ESSAIS} essais`);
+      violations++;
+      continue;
+    }
+    for (const v of resultat.violations) {
       console.error(`✗ [${theme}] ${p} ${v.id} (${v.nodes.length}) : ${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(' | ')}`);
     }
-    for (const e of erreurs) console.error(`✗ [${theme}] ${p} erreur JavaScript : ${e}`);
-    violations += r.violations.length + erreurs.length;
-    await page.close();
+    for (const e of resultat.erreurs) console.error(`✗ [${theme}] ${p} erreur JavaScript : ${e}`);
+    violations += resultat.violations.length + resultat.erreurs.length;
   }
 }
 await Promise.all(Array.from({ length: ONGLETS }, auditer));
-await navigateur.close();
+await limiter(navigateur.close(), 10_000).catch(() => {});
 serveur.close();
 console.log(`${liste.length} pages × 2 thèmes : ${violations ? `${violations} problème(s)` : 'aucune violation'}`);
 process.exit(violations ? 1 : 0);
