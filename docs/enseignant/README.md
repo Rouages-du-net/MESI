@@ -5,6 +5,7 @@ De quoi utiliser le cours en classe, en BUT, en licence ou en formation continue
 | Fichier | Contenu |
 |---|---|
 | [progression.md](progression.md) | Trois formats (40 h, 80 h, cours complet), le détail des séances du format 40 h, le matériel |
+| [seance-essai.md](seance-essai.md) | Une séance de 2 h prête à l'emploi (ch. 9) pour essayer le cours : déroulé, feuille de l'étudiant, corrigé, grille d'observation, questionnaire |
 | [epreuve-1.md](epreuve-1.md) | Maintenance, changements, sauvegarde : sujet, corrigé, barème, variantes (2 h) |
 | [epreuve-2.md](epreuve-2.md) | Incidents, communication, disponibilité : sujet, corrigé, barème, variantes (2 h) |
 | [projet.md](projet.md) | Grille du projet en équipe, à partir de la mise en situation du chapitre 32 |
