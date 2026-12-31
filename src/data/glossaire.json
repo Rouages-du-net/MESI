@@ -1,0 +1,1176 @@
+[
+  {
+    "terme": "ACME",
+    "precision": "(*Automatic Certificate Management Environment*)",
+    "definition": "protocole qui obtient et renouvelle les certificats sans intervention humaine.",
+    "chapitres": [
+      21,
+      29
+    ]
+  },
+  {
+    "terme": "ACPR",
+    "precision": "(Autorité de contrôle prudentiel et de résolution)",
+    "definition": "autorité française qui surveille les banques et les assurances. Elle reçoit les notifications d'incidents majeurs prévues par DORA.",
+    "chapitres": [
+      31,
+      12,
+      27
+    ]
+  },
+  {
+    "terme": "Actif-actif",
+    "precision": "",
+    "definition": "architecture où plusieurs serveurs ou sites travaillent en même temps. Si l'un tombe, les autres doivent pouvoir porter toute la charge.",
+    "chapitres": [
+      21,
+      12
+    ]
+  },
+  {
+    "terme": "Actif-passif",
+    "precision": "",
+    "definition": "architecture où un élément travaille pendant qu'un autre attend, prêt à prendre le relais.",
+    "chapitres": [
+      21
+    ]
+  },
+  {
+    "terme": "AIPD",
+    "precision": "(analyse d'impact relative à la protection des données)",
+    "definition": "étude des risques pour les personnes, faite avant un traitement qui peut leur nuire gravement.",
+    "chapitres": [
+      25
+    ]
+  },
+  {
+    "terme": "Alerte",
+    "precision": "",
+    "definition": "signal qui demande l'attention de quelqu'un. Une bonne alerte appelle une action ; sinon, c'est du bruit.",
+    "chapitres": [
+      17,
+      16,
+      13
+    ]
+  },
+  {
+    "terme": "Alerte « homme mort »",
+    "precision": "",
+    "definition": "alerte toujours active, envoyée à un service extérieur. C'est son silence qui prévient que la supervision est en panne.",
+    "chapitres": [
+      16
+    ]
+  },
+  {
+    "terme": "Analyse d'impact sur l'activité",
+    "precision": "(en anglais BIA, *business impact analysis*)",
+    "definition": "enquête auprès des métiers pour savoir quelles activités reprendre en premier, et sous quel délai.",
+    "chapitres": [
+      12,
+      10
+    ]
+  },
+  {
+    "terme": "ANSSI",
+    "precision": "(Agence nationale de la sécurité des systèmes d'information)",
+    "definition": "autorité française de cybersécurité. Elle publie des guides et délivre des qualifications.",
+    "chapitres": [
+      14,
+      27,
+      28
+    ]
+  },
+  {
+    "terme": "Astreinte",
+    "precision": "",
+    "definition": "période pendant laquelle une personne, hors de son lieu de travail, doit pouvoir intervenir. Elle donne droit à une compensation.",
+    "chapitres": [
+      17,
+      3,
+      30
+    ]
+  },
+  {
+    "terme": "Bascule",
+    "precision": "(en anglais *failover*)",
+    "definition": "passage du service d'un élément en panne à son remplaçant, automatiquement ou sur décision humaine.",
+    "chapitres": [
+      22,
+      21
+    ]
+  },
+  {
+    "terme": "Bastion",
+    "precision": "",
+    "definition": "serveur par lequel passent toutes les connexions d'administration, pour les contrôler et en garder la trace.",
+    "chapitres": [
+      28
+    ]
+  },
+  {
+    "terme": "Budget d'erreur",
+    "precision": "",
+    "definition": "quantité de pannes ou d'erreurs que l'objectif de service autorise. Avec un objectif de 99,9 %, il vaut 0,1 %.",
+    "chapitres": [
+      24,
+      16
+    ]
+  },
+  {
+    "terme": "Canari",
+    "precision": "",
+    "definition": "déploiement d'une nouvelle version à une petite part du trafic, pour comparer avant de généraliser.",
+    "chapitres": [
+      22
+    ]
+  },
+  {
+    "terme": "Cardinalité",
+    "precision": "",
+    "definition": "nombre de séries distinctes créées par les valeurs d'étiquettes d'une métrique. Trop élevée, elle sature l'outil de supervision.",
+    "chapitres": [
+      13,
+      15
+    ]
+  },
+  {
+    "terme": "Cellule de crise",
+    "precision": "",
+    "definition": "petit groupe qui décide et communique pendant un incident grave, à côté de l'équipe qui répare.",
+    "chapitres": [
+      19,
+      12
+    ]
+  },
+  {
+    "terme": "Centile",
+    "precision": "(ou percentile)",
+    "definition": "valeur sous laquelle se trouve une part donnée des mesures. Un 95ᵉ centile (p95) de 300 ms signifie que 95 % des requêtes prennent 300 ms ou moins.",
+    "chapitres": [
+      13,
+      24
+    ]
+  },
+  {
+    "terme": "Certificat TLS",
+    "precision": "",
+    "definition": "fichier qui prouve l'identité d'un serveur et permet de chiffrer les échanges. Il a une date de fin : son oubli arrête le service.",
+    "chapitres": [
+      1,
+      5
+    ]
+  },
+  {
+    "terme": "CMDB",
+    "precision": "(*configuration management database*)",
+    "definition": "inventaire des éléments du système d'information et de leurs liens, pour savoir ce qu'une panne ou un changement va toucher.",
+    "chapitres": [
+      7
+    ]
+  },
+  {
+    "terme": "CNIL",
+    "precision": "(Commission nationale de l'informatique et des libertés)",
+    "definition": "autorité française de protection des données personnelles.",
+    "chapitres": [
+      25,
+      14
+    ]
+  },
+  {
+    "terme": "Contournement",
+    "precision": "",
+    "definition": "solution provisoire qui permet de travailler avant la correction de la cause.",
+    "chapitres": [
+      6,
+      17
+    ]
+  },
+  {
+    "terme": "CRA",
+    "precision": "(*Cyber Resilience Act*)",
+    "definition": "règlement européen qui impose des exigences de cybersécurité aux produits numériques vendus dans l'Union.",
+    "chapitres": [
+      27
+    ]
+  },
+  {
+    "terme": "CSIRT",
+    "precision": "(*computer security incident response team*)",
+    "definition": "équipe qui aide à répondre aux incidents de sécurité. En France, le CERT-FR est celui de l'ANSSI.",
+    "chapitres": [
+      27,
+      12,
+      17
+    ]
+  },
+  {
+    "terme": "CVE",
+    "precision": "(*Common Vulnerabilities and Exposures*)",
+    "definition": "numéro public et unique d'une faille, par exemple CVE-2017-5638.",
+    "chapitres": [
+      8
+    ]
+  },
+  {
+    "terme": "CVSS",
+    "precision": "(*Common Vulnerability Scoring System*)",
+    "definition": "note de 0 à 10 qui mesure la gravité technique d'une faille. Elle ne dit pas si la faille est exploitée.",
+    "chapitres": [
+      8
+    ]
+  },
+  {
+    "terme": "Dédoublonnage",
+    "precision": "(ou déduplication)",
+    "definition": "technique qui ne stocke qu'une fois les blocs de données identiques, donc qui réduit la place prise par les sauvegardes.",
+    "chapitres": [
+      9
+    ]
+  },
+  {
+    "terme": "Défaillance",
+    "precision": "",
+    "definition": "événement par lequel un bien cesse d'accomplir sa fonction. La panne est l'état qui suit.",
+    "chapitres": [
+      2
+    ]
+  },
+  {
+    "terme": "Demande de changement",
+    "precision": "",
+    "definition": "document qui dit ce que l'on va modifier, pourquoi, avec quel risque et comment revenir en arrière.",
+    "chapitres": [
+      7
+    ]
+  },
+  {
+    "terme": "Dépannage",
+    "precision": "",
+    "definition": "intervention rapide et souvent provisoire pour remettre en service. La réparation, elle, supprime la cause.",
+    "chapitres": [
+      6,
+      2
+    ]
+  },
+  {
+    "terme": "Déploiement bleu-vert",
+    "precision": "(*blue-green*)",
+    "definition": "méthode qui garde deux environnements identiques. On installe la nouvelle version sur l'un, puis on y envoie le trafic.",
+    "chapitres": [
+      22
+    ]
+  },
+  {
+    "terme": "Disjoncteur",
+    "precision": "(en anglais *circuit breaker*)",
+    "definition": "dans un logiciel, mécanisme qui cesse d'appeler un service en panne pendant un moment, pour ne pas aggraver la situation.",
+    "chapitres": [
+      23
+    ]
+  },
+  {
+    "terme": "Disponibilité",
+    "precision": "",
+    "definition": "part du temps, ou des requêtes, pendant laquelle le service fonctionne.",
+    "chapitres": [
+      24,
+      4
+    ]
+  },
+  {
+    "terme": "DNS",
+    "precision": "(*domain name system*)",
+    "definition": "système qui traduit un nom, comme `www.exemple.fr`, en adresse de serveur.",
+    "chapitres": [
+      22,
+      21
+    ]
+  },
+  {
+    "terme": "DORA",
+    "precision": "(indicateurs)",
+    "definition": "cinq mesures de la qualité des déploiements, issues du programme de recherche *DevOps Research and Assessment*. Rien à voir avec le règlement du même nom.",
+    "chapitres": [
+      7
+    ]
+  },
+  {
+    "terme": "DORA",
+    "precision": "(règlement)",
+    "definition": "règlement européen sur la résilience numérique du secteur financier (*Digital Operational Resilience Act*), applicable depuis janvier 2025.",
+    "chapitres": [
+      27,
+      31
+    ]
+  },
+  {
+    "terme": "DPO",
+    "precision": "(*data protection officer*, délégué à la protection des données)",
+    "definition": "personne qui conseille l'organisation sur le RGPD et sert de contact avec la CNIL.",
+    "chapitres": [
+      25,
+      19
+    ]
+  },
+  {
+    "terme": "EPSS",
+    "precision": "(*Exploit Prediction Scoring System*)",
+    "definition": "probabilité, de 0 à 1, qu'une faille soit exploitée dans les 30 jours.",
+    "chapitres": [
+      8
+    ]
+  },
+  {
+    "terme": "Erreur connue",
+    "precision": "",
+    "definition": "problème dont on connaît la cause, mais qui n'est pas encore corrigé. On documente son contournement.",
+    "chapitres": [
+      6,
+      17
+    ]
+  },
+  {
+    "terme": "Escalade",
+    "precision": "",
+    "definition": "transmission d'un incident à quelqu'un de plus compétent sur le sujet, ou qui a le pouvoir de décider.",
+    "chapitres": [
+      17
+    ]
+  },
+  {
+    "terme": "État stable",
+    "precision": "",
+    "definition": "fonctionnement normal du système, mesuré par ce que voient les utilisateurs. On le vérifie avant et pendant un test de résilience.",
+    "chapitres": [
+      23
+    ]
+  },
+  {
+    "terme": "Événement",
+    "precision": "",
+    "definition": "toute chose observable qui se produit dans le système. La plupart ne demandent aucune action.",
+    "chapitres": [
+      17,
+      14
+    ]
+  },
+  {
+    "terme": "Facteur contributif",
+    "precision": "",
+    "definition": "condition qui a rendu un incident possible ou plus grave. Un incident en a presque toujours plusieurs.",
+    "chapitres": [
+      20
+    ]
+  },
+  {
+    "terme": "Fatigue d'alerte",
+    "precision": "",
+    "definition": "perte d'attention d'une équipe qui reçoit trop d'alertes inutiles, et finit par manquer la bonne.",
+    "chapitres": [
+      16
+    ]
+  },
+  {
+    "terme": "Fenêtre de maintenance",
+    "precision": "",
+    "definition": "période convenue pendant laquelle une interruption est acceptée.",
+    "chapitres": [
+      7,
+      4
+    ]
+  },
+  {
+    "terme": "Fraîcheur",
+    "precision": "",
+    "definition": "âge des données affichées ou répliquées. Un service peut répondre vite avec des données périmées.",
+    "chapitres": [
+      24
+    ]
+  },
+  {
+    "terme": "GFS",
+    "precision": "(*grandfather, father, son*, grand-père, père, fils)",
+    "definition": "règle de conservation qui garde des sauvegardes quotidiennes, hebdomadaires et mensuelles.",
+    "chapitres": [
+      9
+    ]
+  },
+  {
+    "terme": "Gravité",
+    "precision": "",
+    "definition": "étendue du dommage causé par un incident. La priorité ajoute l'urgence.",
+    "chapitres": [
+      18
+    ]
+  },
+  {
+    "terme": "Haute disponibilité",
+    "precision": "",
+    "definition": "conception qui permet au service de continuer malgré la panne d'un élément.",
+    "chapitres": [
+      21
+    ]
+  },
+  {
+    "terme": "HDS",
+    "precision": "(hébergeur de données de santé)",
+    "definition": "certification obligatoire en France pour héberger des données de santé pour le compte d'un tiers.",
+    "chapitres": [
+      27,
+      30
+    ]
+  },
+  {
+    "terme": "HMAC",
+    "precision": "(*hash-based message authentication code*)",
+    "definition": "empreinte calculée avec une clé secrète. Elle sert à pseudonymiser un identifiant ou à prouver qu'un message n'a pas été modifié.",
+    "chapitres": [
+      14,
+      25
+    ]
+  },
+  {
+    "terme": "Horodatage",
+    "precision": "",
+    "definition": "date et heure attachées à un événement. Pour comparer deux journaux, il faut la même horloge et le fuseau.",
+    "chapitres": [
+      14,
+      28
+    ]
+  },
+  {
+    "terme": "Idempotente",
+    "precision": "(opération)",
+    "definition": "opération que l'on peut répéter sans changer le résultat. C'est la condition pour réessayer sans danger, un paiement par exemple.",
+    "chapitres": [
+      23,
+      31
+    ]
+  },
+  {
+    "terme": "Immuable",
+    "precision": "(copie)",
+    "definition": "copie que personne ne peut modifier ni supprimer avant une date fixée.",
+    "chapitres": [
+      9,
+      12
+    ]
+  },
+  {
+    "terme": "Impact",
+    "precision": "",
+    "definition": "nombre de personnes ou d'activités touchées par un incident.",
+    "chapitres": [
+      18
+    ]
+  },
+  {
+    "terme": "Incident",
+    "precision": "",
+    "definition": "interruption ou dégradation non prévue d'un service. On cherche d'abord à rétablir, ensuite à comprendre.",
+    "chapitres": [
+      17
+    ]
+  },
+  {
+    "terme": "Incident majeur",
+    "precision": "",
+    "definition": "incident assez grave pour déclencher une organisation particulière : un responsable, des rôles, une communication régulière.",
+    "chapitres": [
+      17
+    ]
+  },
+  {
+    "terme": "Ingénierie du chaos",
+    "precision": "",
+    "definition": "expériences qui provoquent des pannes de façon contrôlée, pour vérifier que le système y résiste.",
+    "chapitres": [
+      23
+    ]
+  },
+  {
+    "terme": "Instantané",
+    "precision": "(en anglais *snapshot*)",
+    "definition": "image d'un volume à un moment donné, sur le même stockage. Ce n'est pas une sauvegarde.",
+    "chapitres": [
+      9
+    ]
+  },
+  {
+    "terme": "ISO 22301",
+    "precision": "",
+    "definition": "norme sur le management de la continuité d'activité.",
+    "chapitres": [
+      12,
+      10
+    ]
+  },
+  {
+    "terme": "ISO/IEC 27001",
+    "precision": "",
+    "definition": "norme sur le management de la sécurité de l'information, qui peut être certifiée.",
+    "chapitres": [
+      27
+    ]
+  },
+  {
+    "terme": "Jauge",
+    "precision": "",
+    "definition": "métrique qui monte et descend, comme une température ou une mémoire utilisée. Un compteur, lui, ne fait que monter.",
+    "chapitres": [
+      13
+    ]
+  },
+  {
+    "terme": "Journal",
+    "precision": "(en anglais *log*)",
+    "definition": "suite d'événements enregistrés avec leur date par un système ou une application.",
+    "chapitres": [
+      14
+    ]
+  },
+  {
+    "terme": "Journal structuré",
+    "precision": "",
+    "definition": "journal dont chaque ligne contient des champs nommés, le plus souvent en JSON. Une machine peut le lire sans deviner.",
+    "chapitres": [
+      14
+    ]
+  },
+  {
+    "terme": "KEV",
+    "precision": "(*Known Exploited Vulnerabilities*)",
+    "definition": "catalogue des failles déjà exploitées, tenu par l'agence américaine CISA.",
+    "chapitres": [
+      8
+    ]
+  },
+  {
+    "terme": "Latence",
+    "precision": "",
+    "definition": "temps de réponse, vu par celui qui attend.",
+    "chapitres": [
+      13,
+      21,
+      24
+    ]
+  },
+  {
+    "terme": "Maintenance adaptative",
+    "precision": "",
+    "definition": "modification d'un logiciel pour suivre un changement de son environnement : nouvelle version du système, nouvelle loi.",
+    "chapitres": [
+      2
+    ]
+  },
+  {
+    "terme": "Maintenance corrective",
+    "precision": "",
+    "definition": "intervention après une panne ou un défaut, pour remettre en état.",
+    "chapitres": [
+      2,
+      6
+    ]
+  },
+  {
+    "terme": "Maintenance préventive",
+    "precision": "",
+    "definition": "intervention avant la panne. Elle est systématique (à dates fixes), conditionnelle (selon l'état constaté) ou prévisionnelle (selon l'évolution prévue).",
+    "chapitres": [
+      2,
+      5
+    ]
+  },
+  {
+    "terme": "MCO",
+    "precision": "et **MCS** (maintien en condition opérationnelle, maintien en condition de sécurité)",
+    "definition": "garder un système en état de marche ; le garder à jour face aux menaces.",
+    "chapitres": [
+      2
+    ]
+  },
+  {
+    "terme": "Médiane",
+    "precision": "",
+    "definition": "valeur qui partage les mesures en deux moitiés. Quelques valeurs extrêmes ne la déforment pas, contrairement à la moyenne.",
+    "chapitres": [
+      4,
+      13
+    ]
+  },
+  {
+    "terme": "Mode dégradé",
+    "precision": "",
+    "definition": "fonctionnement réduit mais utile quand une partie du système est en panne.",
+    "chapitres": [
+      23,
+      30
+    ]
+  },
+  {
+    "terme": "MTBF",
+    "precision": "(*mean time between failures*)",
+    "definition": "durée moyenne de bon fonctionnement entre deux pannes.",
+    "chapitres": [
+      24,
+      4
+    ]
+  },
+  {
+    "terme": "MTPD",
+    "precision": "(*maximum tolerable period of disruption*, durée maximale tolérable de perturbation)",
+    "definition": "durée d'arrêt au-delà de laquelle l'activité est en péril. Le RTO doit être plus court.",
+    "chapitres": [
+      10
+    ]
+  },
+  {
+    "terme": "MTTA",
+    "precision": "(*mean time to acknowledge*)",
+    "definition": "temps moyen entre la détection d'un incident et sa prise en charge par une personne.",
+    "chapitres": [
+      17
+    ]
+  },
+  {
+    "terme": "MTTD",
+    "precision": "(*mean time to detect*)",
+    "definition": "temps moyen entre le début de l'impact et sa détection.",
+    "chapitres": [
+      17
+    ]
+  },
+  {
+    "terme": "MTTR",
+    "precision": "(*mean time to repair* ou *to restore*)",
+    "definition": "temps moyen de rétablissement. Précisez toujours le point de départ de la mesure.",
+    "chapitres": [
+      24,
+      17,
+      4
+    ]
+  },
+  {
+    "terme": "N+1, 2N",
+    "precision": "",
+    "definition": "niveaux de redondance. N+1 : un élément de plus que nécessaire. 2N : deux ensembles complets et indépendants.",
+    "chapitres": [
+      22
+    ]
+  },
+  {
+    "terme": "NF EN 13306",
+    "precision": "",
+    "definition": "norme qui définit le vocabulaire de la maintenance des biens.",
+    "chapitres": [
+      2
+    ]
+  },
+  {
+    "terme": "NIS 2",
+    "precision": "",
+    "definition": "directive européenne qui impose des mesures de cybersécurité et des notifications d'incidents à de nombreuses entités.",
+    "chapitres": [
+      27,
+      12
+    ]
+  },
+  {
+    "terme": "NTP",
+    "precision": "(*Network Time Protocol*)",
+    "definition": "protocole qui met les horloges des machines à la même heure.",
+    "chapitres": [
+      14,
+      28
+    ]
+  },
+  {
+    "terme": "Observabilité",
+    "precision": "",
+    "definition": "capacité à comprendre ce qui se passe dans un système à partir de ses mesures, journaux et traces, y compris pour une question non prévue.",
+    "chapitres": [
+      13
+    ]
+  },
+  {
+    "terme": "OLA",
+    "precision": "(*operational level agreement*)",
+    "definition": "engagement entre deux équipes d'une même organisation.",
+    "chapitres": [
+      4
+    ]
+  },
+  {
+    "terme": "OpenTelemetry",
+    "precision": "",
+    "definition": "standard ouvert et outils pour produire et transporter mesures, journaux et traces. Son protocole s'appelle OTLP.",
+    "chapitres": [
+      15
+    ]
+  },
+  {
+    "terme": "Page de statut",
+    "precision": "(en anglais *status page*)",
+    "definition": "page publique qui dit si le service fonctionne, et où en est un incident.",
+    "chapitres": [
+      19
+    ]
+  },
+  {
+    "terme": "Panne",
+    "precision": "",
+    "definition": "état d'un bien qui ne peut plus accomplir sa fonction.",
+    "chapitres": [
+      2
+    ]
+  },
+  {
+    "terme": "PCA",
+    "precision": "(plan de continuité d'activité)",
+    "definition": "plan d'ensemble qui dit comment l'organisation poursuit ses activités essentielles pendant et après un sinistre.",
+    "chapitres": [
+      12
+    ]
+  },
+  {
+    "terme": "PCI DSS",
+    "precision": "(*Payment Card Industry Data Security Standard*)",
+    "definition": "règles de sécurité imposées par contrat à ceux qui manipulent des numéros de carte bancaire.",
+    "chapitres": [
+      27
+    ]
+  },
+  {
+    "terme": "Piste d'audit",
+    "precision": "",
+    "definition": "enregistrement qui permet de prouver qui a fait quoi, quand et depuis où.",
+    "chapitres": [
+      28
+    ]
+  },
+  {
+    "terme": "Point de défaillance unique",
+    "precision": "(en anglais SPOF, *single point of failure*)",
+    "definition": "élément dont la panne suffit à arrêter tout le service.",
+    "chapitres": [
+      21,
+      3
+    ]
+  },
+  {
+    "terme": "PRA",
+    "precision": "(plan de reprise d'activité)",
+    "definition": "volet informatique du PCA, qui dit comment remettre en service systèmes et données après un sinistre.",
+    "chapitres": [
+      12
+    ]
+  },
+  {
+    "terme": "Priorité",
+    "precision": "",
+    "definition": "ordre de traitement d'un incident, déduit de son impact et de son urgence.",
+    "chapitres": [
+      18
+    ]
+  },
+  {
+    "terme": "Problème",
+    "precision": "",
+    "definition": "cause, connue ou non, d'un ou de plusieurs incidents.",
+    "chapitres": [
+      6,
+      17
+    ]
+  },
+  {
+    "terme": "Prometheus",
+    "precision": "",
+    "definition": "outil libre de supervision qui interroge régulièrement les services, stocke leurs mesures et évalue des règles d'alerte. Son langage s'appelle PromQL.",
+    "chapitres": [
+      13,
+      16
+    ]
+  },
+  {
+    "terme": "Pseudonymisation",
+    "precision": "",
+    "definition": "remplacement d'un identifiant par un code. La personne peut être retrouvée par qui détient la clé : ces données restent personnelles pour lui.",
+    "chapitres": [
+      25,
+      14
+    ]
+  },
+  {
+    "terme": "Quorum",
+    "precision": "",
+    "definition": "nombre minimal de membres d'accord pour qu'un groupe de serveurs prenne une décision. Il évite que deux moitiés isolées décident chacune de leur côté.",
+    "chapitres": [
+      22,
+      21
+    ]
+  },
+  {
+    "terme": "RACI",
+    "precision": "",
+    "definition": "tableau qui dit, pour chaque activité, qui réalise (R), qui rend compte (A), qui est consulté (C) et qui est informé (I).",
+    "chapitres": [
+      3
+    ]
+  },
+  {
+    "terme": "RAID",
+    "precision": "(*redundant array of independent disks*)",
+    "definition": "groupe de disques qui supporte la panne d'un ou de plusieurs d'entre eux, selon le niveau choisi. Le RAID 0 n'en supporte aucune. Ce n'est pas une sauvegarde.",
+    "chapitres": [
+      22,
+      9
+    ]
+  },
+  {
+    "terme": "Rançongiciel",
+    "precision": "",
+    "definition": "logiciel malveillant qui chiffre les données et réclame une rançon. Il vise d'abord les sauvegardes.",
+    "chapitres": [
+      9,
+      12
+    ]
+  },
+  {
+    "terme": "RED",
+    "precision": "(*rate, errors, duration*)",
+    "definition": "méthode de supervision d'un service : débit, erreurs, durée.",
+    "chapitres": [
+      13
+    ]
+  },
+  {
+    "terme": "Redondance",
+    "precision": "",
+    "definition": "présence d'éléments en plus du strict nécessaire, pour continuer quand l'un tombe.",
+    "chapitres": [
+      22
+    ]
+  },
+  {
+    "terme": "Règle 3-2-1-1-0",
+    "precision": "",
+    "definition": "trois copies, deux supports, une copie hors site, une hors ligne ou immuable, zéro erreur à la vérification.",
+    "chapitres": [
+      9
+    ]
+  },
+  {
+    "terme": "Répartiteur de charge",
+    "precision": "",
+    "definition": "équipement ou logiciel qui distribue les requêtes entre plusieurs serveurs, et retire ceux qui ne répondent plus.",
+    "chapitres": [
+      21
+    ]
+  },
+  {
+    "terme": "Réplication",
+    "precision": "",
+    "definition": "copie continue des données vers un autre serveur. Synchrone, elle ne perd rien mais ralentit chaque écriture ; asynchrone, elle peut perdre les dernières.",
+    "chapitres": [
+      21,
+      9
+    ]
+  },
+  {
+    "terme": "Rétention",
+    "precision": "",
+    "definition": "durée pendant laquelle on garde une sauvegarde ou un journal.",
+    "chapitres": [
+      9,
+      14
+    ]
+  },
+  {
+    "terme": "Retour arrière",
+    "precision": "(en anglais *rollback*)",
+    "definition": "retour à l'état d'avant un changement. On le prépare et on l'essaie avant.",
+    "chapitres": [
+      7,
+      8
+    ]
+  },
+  {
+    "terme": "Retour d'expérience",
+    "precision": "(REX)",
+    "definition": "analyse d'un incident après coup, sans chercher de coupable, pour décider d'améliorations.",
+    "chapitres": [
+      20
+    ]
+  },
+  {
+    "terme": "Réversibilité",
+    "precision": "",
+    "definition": "possibilité de reprendre ses données et de changer de fournisseur ou d'outil.",
+    "chapitres": [
+      3,
+      15
+    ]
+  },
+  {
+    "terme": "RGAA",
+    "precision": "(référentiel général d'amélioration de l'accessibilité)",
+    "definition": "méthode française pour vérifier l'accessibilité d'un site ou d'une application.",
+    "chapitres": [
+      26
+    ]
+  },
+  {
+    "terme": "RGPD",
+    "precision": "(règlement général sur la protection des données)",
+    "definition": "règlement européen qui encadre l'utilisation des données personnelles.",
+    "chapitres": [
+      25
+    ]
+  },
+  {
+    "terme": "RPO",
+    "precision": "(*recovery point objective*)",
+    "definition": "perte de données maximale acceptée, exprimée en durée. Un RPO de 1 h : on accepte de perdre au plus la dernière heure.",
+    "chapitres": [
+      10
+    ]
+  },
+  {
+    "terme": "RTO",
+    "precision": "(*recovery time objective*)",
+    "definition": "délai maximal visé pour remettre le service en marche.",
+    "chapitres": [
+      10
+    ]
+  },
+  {
+    "terme": "Runbook",
+    "precision": "",
+    "definition": "procédure écrite pour une situation précise : déclencheur, commandes, résultat attendu, personne à appeler.",
+    "chapitres": [
+      3
+    ]
+  },
+  {
+    "terme": "SaaS",
+    "precision": "(*software as a service*)",
+    "definition": "logiciel hébergé par son éditeur et utilisé en ligne. Le client reste responsable de ses données.",
+    "chapitres": [
+      9,
+      3,
+      30
+    ]
+  },
+  {
+    "terme": "SecNumCloud",
+    "precision": "",
+    "definition": "qualification de l'ANSSI pour les services en nuage qui répondent à des exigences élevées de sécurité et de protection contre les lois étrangères.",
+    "chapitres": [
+      27,
+      15
+    ]
+  },
+  {
+    "terme": "SIEM",
+    "precision": "(*security information and event management*)",
+    "definition": "outil qui rassemble les journaux et y cherche des signes d'attaque.",
+    "chapitres": [
+      15
+    ]
+  },
+  {
+    "terme": "SLA",
+    "precision": "(*service level agreement*)",
+    "definition": "engagement de service écrit dans un contrat, avec des conséquences s'il n'est pas tenu.",
+    "chapitres": [
+      4,
+      24
+    ]
+  },
+  {
+    "terme": "SLI",
+    "precision": "(*service level indicator*)",
+    "definition": "mesure de la qualité du service vue par l'utilisateur, par exemple la part de requêtes réussies.",
+    "chapitres": [
+      24,
+      13
+    ]
+  },
+  {
+    "terme": "SLO",
+    "precision": "(*service level objective*)",
+    "definition": "valeur visée pour un SLI sur une période. Il est plus exigeant que le SLA.",
+    "chapitres": [
+      24,
+      4
+    ]
+  },
+  {
+    "terme": "SNMP",
+    "precision": "(*Simple Network Management Protocol*)",
+    "definition": "protocole de supervision des équipements réseau.",
+    "chapitres": [
+      13
+    ]
+  },
+  {
+    "terme": "SOC",
+    "precision": "(*security operations center*)",
+    "definition": "équipe qui surveille les alertes de sécurité et qualifie les incidents.",
+    "chapitres": [
+      15
+    ]
+  },
+  {
+    "terme": "SOC 2",
+    "precision": "",
+    "definition": "rapport d'un auditeur sur les contrôles d'un prestataire. C'est une attestation, pas une certification, et cela n'a rien à voir avec l'équipe du même nom.",
+    "chapitres": [
+      27
+    ]
+  },
+  {
+    "terme": "Sonde",
+    "precision": "",
+    "definition": "programme qui teste un service de l'extérieur, comme le ferait un utilisateur.",
+    "chapitres": [
+      13
+    ]
+  },
+  {
+    "terme": "Sous-traitant",
+    "precision": "(au sens du RGPD)",
+    "definition": "organisme qui traite des données personnelles pour le compte d'un autre et selon ses instructions.",
+    "chapitres": [
+      25
+    ]
+  },
+  {
+    "terme": "Split-brain",
+    "precision": "(cerveau divisé)",
+    "definition": "situation où deux serveurs séparés par une coupure se croient chacun seul survivant, et acceptent des écritures contradictoires.",
+    "chapitres": [
+      22,
+      21
+    ]
+  },
+  {
+    "terme": "Supervision",
+    "precision": "",
+    "definition": "surveillance continue d'un système par des mesures et des alertes.",
+    "chapitres": [
+      13
+    ]
+  },
+  {
+    "terme": "Syslog",
+    "precision": "",
+    "definition": "format et protocole classiques des journaux sous Unix et sur les équipements réseau.",
+    "chapitres": [
+      14
+    ]
+  },
+  {
+    "terme": "Taux de consommation",
+    "precision": "(en anglais *burn rate*)",
+    "definition": "vitesse à laquelle le budget d'erreur se dépense. À 1, il dure exactement la période prévue.",
+    "chapitres": [
+      24,
+      16
+    ]
+  },
+  {
+    "terme": "TLS",
+    "precision": "(*transport layer security*)",
+    "definition": "protocole qui chiffre les échanges sur le réseau. Le « S » de HTTPS vient de lui.",
+    "chapitres": [
+      14,
+      15
+    ]
+  },
+  {
+    "terme": "TMA",
+    "precision": "(tierce maintenance applicative)",
+    "definition": "maintenance d'une application confiée à un prestataire.",
+    "chapitres": [
+      2
+    ]
+  },
+  {
+    "terme": "Trace",
+    "precision": "",
+    "definition": "parcours d'une requête à travers plusieurs services, découpé en étapes chronométrées appelées portées.",
+    "chapitres": [
+      15,
+      13
+    ]
+  },
+  {
+    "terme": "TTL",
+    "precision": "(*time to live*)",
+    "definition": "durée pendant laquelle une réponse DNS reste en mémoire. Trop longue, elle retarde une bascule.",
+    "chapitres": [
+      22,
+      12
+    ]
+  },
+  {
+    "terme": "Urgence",
+    "precision": "",
+    "definition": "vitesse à laquelle la situation devient inacceptable.",
+    "chapitres": [
+      18
+    ]
+  },
+  {
+    "terme": "USE",
+    "precision": "(*utilization, saturation, errors*)",
+    "definition": "méthode de supervision d'une ressource : occupation, saturation, erreurs.",
+    "chapitres": [
+      13
+    ]
+  },
+  {
+    "terme": "UTC",
+    "precision": "",
+    "definition": "heure de référence mondiale, sans changement d'heure. On y écrit les journaux.",
+    "chapitres": [
+      14
+    ]
+  },
+  {
+    "terme": "Vérification de santé",
+    "precision": "(en anglais *health check*)",
+    "definition": "test régulier par lequel un répartiteur sait si un serveur peut recevoir du trafic.",
+    "chapitres": [
+      21
+    ]
+  },
+  {
+    "terme": "Violation de données",
+    "precision": "",
+    "definition": "destruction, perte, altération, divulgation ou accès non autorisé touchant des données personnelles. Elle peut devoir être notifiée à la CNIL sous 72 h.",
+    "chapitres": [
+      25,
+      17
+    ]
+  },
+  {
+    "terme": "WAL",
+    "precision": "(*write-ahead log*)",
+    "definition": "journal où PostgreSQL écrit chaque modification avant de l'appliquer. L'archiver permet de restaurer à un instant précis.",
+    "chapitres": [
+      9,
+      21
+    ]
+  },
+  {
+    "terme": "WCAG",
+    "precision": "(*Web Content Accessibility Guidelines*)",
+    "definition": "règles internationales d'accessibilité du web, publiées par le W3C.",
+    "chapitres": [
+      26
+    ]
+  }
+]

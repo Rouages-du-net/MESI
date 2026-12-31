@@ -50,3 +50,10 @@ Le [README](README.md) décrit l'organisation du code. L'essentiel :
 
 En contribuant, vous acceptez que vos contributions soient publiées sous les licences du projet :
 [CC BY-SA 4.0](LICENSE-CONTENU.md) pour les contenus, [MIT](LICENSE) pour le code et les exemples de code.
+
+## Corriger le glossaire
+
+La page « Glossaire » vient de l'annexe A du
+[livre](https://github.com/FF-enseignement/Maintenance-et-Exploitation-des-Systemes-d-Information/blob/main/parties/annexe-a-glossaire.md).
+Corrigez-la là-bas, puis lancez ici `node scripts/importer-glossaire.mjs <dépôt du livre>`. Ne modifiez pas
+`src/data/glossaire.json` à la main.

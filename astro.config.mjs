@@ -30,6 +30,7 @@ const redirects = Object.fromEntries(
 const sidebar = [
   { label: 'Accueil', link: '/' },
   { label: 'Plan du cours', link: '/plan/' },
+  { label: 'Glossaire', link: '/glossaire/' },
   {
     label: 'I. Fondamentaux de la maintenance',
     items: [
