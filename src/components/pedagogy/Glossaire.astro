@@ -1,0 +1,118 @@
+---
+// Glossaire du cours : la liste complète est dans la page, le champ de recherche la filtre.
+import { getCollection } from 'astro:content';
+import donnees from '../../data/glossaire.json';
+import { ancres, enHtml, simplifier, type Entree } from '../../lib/glossaire.ts';
+
+const entrees: Entree[] = donnees;
+const ids = ancres(entrees);
+
+// Première page de chaque chapitre : « 03-…/09-…/01-… » donne le chapitre 9
+const pages: Record<number, string> = {};
+for (const { id } of (await getCollection('docs')).sort((a, b) => a.id.localeCompare(b.id))) {
+  const m = /^\d\d-[^/]+\/(\d\d)-[^/]+\/\d\d-/.exec(id);
+  if (m) pages[Number(m[1])] ??= `/${id}/`;
+}
+for (const n of entrees.flatMap((e) => e.chapitres)) {
+  if (!pages[n]) throw new Error(`Glossaire : chapitre ${n} introuvable`);
+}
+---
+
+<div class="glossaire">
+  <div class="recherche" hidden>
+    <label for="glossaire-recherche">Chercher un terme</label>
+    <input id="glossaire-recherche" type="search" autocomplete="off" spellcheck="false" />
+    <p role="status" class="compte">{entrees.length} termes</p>
+  </div>
+  <dl>
+    {
+      entrees.map((e, i) => (
+        <div class="entree" id={ids[i]} data-nom={simplifier(`${e.terme} ${e.precision}`)} data-texte={simplifier(e.definition)}>
+          <dt>
+            <strong>{e.terme}</strong> <span set:html={enHtml(e.precision)} />
+          </dt>
+          <dd>
+            <span set:html={enHtml(e.definition[0].toUpperCase() + e.definition.slice(1))} />{' '}
+            <span class="renvois">
+              {e.chapitres.map((n, k) => (
+                <>
+                  {k > 0 && ' · '}
+                  <a href={pages[n]}>chapitre {n}</a>
+                </>
+              ))}
+            </span>
+          </dd>
+        </div>
+      ))
+    }
+  </dl>
+</div>
+
+<script>
+  const racine = document.querySelector<HTMLElement>('.glossaire');
+  const champ = racine?.querySelector<HTMLInputElement>('input');
+  const compte = racine?.querySelector<HTMLElement>('.compte');
+  if (racine && champ && compte) {
+    const simplifier = (t: string) =>
+      t.normalize('NFD').replace(/\p{M}/gu, '').replace(/’/g, "'").toLowerCase().trim();
+    const entrees = [...racine.querySelectorAll<HTMLElement>('.entree')];
+    const filtrer = () => {
+      const q = simplifier(champ.value);
+      // Si des noms correspondent, on ne montre qu'eux ; sinon, on cherche dans les définitions
+      const parNom = entrees.filter((e) => e.dataset.nom!.includes(q));
+      const trouvees = new Set(parNom.length ? parNom : entrees.filter((e) => e.dataset.texte!.includes(q)));
+      for (const e of entrees) e.hidden = !trouvees.has(e);
+      compte.textContent =
+        trouvees.size === 0 ? 'Aucun terme trouvé' : `${trouvees.size} terme${trouvees.size > 1 ? 's' : ''}`;
+    };
+    champ.addEventListener('input', filtrer);
+    champ.closest<HTMLElement>('.recherche')!.hidden = false;
+    if (champ.value) filtrer(); // valeur remise par le navigateur au retour sur la page
+  }
+</script>
+
+<style>
+  .recherche {
+    margin-bottom: 1.5rem;
+  }
+  label {
+    display: block;
+    font-weight: 600;
+  }
+  input {
+    width: 100%;
+    max-width: 24rem;
+    padding: 0.5rem 0.75rem;
+    font: inherit;
+    color: var(--sl-color-white);
+    background: var(--sl-color-black);
+    border: 1px solid var(--sl-color-gray-3);
+    border-radius: 0.375rem;
+  }
+  .compte {
+    margin-top: 0.25rem;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+  }
+  .entree {
+    margin: 0;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+    scroll-margin-top: calc(var(--sl-nav-height) + 1rem);
+  }
+  .entree[hidden] {
+    display: none;
+  }
+  .entree:target {
+    background: var(--sl-color-accent-low);
+  }
+  dt {
+    font-weight: 400;
+  }
+  dd {
+    margin: 0.25rem 0 0;
+  }
+  .renvois {
+    font-size: var(--sl-text-sm);
+  }
+</style>
