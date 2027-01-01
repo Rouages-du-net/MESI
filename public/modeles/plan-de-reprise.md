@@ -51,3 +51,5 @@ Total : [durée], pour un RTO de [durée].
 | Rôle | Nom | Téléphone | Suppléant |
 |---|---|---|---|
 | | | | |
+
+<!-- Modèle sous licence CC0 1.0 : utilisez-le et modifiez-le librement, sans citer la source. -->

@@ -8,6 +8,8 @@ editUrl: https://github.com/FF-enseignement/Maintenance-et-Exploitation-des-Syst
 
 Treize documents vides, prêts à copier. Ce sont des fichiers texte (Markdown) : ils s'ouvrent partout et se rangent dans Git. Les textes entre crochets sont à remplacer.
 
+Les modèles sont sous licence [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.fr) : remplissez-les, modifiez-les et transmettez-les à vos clients sans citer la source.
+
 Trois conseils avant de les utiliser :
 
 - **Supprimez ce qui ne vous sert pas.** Un document à moitié vide n'est plus lu.

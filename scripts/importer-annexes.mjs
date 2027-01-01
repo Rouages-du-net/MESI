@@ -69,6 +69,7 @@ ecrirePage(
 rmSync('public/modeles', { recursive: true, force: true });
 mkdirSync('public/modeles', { recursive: true });
 const modeles = readdirSync(path.join(livre, 'modeles')).filter((f) => f.endsWith('.md'));
+copyFileSync(path.join(livre, 'modeles/LICENSE'), 'public/modeles/LICENSE.txt');
 for (const f of modeles) copyFileSync(path.join(livre, 'modeles', f), `public/modeles/${f}`);
 const index = corps('annexe-c-modeles.md').replace(
   /\[([^\]]+)\]\((https:[^)]+\/modeles\/([\w-]+\.md))\)/g,

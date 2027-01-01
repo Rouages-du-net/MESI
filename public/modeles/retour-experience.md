@@ -45,3 +45,5 @@ Cinq au plus. Chacune a un responsable, une date et un moyen de vérifier.
 ## 7. Enseignements pour les autres équipes
 
 - [Une ou deux phrases réutilisables]
+
+<!-- Modèle sous licence CC0 1.0 : utilisez-le et modifiez-le librement, sans citer la source. -->

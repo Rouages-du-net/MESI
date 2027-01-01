@@ -38,3 +38,5 @@ La durée totale compte aussi le temps de trouver la procédure, les accès et l
 | | | | |
 
 **Prochain test** : [date], scénario [différent de celui-ci]
+
+<!-- Modèle sous licence CC0 1.0 : utilisez-le et modifiez-le librement, sans citer la source. -->

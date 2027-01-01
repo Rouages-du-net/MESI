@@ -25,3 +25,5 @@
 - [ ] Un vrai parcours d'utilisateur essayé
 - [ ] Support et utilisateurs prévenus de la fin
 - [ ] Serveurs oubliés ou en échec : [liste, responsable, date]
+
+<!-- Modèle sous licence CC0 1.0 : utilisez-le et modifiez-le librement, sans citer la source. -->

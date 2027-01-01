@@ -38,3 +38,5 @@
 - Rétabli à : [heure]  Durée de l'impact : [durée]
 - Problème ouvert : [numéro]
 - Retour d'expérience : [date, ou « non nécessaire » et pourquoi]
+
+<!-- Modèle sous licence CC0 1.0 : utilisez-le et modifiez-le librement, sans citer la source. -->

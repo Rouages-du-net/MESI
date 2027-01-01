@@ -40,3 +40,5 @@
 
 - [Accepté / refusé / reporté] par [rôle], le [date]
 - Après coup : [réussi / réussi avec difficulté / annulé], [lien vers l'incident s'il y en a un]
+
+<!-- Modèle sous licence CC0 1.0 : utilisez-le et modifiez-le librement, sans citer la source. -->

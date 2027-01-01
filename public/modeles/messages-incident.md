@@ -61,3 +61,5 @@ Règles communes : dire **ce que voit l'utilisateur**, ne pas affirmer une cause
 >
 > Nous vous préviendrons dès la fin de l'opération.
 > [Équipe]
+
+<!-- Modèle sous licence CC0 1.0 : utilisez-le et modifiez-le librement, sans citer la source. -->

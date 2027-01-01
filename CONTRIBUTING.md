@@ -49,7 +49,8 @@ Le [README](README.md) décrit l'organisation du code. L'essentiel :
 ## Licences
 
 En contribuant, vous acceptez que vos contributions soient publiées sous les licences du projet :
-[CC BY-SA 4.0](LICENSE-CONTENU.md) pour les contenus, [MIT](LICENSE) pour le code et les exemples de code.
+[CC BY-SA 4.0](LICENSE-CONTENU.md) pour les contenus, [MIT](LICENSE) pour le code et les exemples de code,
+[CC0](public/modeles/LICENSE.txt) pour les modèles à copier.
 
 ## Corriger le glossaire, les commandes ou les modèles
 

@@ -43,3 +43,5 @@ Si ce n'est pas rétabli en [durée] : [rôle], [où trouver le numéro].
 
 - [ ] Noter dans le ticket ce qui a été fait, avec les heures
 - [ ] Corriger cette fiche si une étape était fausse
+
+<!-- Modèle sous licence CC0 1.0 : utilisez-le et modifiez-le librement, sans citer la source. -->

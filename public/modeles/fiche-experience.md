@@ -31,3 +31,5 @@ Hypothèse : [confirmée / réfutée]
 | Action | Responsable | Échéance |
 |---|---|---|
 | | | |
+
+<!-- Modèle sous licence CC0 1.0 : utilisez-le et modifiez-le librement, sans citer la source. -->

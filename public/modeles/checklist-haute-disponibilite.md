@@ -28,3 +28,5 @@
 - [ ] Une panne est simulée au moins [fréquence]
 - [ ] Une restauration est essayée et chronométrée au moins [fréquence]
 - [ ] Un déploiement peut être annulé en moins de [minutes]
+
+<!-- Modèle sous licence CC0 1.0 : utilisez-le et modifiez-le librement, sans citer la source. -->

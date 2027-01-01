@@ -75,3 +75,5 @@ Durée mesurée : [minutes]. Données perdues si l'on revient en arrière : [auc
 | Date | Exécutée par | Résultat | Durée | À corriger dans la fiche |
 |---|---|---|---|---|
 | | | | | |
+
+<!-- Modèle sous licence CC0 1.0 : utilisez-le et modifiez-le librement, sans citer la source. -->

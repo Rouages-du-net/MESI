@@ -24,3 +24,5 @@
 |---|---|---|---|---|
 | RGPD : violation de données, notification à la CNIL sous 72 h | | | | |
 | [Autres textes selon votre secteur : voir le chapitre 27] | | | | |
+
+<!-- Modèle sous licence CC0 1.0 : utilisez-le et modifiez-le librement, sans citer la source. -->

@@ -185,5 +185,6 @@ Une erreur, une explication confuse, une idée d'exercice : voir [CONTRIBUTING.m
 
 - **Contenus** (textes des pages, exercices, quiz, notes enseignant, diagrammes) :
   [CC BY-SA 4.0](LICENSE-CONTENU.md) — réutilisables en cours, avec attribution et partage dans les mêmes conditions.
+- **Modèles à copier** (`public/modeles/`) : [CC0 1.0](public/modeles/LICENSE.txt) — réutilisables sans aucune condition.
 - **Code** (composants, scripts, tests, configuration) **et exemples de code** des pages : [MIT](LICENSE).
 - Exceptions (citations, dépendances npm) : voir [LICENSE-CONTENU.md](LICENSE-CONTENU.md).

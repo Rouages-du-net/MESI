@@ -31,6 +31,16 @@ l'auteur.
 - les diagrammes (sources Mermaid dans les pages) ;
 - la documentation (`README.md`).
 
+## Les modèles à copier (CC0)
+
+Les fichiers de `public/modeles/` sont placés sous **CC0 1.0** : l'auteur renonce à ses
+droits autant que la loi le permet. Vous pouvez les copier, les modifier et les
+transmettre, même dans un cadre commercial, sans citer la source et sans
+partager vos versions.
+
+- Résumé : <https://creativecommons.org/publicdomain/zero/1.0/deed.fr>
+- Texte juridique : [`public/modeles/LICENSE.txt`](public/modeles/LICENSE.txt)
+
 ## Ce qui est du code (licence MIT, voir `LICENSE`)
 
 - les composants, styles et scripts du site (`src/components/`, `src/lib/`,

@@ -40,3 +40,5 @@ Incident majeur : [date, durée, cause, action en cours].
 | | | | |
 
 Actions du mois précédent non terminées : [lesquelles, pourquoi].
+
+<!-- Modèle sous licence CC0 1.0 : utilisez-le et modifiez-le librement, sans citer la source. -->
